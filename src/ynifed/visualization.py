@@ -140,3 +140,75 @@ input.addEventListener('input',draw); draw();
 </script></body></html>""".format(
         title=safe_title, count=len(items), graph=graph, payload=payload
     )
+
+
+def render_png(snapshots: Iterable[Snapshot]) -> bytes:
+    """Rasterize SVG to PNG using the optional CairoSVG visualization extra."""
+    try:
+        import cairosvg
+    except ImportError as exc:
+        raise RuntimeError(
+            "PNG export requires the optional dependency: pip install 'ynifed[visualization]'"
+        ) from exc
+    return cairosvg.svg2png(bytestring=render_svg(snapshots).encode("utf-8"))
+
+
+def render_d3_html(snapshots: Iterable[Snapshot], title: str = "Ynifed — D3 Graph") -> str:
+    """Render a force-directed graph using D3 v7 from its CDN.
+
+    Unlike render_html, this mode requires a network connection to load D3.
+    """
+    items = list(snapshots)
+    nodes = [
+        {
+            "id": item.snapshot_id,
+            "label": item.content[:80],
+            "author": item.author,
+            "project": item.project_context,
+        }
+        for item in items
+    ]
+    known_ids = {item.snapshot_id for item in items}
+    edges = [
+        {"source": item.snapshot_id, "target": relation.target_id, "type": relation.relation_type}
+        for item in items
+        for relation in item.relations
+        if relation.target_id in known_ids
+    ]
+    payload = json.dumps(
+        {"nodes": nodes, "edges": edges}, ensure_ascii=False
+    ).replace("</", "<\\/")
+    safe_title = html.escape(title)
+    return """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title}</title><script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<style>body{{font:15px system-ui,sans-serif;margin:24px}}svg{{width:100%;height:75vh;border:1px solid #999;border-radius:12px}}
+.link{{stroke:#888;stroke-opacity:.7}}.node circle{{stroke:#fff;stroke-width:1.5px}}.node text{{font-size:11px;pointer-events:none}}</style></head>
+<body><h1>{title}</h1><p>{count} snapshots · D3 force-directed view</p>
+<svg id="graph" role="img" aria-label="Force-directed snapshot graph"></svg>
+<script type="application/json" id="data">{payload}</script>
+<script>
+const data=JSON.parse(document.getElementById('data').textContent);
+const svg=d3.select('#graph');
+const width=svg.node().clientWidth, height=svg.node().clientHeight;
+const simulation=d3.forceSimulation(data.nodes)
+ .force('link',d3.forceLink(data.edges).id(d=>d.id).distance(180))
+ .force('charge',d3.forceManyBody().strength(-420))
+ .force('center',d3.forceCenter(width/2,height/2))
+ .force('collide',d3.forceCollide(45));
+const links=svg.append('g').selectAll('line').data(data.edges).join('line').attr('class','link').attr('stroke-width',2);
+const nodes=svg.append('g').selectAll('g').data(data.nodes).join('g').attr('class','node').call(
+ d3.drag().on('start',(event,d)=>{{if(!event.active)simulation.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y;}})
+ .on('drag',(event,d)=>{{d.fx=event.x;d.fy=event.y;}})
+ .on('end',(event,d)=>{{if(!event.active)simulation.alphaTarget(0);d.fx=null;d.fy=null;}})
+);
+nodes.append('circle').attr('r',16).attr('fill','#4879a8');
+nodes.append('title').text(d=>d.label);
+nodes.append('text').attr('x',21).attr('y',4).text(d=>d.label.slice(0,32));
+simulation.on('tick',()=>{{
+ links.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
+ nodes.attr('transform',d=>'translate('+d.x+','+d.y+')');
+}});
+</script></body></html>""".format(
+        title=safe_title, count=len(items), payload=payload
+    )
