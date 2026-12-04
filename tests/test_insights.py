@@ -26,6 +26,8 @@ class InsightsTests(unittest.TestCase):
         snap = make_snapshot("s1", "Use bounded memory allocator")
         findings = evaluate_covenant(snap, "bounded allocator implementation", "other")
         self.assertEqual(findings[0].code, "snapshot-link-mismatch")
+        self.assertEqual(findings[0].severity, "review")
+        self.assertNotEqual(findings[0].severity, "blocker")
 
     def test_covenant_reports_lexical_gap_as_advisory(self) -> None:
         snap = make_snapshot("s1", "Use bounded memory allocator")
@@ -78,6 +80,7 @@ class InsightsTests(unittest.TestCase):
             subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "old branch"],
                            env=env, check=True)
             subprocess.run(["git", "-C", str(root), "branch", "stale-unlinked"], check=True)
+            subprocess.run(["git", "-C", str(root), "switch", "-q", "-c", "work"], check=True)
             with Storage(":memory:") as db:
                 before = subprocess.check_output(["git", "-C", str(root), "branch", "--list"], text=True)
                 candidates = inspect_git_branches(root, db, stale_days=90, now_seconds=1_800_000_000)
