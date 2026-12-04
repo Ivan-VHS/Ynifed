@@ -2,6 +2,7 @@ name: CI
 # This repository uses SHA-256 Git objects; keep checkout on a SHA-256-capable major.
 # Reaper contract helpers are fail-closed shims for unused upstream runtime APIs.
 # Evolution tests also verify atomic snapshot/revision/emotion commits.
+# The Reaper test harness also guards duplicate builtin names in the pinned reference runtime.
 
 concurrency:
   group: ynifed-ci
