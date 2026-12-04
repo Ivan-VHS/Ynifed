@@ -46,7 +46,7 @@ Ynifed сохраняет не только итог идеи, но и её ис
 - src/cli/*.rpr — Reaper-контракты проверки входных данных CLI.
 - tests/ — unit, integration и Reaper contract tests.
 
-Текущая нормативная грамматика Reaper — .rpr и профиль implemented-v1. В ней нет синтаксиса module/struct/fn/let, а SQLite не является встроенным API языка. Поэтому Ynifed не маскирует Python-хранилище под Reaper: SQLite слой является адаптером, а Reaper-модули закрепляют доменные контракты. CI синтаксически проверяет все `.rpr` файлы настоящим Reaper parser, закреплённым на конкретном commit. Запуск этих файлов в interpreter пока не заявляется: pinned reference runtime имеет незакрытые ошибки инициализации, описанные в docs/reaper_language_design.md.
+Текущая нормативная грамматика Reaper — .rpr и профиль implemented-v1. В ней нет синтаксиса module/struct/fn/let, а SQLite не является встроенным API языка. Поэтому Ynifed не маскирует Python-хранилище под Reaper: SQLite слой является адаптером, а Reaper-модули закрепляют доменные контракты. CI статически проверяет наличие `.rpr` модулей, их относительные импорты, наборы эмоций и отношений, а также имена экспортируемых CLI-контрактов. Parser/interpreter execution пока не заявляется: pinned Reaper parser и reference runtime имеют ошибки реализации, описанные в docs/reaper_language_design.md.
 
 Эта версия не заявляет о наличии полноценного native Reaper backend для приложения.
 
@@ -54,7 +54,7 @@ Ynifed сохраняет не только итог идеи, но и её ис
 
     scripts/build.sh
 
-Скрипт запускает компиляцию Python-файлов, unit/integration tests и CLI smoke test. Если Reaper runtime доступен, он также исполняет контрактный .rpr сценарий. В CI проверка Reaper обязательна.
+Скрипт запускает компиляцию Python-файлов, unit/integration tests, статические проверки Reaper-контрактов и CLI smoke test. Parser/interpreter execution остаётся отдельной задачей после исправления upstream Reaper.
 
 ## Команды
 
