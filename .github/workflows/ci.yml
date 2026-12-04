@@ -1,5 +1,6 @@
 name: CI
 # This repository uses SHA-256 Git objects; keep checkout on a SHA-256-capable major.
+# Reaper contracts are source-checked; the Python application and package builds run end to end.
 
 concurrency:
   group: ynifed-ci
