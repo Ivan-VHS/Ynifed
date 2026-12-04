@@ -61,6 +61,29 @@ try:
     for _name in _UNUSED_UPSTREAM_BUILTINS:
         if not hasattr(reaper_runtime, _name):
             setattr(reaper_runtime, _name, _unsupported_upstream_api(_name))
+
+    # The same upstream installer also registers these global builtins twice.
+    # Ignore only the duplicate builtin registration in the root environment;
+    # module/local scope duplicate declarations retain Reaper's normal error.
+    _DUPLICATE_UPSTREAM_BUILTINS = frozenset({
+        "ok", "err", "result_is_ok", "result_is_err", "result_value",
+        "result_error", "map_ok", "map_err", "zip_ok", "zip3_ok",
+        "to_int", "join",
+    })
+    _original_environment_define = reaper_runtime.Environment.define
+
+    def _define_with_builtin_duplicate_guard(
+        self, name, value, mutable=False, register=False
+    ):
+        if (
+            self.parent is None
+            and name in _DUPLICATE_UPSTREAM_BUILTINS
+            and name in self.values
+        ):
+            return
+        return _original_environment_define(self, name, value, mutable, register)
+
+    reaper_runtime.Environment.define = _define_with_builtin_duplicate_guard
 except ImportError:
     Interpreter = None
     reaper_runtime = None
