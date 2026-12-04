@@ -12,7 +12,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, BinaryIO
-from urllib.parse import unquote, urlparse
+from urllib.parse import urlparse
 from urllib.request import url2pathname
 
 from . import __version__
@@ -39,7 +39,7 @@ class DecisionContextLsp:
         parsed = urlparse(uri)
         if parsed.scheme != "file":
             raise ValidationError("only file:// document URIs are supported")
-        path_text = url2pathname(unquote(parsed.path))
+        path_text = url2pathname(parsed.path)
         if parsed.netloc and parsed.netloc not in ("", "localhost"):
             path_text = f"//{parsed.netloc}{path_text}"
         target = Path(path_text).resolve()
