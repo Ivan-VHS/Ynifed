@@ -35,7 +35,26 @@ class CliTests(unittest.TestCase):
             output = io.StringIO()
             with redirect_stdout(output):
                 self.assertEqual(main([
-                    "evolve", snapshot_id, "improved idea", "--db", db
+                    "capture", "second idea", "--project", "demo", "--db", db
+                ]), 0)
+            second_id = next(
+                line.split(": ", 1)[1] for line in output.getvalue().splitlines()
+                if line.startswith("Snapshot created:")
+            )
+
+            output = io.StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(main([
+                    "relate", second_id, snapshot_id, "extends",
+                    "--note", "evolved from first", "--db", db
+                ]), 0)
+            self.assertIn("Relation added:", output.getvalue())
+
+            output = io.StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(main([
+                    "evolve", snapshot_id, "improved idea", "--emotion", "confidence",
+                    "--expected-version", "1", "--db", db
                 ]), 0)
             self.assertIn("(version 2)", output.getvalue())
 
