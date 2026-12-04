@@ -8,12 +8,12 @@
 
 | Модуль | Реализованное поведение | Ограничение |
 |---|---|---|
-| Covenant engine | Проверяет наличие точной связи diff → Snapshot ID и выводит лексические подсказки по ключевым терминам | Не доказывает смысловую эквивалентность; вывод advisory, автоматическая блокировка merge и публикация review-комментариев не включены |
-| Temporal diff | Сравнивает текстовые последовательности, маркеры состояния и явную связь `contradicts` | Это детерминированная эвристика, не NLP/semantic model |
-| Ghost branches | Читает локальные Git refs, дату последнего коммита и trailer `Ynifed-Snapshot-ID`; исключает текущую checkout-ветку и явно перечисленные protected branches; показывает кандидатов | Только read-only; удаление веток не выполняется |
-| Project signals | Агрегирует количества и доли маркеров, включая разбивку frustration по `metadata.module` | Не измеряет здоровье команды, выгорание, продуктивность или состояние отдельного человека |
-| Decision audit | Сохраняет канонический JSON-снимок, SHA-256 digest и append-only hash-chain; проверяет цепочку | Не создаёт GPG-подписи, внешнюю временную метку или юридическое доказательство; владелец БД может переписать всю цепочку |
-| IDE context | Хранит repo-relative диапазон файла/строк и возвращает связанные Snapshot для hover/lookup | Это storage/API primitive, не полноценный VS Code/JetBrains extension и не LSP server |
+| Covenant engine | Проверяет точную связь diff → Snapshot ID и выдаёт лексические подсказки по ключевым терминам | Не доказывает смысловую эквивалентность; вывод advisory, автоматическая блокировка merge и публикация review-комментариев не включены |
+| Temporal diff | Сравнивает текстовые последовательности, маркеры состояния и явную связь `contradicts`; экспортирует SVG-карту наблюдаемых изменений | Детерминированная лексическая эвристика, не NLP/semantic model |
+| Ghost branches | Читает локальные Git refs, дату последнего коммита и trailer `Ynifed-Snapshot-ID`; защищает текущую, `main` и `master` ветки и позволяет добавить protected branches | Только read-only; удаление веток не выполняется |
+| Project signals | Агрегирует маркеры, доли, недельный UTC uncertainty trend и frustration по `metadata.module`; строит автономный HTML-отчёт | Не измеряет здоровье команды, выгорание, продуктивность или состояние отдельного человека |
+| Decision audit | SHA-256 hash-chain, проверка целостности и опциональные GPG detached signatures для отдельных записей | Не даёт внешнюю временную метку или юридическое доказательство; GPG зависит от локального ключа/доверенной keyring |
+| IDE context | Хранит repo-relative диапазоны file/line и предоставляет stdio LSP `textDocument/hover` | Это LSP server primitive для подключения редактора, не готовый marketplace extension для VS Code/JetBrains |
 | Architecture risk | Выдаёт воспроизводимый индекс по заданным правилам и объясняет факторы | Не ML-модель; индекс не является вероятностью отказа и не должен использоваться как автоматический gate |
 
 ## 2. Lifecycle
@@ -33,15 +33,17 @@
 ## 3. CLI
 
 ```bash
-# Зафиксировать жизненный цикл
-ynifed status <snapshot_id> abandoned --reason "replaced after review"
+# Жизненный цикл
+ynifed status <snapshot_id> active --reason "implementation started"
+ynifed status <snapshot_id> accepted --reason "review completed"
 
-# Привязать решение к диапазону исходника
+# IDE context mapping и запуск LSP stdio server
 ynifed context-bind <snapshot_id> src/core/allocator.rpr 40 88
 ynifed context-at src/core/allocator.rpr 52
+ynifed ide-server --root . --db ./ynifed.db
 
-# Сравнить эволюцию решения
-ynifed logic-diff <old_snapshot_id> <new_snapshot_id>
+# Сравнить эволюцию решения и экспортировать SVG-карту
+ynifed logic-diff <old_snapshot_id> <new_snapshot_id> --format svg --output evolution.svg
 
 # Advisory-проверка diff и явной ссылки на слепок
 ynifed covenant-check <snapshot_id> \
@@ -49,16 +51,19 @@ ynifed covenant-check <snapshot_id> \
 
 # Read-only список устаревших/оставленных веток
 ynifed ghost-branches --repo . --stale-days 90 \
-  --protected-branch main --protected-branch release
+  --protected-branch release
 
-# Агрегированные маркеры и эвристическая оценка решения
+# Агрегированные сигналы: JSON или HTML dashboard
 ynifed signals --project DAK
+ynifed signals --project DAK --format html --output decision-signals.html
 ynifed risk <snapshot_id>
 
-# Аудит цепочки
+# Audit chain и необязательная подпись GPG
 ynifed audit seal <snapshot_id>
 ynifed audit seal-all --project DAK
+ynifed audit sign <snapshot_id> --key-id maintainer@example.org
 ynifed audit verify
+ynifed audit verify-signatures
 
 # Бинарный архив одного слепка
 ynifed archive <snapshot_id> --output decision.evs
@@ -78,33 +83,34 @@ ynifed archive <snapshot_id> --output decision.evs
 - битовую маску эмоциональных маркеров;
 - CRC32 полезной нагрузки.
 
-Полезная нагрузка содержит UTF-8 content и канонический JSON оставшихся полей. Ограничения v1: до 256 MiB для каждой части; ID — до 32 ASCII-байт. CRC32 предназначен для обнаружения случайного повреждения, а не для аутентификации. Поле ID не допускает NUL. Запись файла выполняется через временный файл и атомарную замену.
+Полезная нагрузка содержит UTF-8 content и канонический JSON оставшихся полей. Ограничения v1: до 256 MiB для каждой части; ID — до 32 ASCII-байт. CRC32 предназначен для обнаружения случайного повреждения, а не для аутентификации. Поле ID не допускает NUL. Запись файла выполняется через уникальный временный файл и атомарную замену.
 
 Исходная запись `0xEV504150` не является корректной hex-константой; фактическая сигнатура формата — четыре ASCII-байта `EVSP`.
 
 ## 5. Persistence и migration
 
-SQLite schema version 2 создаёт дополнительные таблицы:
+SQLite schema version 3 создаёт дополнительные таблицы:
 
 - `snapshot_status_events`;
 - `snapshot_contexts`;
-- `audit_entries`.
+- `audit_entries`;
+- `audit_signatures`.
 
-Создание таблиц идемпотентно через `CREATE TABLE IF NOT EXISTS`; миграция v2 добавляет только новые таблицы и индексы и не переписывает существующие snapshot/revision данные. SQLite WAL, `synchronous=FULL`, foreign keys и транзакционный write path сохраняются.
+Создание таблиц идемпотентно через `CREATE TABLE IF NOT EXISTS`; миграции v2/v3 добавляют новые таблицы и индексы и не переписывают существующие snapshot/revision данные. SQLite WAL, `synchronous=FULL`, foreign keys и транзакционный write path сохраняются.
 
 ## 6. Безопасность и эксплуатационные границы
 
-- Git scan использует аргументный список subprocess, не shell-строку; исключает текущую checkout-ветку и переданные через --protected-branch ветки; никакие команды записи в Git не выполняются. Связь с решением задаётся commit trailer `Ynifed-Snapshot-ID: <32-hex-id>`.
-- Пути IDE context — относительные к корню репозитория; абсолютные пути и компоненты `..` отклоняются при записи.
-- Covenant matching — текстовая подсказка, не security boundary и не мердж-политика.
-- SHA-256 hash chain без внешнего якоря/подписи защищает от незаметного изменения отдельных записей только при сохранении доверенного head hash.
-- Project signals возвращают агрегаты; запрещено трактовать их как психологическую оценку человека или команды.
+- Git scan использует аргументный список subprocess, не shell-строку; исключает текущую checkout-ветку и `main/master`, а также пользовательские `--protected-branch`; никакие команды записи в Git не выполняются. Связь с решением задаётся commit trailer `Ynifed-Snapshot-ID: <32-hex-id>`.
+- Пути IDE context — относительные к корню репозитория; абсолютные, drive-qualified пути и компоненты `..` отклоняются при записи. LSP hover принимает только локальные `file://` URI внутри заданного workspace root.
+- Covenant matching — текстовая подсказка, не security boundary и не merge-политика.
+- SHA-256 hash chain обнаруживает изменение payload/цепочки при наличии доверенного head hash. GPG signatures можно проверить локальной keyring; управление приватными ключами остаётся у оператора.
+- Project signals возвращают агрегаты явно поставленных маркеров; это не психологическая оценка человека или команды.
 - Risk index объясняется факторами и method id; его нельзя отображать как калиброванную вероятность.
-- Полноценный LSP transport, GitHub App/Checks, GPG signing, ML model training/inference и автоматическое удаление веток остаются отдельными интеграционными проектами.
+- Полноценная GitHub App/Checks-интеграция, обученная ML-модель, внешняя доверенная timestamp authority и готовые marketplace extensions остаются отдельными интеграционными проектами.
 
 ## 7. Verification
 
-Новая проверка покрывает round-trip EVSP, повреждённые архивы, lifecycle transitions, диапазоны IDE context, audit tampering, детерминированные insight reports, read-only Git scan, CLI flow и Reaper domain contracts.
+Проверка покрывает EVSP round-trip и повреждения, lifecycle и миграции, IDE mapping и LSP hover/stdio, audit tampering и GPG-signature flow, временные сигналы, HTML/SVG экспорты, read-only Git scan, CLI и статические Reaper contracts.
 
 Команда локальной проверки:
 
@@ -112,4 +118,4 @@ SQLite schema version 2 создаёт дополнительные таблиц
 scripts/build.sh
 ```
 
-Утверждение `verified` допустимо только после успешного выполнения этой проверки в CI на конкретном commit.
+CI статически проверяет Reaper source contracts; он не утверждает выполнение Reaper parser/runtime. Детали — в `docs/reaper_language_design.md`.
