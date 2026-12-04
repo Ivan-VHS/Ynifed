@@ -9,9 +9,9 @@ The Reaper source modules define the canonical vocabulary and validation contrac
 - src/core — snapshot shape, emotions, relations, graph edges and lifecycle transitions;
 - src/analysis — temporal comparison bounds and architecture-risk score bounds;
 - src/analytics — aggregate project-signal bounds;
-- src/integrations — covenant-link and IDE file/line context contracts;
+- src/integrations — covenant-link and IDE file/line/LSP hover contracts;
 - src/maintenance — read-only ghost-branch candidate policy;
-- src/security — audit digest and chain-entry shape;
+- src/security — audit digest, chain-entry and detached-signature shape;
 - src/cli — input contracts for capture, branch, relation, timeline, evolve and export.
 
 The Reaper source contracts are not the host implementations of SQLite, filesystem operations, Git inspection, diff heuristics, hash calculation or EVSP encoding. Those executable application services reside in the Python host adapter.
