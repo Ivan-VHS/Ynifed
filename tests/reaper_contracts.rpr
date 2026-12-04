@@ -8,6 +8,13 @@ import "../src/cli/relate.rpr" as relate_contract
 import "../src/cli/timeline.rpr" as timeline
 import "../src/cli/evolve.rpr" as evolve_contract
 import "../src/cli/export.rpr" as export_contract
+import "../src/integrations/covenant.rpr" as covenant
+import "../src/analysis/temporal_diff.rpr" as temporal_diff
+import "../src/maintenance/ghost_branches.rpr" as ghost_branches
+import "../src/analytics/project_signals.rpr" as project_signals
+import "../src/security/audit.rpr" as audit
+import "../src/integrations/ide_context.rpr" as ide_context
+import "../src/analysis/architecture_risk.rpr" as architecture_risk
 
 assert(emotions["emotion_valid"]("focus"), "focus emotion rejected")
 assert(not emotions["emotion_valid"]("unknown"), "unknown emotion accepted")
@@ -32,4 +39,24 @@ assert(evolve_contract["evolve_valid"]("s1", "revised idea"), "valid evolve reje
 assert(not evolve_contract["evolve_valid"]("s1", ""), "empty evolved content accepted")
 assert(export_contract["export_format_valid"]("graphml"), "GraphML format rejected")
 assert(not export_contract["export_format_valid"]("csv"), "unknown export format accepted")
+assert(covenant["covenant_link_valid"]("s1", "diff", "s1"), "matching snapshot pact rejected")
+assert(not covenant["covenant_link_valid"]("s1", "diff", "s2"), "mismatched snapshot pact accepted")
+assert(covenant["covenant_severity_valid"]("review"), "review severity rejected")
+assert(temporal_diff["temporal_similarity_valid"](0.5), "valid temporal similarity rejected")
+assert(not temporal_diff["temporal_similarity_valid"](1.5), "out-of-range similarity accepted")
+assert(temporal_diff["temporal_confidence_delta_valid"](-0.8), "valid confidence delta rejected")
+assert(temporal_diff["temporal_change_type_valid"]("contradiction"), "contradiction type rejected")
+assert(ghost_branches["ghost_candidate_valid"](120, false, false, false), "stale unlinked branch not selected")
+assert(ghost_branches["ghost_candidate_valid"](1, true, true, false), "abandoned linked branch not selected")
+assert(not ghost_branches["ghost_candidate_valid"](120, false, false, true), "protected branch selected")
+assert(project_signals["project_signal_report_valid"](0, 0, 0), "empty aggregate report rejected")
+assert(not project_signals["project_signal_ratio_valid"](1.2), "invalid signal ratio accepted")
+assert(audit["audit_entry_valid"]("s1", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"), "valid audit entry rejected")
+assert(not audit["audit_hash_valid"]("short"), "invalid audit digest accepted")
+assert(ide_context["ide_context_valid"]("s1", "src/main.rpr", 1, 20), "valid IDE context rejected")
+assert(not ide_context["ide_context_valid"]("s1", "src/main.rpr", 20, 1), "invalid IDE range accepted")
+assert(architecture_risk["architecture_risk_index_valid"](0.7), "valid risk index rejected")
+assert(not architecture_risk["architecture_risk_index_valid"](1.2), "out-of-range risk index accepted")
+assert(architecture_risk["architecture_risk_level_valid"]("moderate"), "moderate risk level rejected")
+
 emit "YNIFED_REAPER_CONTRACTS:PASS"
