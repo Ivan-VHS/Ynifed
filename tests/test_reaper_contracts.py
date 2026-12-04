@@ -14,6 +14,13 @@ try:
     # sentinels so a future accidental use cannot silently pass.
     reaper_runtime.capsule_root = None
 
+    class _UnavailableRuntimeNamespace:
+        def __getattr__(self, name):
+            return _unsupported_upstream_api(f"embedded.{name}")
+
+    if not hasattr(reaper_runtime, "embedded"):
+        reaper_runtime.embedded = _UnavailableRuntimeNamespace()
+
     _UNUSED_UPSTREAM_BUILTINS = (
         "make_stream",
         "map_values",
