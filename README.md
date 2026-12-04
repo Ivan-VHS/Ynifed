@@ -16,7 +16,7 @@ Ynifed сохраняет не только результат работы, н�
 - агрегированные project signals и прозрачный rule-based architecture risk index;
 - SHA-256 append-only audit chain с проверкой целостности;
 - привязка file/line диапазонов к Snapshot для IDE context lookup;
-- исполняемые Reaper-контракты для ядра и новых доменных правил.
+- статически проверяемые Reaper-контракты для ядра и новых доменных правил.
 
 Точные ограничения перечислены в [advanced capabilities](docs/advanced_capabilities.md).
 
