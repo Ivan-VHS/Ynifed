@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Iterable
 
 from .domain import Snapshot
@@ -37,7 +37,8 @@ def calculate_health(snapshots: Iterable[Snapshot]) -> ProjectHealth:
         day = datetime.fromtimestamp(
             snap.timestamp_created / 1_000_000, tz=timezone.utc
         ).date()
-        week_key = day.replace(day=day.day - day.weekday()).isoformat()
+        week_start = day - timedelta(days=day.weekday())
+        week_key = week_start.isoformat()
         weekly[week_key]["snapshots"] += 1
         if "uncertainty" in snap.emotional_markers:
             weekly[week_key]["uncertainty"] += 1
