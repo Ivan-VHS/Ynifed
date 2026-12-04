@@ -86,6 +86,8 @@ def decode_evs(data: bytes) -> Snapshot:
     metadata_bytes = payload[content_size:]
     try:
         snapshot_id = snapshot_id_raw.rstrip(b"\0").decode("ascii")
+        if not snapshot_id or "\0" in snapshot_id:
+            raise ValidationError("EVSP snapshot ID must be non-empty and contain no NUL")
         content = content_bytes.decode("utf-8")
         metadata = json.loads(metadata_bytes.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
