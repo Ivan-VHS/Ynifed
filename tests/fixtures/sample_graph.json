@@ -1,0 +1,52 @@
+{
+  "schema": "ynifed.graph/v1",
+  "stats": {
+    "total_snapshots": 2,
+    "total_branches": 1,
+    "total_relations": 1
+  },
+  "snapshots": [
+    {
+      "snapshot_id": "sample-initial-0001",
+      "content": "Use a small deterministic parser for the boot path",
+      "author": "sample",
+      "project_context": "DAK",
+      "timestamp_created": 1796424000000000,
+      "timestamp_modified": 1796424000000000,
+      "version": 1,
+      "branches": [
+        {
+          "branch_id": "sample-branch-0001",
+          "content": "Introduce a dynamic parser registry",
+          "rejection_reason": "Too much initialization complexity for the boot path",
+          "timestamp": 1796424100000000
+        }
+      ],
+      "relations": [],
+      "emotional_markers": ["uncertainty"],
+      "metadata": {}
+    },
+    {
+      "snapshot_id": "sample-followup-0002",
+      "content": "Keep the parser deterministic and move extension loading to a later stage",
+      "author": "sample",
+      "project_context": "DAK",
+      "timestamp_created": 1796424200000000,
+      "timestamp_modified": 1796424200000000,
+      "version": 1,
+      "branches": [],
+      "relations": [
+        {
+          "target_id": "sample-initial-0001",
+          "relation_type": "extends",
+          "context_note": "Retains the deterministic boot path while deferring extension loading"
+        }
+      ],
+      "emotional_markers": ["confidence"],
+      "metadata": {
+        "module": "parser",
+        "status": "accepted"
+      }
+    }
+  ]
+}
