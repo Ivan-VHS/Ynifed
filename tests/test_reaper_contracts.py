@@ -10,6 +10,11 @@ try:
     _reaper_runtime.capsule_root = None
     _reaper_runtime.max_capsule_bytes = 8 * 1024 * 1024
     _reaper_runtime.max_capsule_snapshots = 16
+    from reaper.streaming import StreamValue
+    # The pinned runtime registers make_stream() but omits its adapter function.
+    # The contract suite does not exercise streams; this bounded adapter lets the
+    # interpreter initialize while preserving the StreamValue single-use contract.
+    _reaper_runtime.make_stream = lambda values: StreamValue(values, max_items=100_000)
     from reaper import Interpreter
 except ImportError:
     Interpreter = None
