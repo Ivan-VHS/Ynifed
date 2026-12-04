@@ -10,7 +10,7 @@
 |---|---|---|
 | Covenant engine | Проверяет наличие точной связи diff → Snapshot ID и выводит лексические подсказки по ключевым терминам | Не доказывает смысловую эквивалентность; вывод advisory, автоматическая блокировка merge и публикация review-комментариев не включены |
 | Temporal diff | Сравнивает текстовые последовательности, маркеры состояния и явную связь `contradicts` | Это детерминированная эвристика, не NLP/semantic model |
-| Ghost branches | Читает локальные Git refs, дату последнего коммита и trailer `Ynifed-Snapshot-ID`; показывает кандидатов | Только read-only; удаление веток не выполняется |
+| Ghost branches | Читает локальные Git refs, дату последнего коммита и trailer `Ynifed-Snapshot-ID`; исключает текущую checkout-ветку и явно перечисленные protected branches; показывает кандидатов | Только read-only; удаление веток не выполняется |
 | Project signals | Агрегирует количества и доли маркеров, включая разбивку frustration по `metadata.module` | Не измеряет здоровье команды, выгорание, продуктивность или состояние отдельного человека |
 | Decision audit | Сохраняет канонический JSON-снимок, SHA-256 digest и append-only hash-chain; проверяет цепочку | Не создаёт GPG-подписи, внешнюю временную метку или юридическое доказательство; владелец БД может переписать всю цепочку |
 | IDE context | Хранит repo-relative диапазон файла/строк и возвращает связанные Snapshot для hover/lookup | Это storage/API primitive, не полноценный VS Code/JetBrains extension и не LSP server |
@@ -48,7 +48,8 @@ ynifed covenant-check <snapshot_id> \
   --diff change.patch --linked-snapshot-id <snapshot_id>
 
 # Read-only список устаревших/оставленных веток
-ynifed ghost-branches --repo . --stale-days 90
+ynifed ghost-branches --repo . --stale-days 90 \
+  --protected-branch main --protected-branch release
 
 # Агрегированные маркеры и эвристическая оценка решения
 ynifed signals --project DAK
@@ -93,7 +94,7 @@ SQLite schema version 2 создаёт дополнительные таблиц
 
 ## 6. Безопасность и эксплуатационные границы
 
-- Git scan использует аргументный список subprocess, не shell-строку; никакие команды записи в Git не выполняются.
+- Git scan использует аргументный список subprocess, не shell-строку; исключает текущую checkout-ветку и переданные через --protected-branch ветки; никакие команды записи в Git не выполняются. Связь с решением задаётся commit trailer `Ynifed-Snapshot-ID: <32-hex-id>`.
 - Пути IDE context — относительные к корню репозитория; абсолютные пути и компоненты `..` отклоняются при записи.
 - Covenant matching — текстовая подсказка, не security boundary и не мердж-политика.
 - SHA-256 hash chain без внешнего якоря/подписи защищает от незаметного изменения отдельных записей только при сохранении доверенного head hash.
