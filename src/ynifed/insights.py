@@ -123,7 +123,7 @@ def evaluate_covenant(snapshot: Snapshot, diff: str,
     findings: list[PactFinding] = []
     if linked_snapshot_id != snapshot.snapshot_id:
         findings.append(PactFinding(
-            "blocker", "snapshot-link-mismatch",
+            "review", "snapshot-link-mismatch",
             "The supplied code change is not linked to the requested snapshot.",
             f"expected={snapshot.snapshot_id}; received={linked_snapshot_id or 'none'}",
         ))
@@ -267,7 +267,7 @@ def inspect_git_branches(repo_path: str | Path, storage: Any, stale_days: int = 
         raise ValidationError(f"cannot inspect Git repository at {root}: {exc}") from exc
     now = now_seconds if now_seconds is not None else int(time.time())
     current_branch = current_result.stdout.strip()
-    protected = set(protected_branches)
+    protected = {"main", "master"} | set(protected_branches)
     candidates: list[GhostBranch] = []
     for line in result.stdout.splitlines():
         parts = line.split("\t")
