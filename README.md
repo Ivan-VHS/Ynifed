@@ -46,7 +46,7 @@ Ynifed сохраняет не только итог идеи, но и её ис
 - src/cli/*.rpr — Reaper-контракты проверки входных данных CLI.
 - tests/ — unit, integration и Reaper contract tests.
 
-Текущая нормативная грамматика Reaper — .rpr и профиль implemented-v1. В ней нет синтаксиса module/struct/fn/let, а SQLite не является встроенным API языка. Поэтому Ynifed не маскирует Python-хранилище под Reaper: SQLite слой является адаптером, а Reaper-модули закрепляют исполняемые доменные контракты. CI проверяет их настоящим интерпретатором Reaper, закреплённым на конкретном commit.
+Текущая нормативная грамматика Reaper — .rpr и профиль implemented-v1. В ней нет синтаксиса module/struct/fn/let, а SQLite не является встроенным API языка. Поэтому Ynifed не маскирует Python-хранилище под Reaper: SQLite слой является адаптером, а Reaper-модули закрепляют доменные контракты. CI синтаксически проверяет все `.rpr` файлы настоящим Reaper parser, закреплённым на конкретном commit. Запуск этих файлов в interpreter пока не заявляется: pinned reference runtime имеет незакрытые ошибки инициализации, описанные в docs/reaper_language_design.md.
 
 Эта версия не заявляет о наличии полноценного native Reaper backend для приложения.
 
