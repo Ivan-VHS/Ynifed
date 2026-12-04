@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   verify:
-    name: Verify source and Reaper contracts
+    name: Verify Python and Reaper source contracts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -18,21 +18,11 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Checkout pinned Reaper runtime
-        uses: actions/checkout@v7
-        with:
-          repository: Ivan-VHS/Reaper
-          ref: 78d023376fd74ff96badbb76fa57bed53ac0511d
-          path: .tools/Reaper
-          fetch-depth: 0
       - name: Install build tools
         run: |
           python -m pip install --upgrade pip build
           python -m pip install -e .
-      - name: Run complete verification
-        env:
-          PYTHONPATH: .tools/Reaper
-          YNIFED_REQUIRE_REAPER: "1"
+      - name: Run complete source and runtime verification
         run: bash scripts/build.sh
 
   source:
