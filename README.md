@@ -24,9 +24,11 @@
 
 Требуется Python 3.10 или новее. Runtime-зависимостей сторонних пакетов нет.
 
-    python -m pip install ynifed
+Скачайте wheel из GitHub Release v1.0.0 и установите локальный файл:
 
-Пакеты wheel и sdist, а также автономные исполняемые сборки доступны на странице GitHub Releases:
+    python -m pip install ./ynifed-1.0.0-py3-none-any.whl
+
+Исходную сборку можно установить прямо из клона репозитория командой python -m pip install . . Пакеты wheel и sdist, а также автономные исполняемые файлы публикуются на странице:
 https://github.com/Ivan-VHS/Ynifed/releases
 
 Для установки из исходного дерева:
