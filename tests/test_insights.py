@@ -70,7 +70,7 @@ class InsightsTests(unittest.TestCase):
     def test_git_inspection_is_read_only_and_filters_unlinked_stale_branches(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            subprocess.run(["git", "-C", str(root), "init", "-q", "--initial-branch=main"], check=True)
             subprocess.run(["git", "-C", str(root), "config", "user.email", "test@example.com"], check=True)
             subprocess.run(["git", "-C", str(root), "config", "user.name", "Test"], check=True)
             (root / "README.md").write_text("test", encoding="utf-8")
@@ -87,6 +87,14 @@ class InsightsTests(unittest.TestCase):
                 after = subprocess.check_output(["git", "-C", str(root), "branch", "--list"], text=True)
             self.assertEqual(before, after)
             self.assertTrue(any(item.branch_name == "stale-unlinked" for item in candidates))
+            self.assertFalse(any(item.branch_name == "main" for item in candidates))
+            self.assertFalse(any(item.branch_name == "work" for item in candidates))
+            protected_candidates = inspect_git_branches(
+                root, db, stale_days=90, now_seconds=1_800_000_000,
+                protected_branches=["stale-unlinked"],
+            )
+            self.assertFalse(any(item.branch_name == "stale-unlinked"
+                                 for item in protected_candidates))
 
 
 if __name__ == "__main__":
