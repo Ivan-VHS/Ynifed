@@ -2,6 +2,7 @@ import "../src/core/emotions.rpr" as emotions
 import "../src/core/relations.rpr" as relations
 import "../src/core/snapshot.rpr" as snapshot
 import "../src/core/graph.rpr" as graph
+import "../src/core/lifecycle.rpr" as lifecycle
 import "../src/cli/capture.rpr" as capture_contract
 import "../src/cli/branch.rpr" as branch_contract
 import "../src/cli/relate.rpr" as relate_contract
@@ -27,6 +28,10 @@ assert(snapshot["snapshot_validate"](["s1", "idea", "author", "project", 10, 10,
 assert(not snapshot["snapshot_validate"](["s1", "idea", "author", "project", 20, 10, 1]), "invalid timestamp order accepted")
 assert(graph["graph_relation_valid"]("extends", 20, 10, true, false, false), "valid graph edge rejected")
 assert(not graph["graph_relation_valid"]("extends", 20, 10, true, false, true), "cyclic graph edge accepted")
+assert(lifecycle["lifecycle_status_valid"]("abandoned"), "abandoned lifecycle status rejected")
+assert(lifecycle["lifecycle_transition_valid"]("proposed", "active"), "valid lifecycle transition rejected")
+assert(lifecycle["lifecycle_transition_valid"]("abandoned", "active"), "reopen transition rejected")
+assert(not lifecycle["lifecycle_transition_valid"]("superseded", "active"), "terminal lifecycle state reopened")
 assert(capture_contract["capture_valid"]("idea", "project", "focus"), "valid capture rejected")
 assert(not capture_contract["capture_valid"]("idea", "project", "unknown"), "invalid capture emotion accepted")
 assert(branch_contract["branch_valid"]("s1", "alternative", "not selected"), "valid rejected branch rejected")
