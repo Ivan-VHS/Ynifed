@@ -1,0 +1,14 @@
+# Git binding contract. Git commands are executed with argument arrays by Python.
+
+export craft git_commit_hash_valid(value) {
+    when kind(value) != "text" {
+        yield false
+    }
+    yield size(value) == 40 or size(value) == 64
+}
+
+export craft git_snapshot_binding_valid(snapshot_id, commit_hash) {
+    yield kind(snapshot_id) == "text"
+        and snapshot_id != ""
+        and git_commit_hash_valid(commit_hash)
+}
