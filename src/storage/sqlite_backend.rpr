@@ -1,0 +1,29 @@
+# SQLite contract checks. Transaction execution is provided by the Python adapter.
+
+export craft sqlite_snapshot_record_valid(record) {
+    when kind(record) != "list" or size(record) != 7 {
+        yield false
+    }
+    when kind(record[0]) != "text" or record[0] == "" {
+        yield false
+    }
+    when kind(record[1]) != "text" or record[1] == "" {
+        yield false
+    }
+    when kind(record[2]) != "text" or record[2] == "" {
+        yield false
+    }
+    when kind(record[3]) != "text" or record[3] == "" {
+        yield false
+    }
+    when kind(record[4]) != "number" or kind(record[5]) != "number" {
+        yield false
+    }
+    when record[4] < 0 or record[5] < record[4] {
+        yield false
+    }
+    when kind(record[6]) != "number" or record[6] < 1 {
+        yield false
+    }
+    yield true
+}
