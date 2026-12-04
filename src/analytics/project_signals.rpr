@@ -13,3 +13,13 @@ export craft project_signal_report_valid(total, frustration_ratio, breakthrough_
     yield project_signal_ratio_valid(frustration_ratio)
         and project_signal_ratio_valid(breakthrough_ratio)
 }
+
+export craft project_signal_week_valid(snapshot_count, uncertainty_count, uncertainty_ratio) {
+    when kind(snapshot_count) != "number" or kind(uncertainty_count) != "number" {
+        yield false
+    }
+    when snapshot_count < 0 or uncertainty_count < 0 or uncertainty_count > snapshot_count {
+        yield false
+    }
+    yield project_signal_ratio_valid(uncertainty_ratio)
+}
