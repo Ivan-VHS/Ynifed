@@ -1,6 +1,7 @@
 name: CI
 # This repository uses SHA-256 Git objects; keep checkout on a SHA-256-capable major.
 # CI parser-checks .rpr sources; interpreter execution awaits upstream runtime initialization fixes.
+# The test supplies the parser's missing bounded MAX_EXPRESSION_DEPTH constant.
 
 concurrency:
   group: ynifed-ci
