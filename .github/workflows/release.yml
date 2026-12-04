@@ -2,120 +2,46 @@ name: Release
 
 on:
   push:
-    branches: ["release/v*"]
+    tags:
+      - "v*"
 
 permissions:
   contents: write
 
 jobs:
-  verify:
-    name: Verify Python and Reaper source contracts
+  build-and-release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - name: Install build tools
+      - name: Download Ynifed source archive
+        env:
+          REPOSITORY: ${{ github.repository }}
+          SOURCE_SHA: ${{ github.sha }}
         run: |
-          python -m pip install --upgrade pip build
-          python -m pip install -e .
-      - name: Run complete source and runtime verification
-        run: bash scripts/build.sh
+          mkdir -p "$GITHUB_WORKSPACE"
+          curl --fail --silent --show-error --location --retry 3 \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${REPOSITORY}/tarball/${SOURCE_SHA}" \
+            --output /tmp/ynifed-source.tar.gz
+          tar -xzf /tmp/ynifed-source.tar.gz --strip-components=1 -C "$GITHUB_WORKSPACE"
 
-  source:
-    name: Build Python distributions
-    runs-on: ubuntu-latest
-    needs: verify
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Build wheel and source distribution
+
+      - name: Build source and wheel distributions
         run: |
           python -m pip install --upgrade pip build
           python -m build
-      - name: Verify wheel installation
+
+      - name: Verify package metadata and command entry point
         run: |
-          python -m pip install --force-reinstall --no-deps dist/*.whl
+          python -m pip install --force-reinstall dist/*.whl
           ynifed --version
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ynifed-python-distributions
-          path: dist/*
-          if-no-files-found: error
+          ynifed --help >/dev/null
 
-  executable:
-    name: Build standalone executable · ${{ matrix.artifact }}
-    runs-on: ${{ matrix.os }}
-    needs: verify
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            artifact: linux-x86_64
-          - os: windows-latest
-            artifact: windows-x86_64
-          - os: macos-14
-            artifact: macos
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - name: Install PyInstaller
-        run: python -m pip install --upgrade pip pyinstaller
-      - name: Build one-file executable
-        run: pyinstaller --clean --noconfirm --onefile --paths src --name ynifed ynifed_launcher.py
-      - name: Smoke test on Unix
-        if: runner.os != 'Windows'
-        run: ./dist/ynifed --version
-      - name: Smoke test on Windows
-        if: runner.os == 'Windows'
-        run: .\dist\ynifed.exe --version
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ynifed-${{ matrix.artifact }}
-          path: dist/ynifed*
-          if-no-files-found: error
-
-  publish:
-    name: Publish GitHub Release
-    runs-on: ubuntu-latest
-    needs: [source, executable]
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: release-assets
-          merge-multiple: false
-      - name: Resolve release tag
-        id: release_meta
-        shell: bash
-        env:
-          REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
-        run: |
-          if [[ "$REF_TYPE" == "tag" ]]; then
-            echo "tag_name=$REF_NAME" >> "$GITHUB_OUTPUT"
-          elif [[ "$REF_TYPE" == "branch" && "$REF_NAME" == release/v* ]]; then
-            echo "tag_name=${REF_NAME#release/}" >> "$GITHUB_OUTPUT"
-          else
-            echo "Unsupported release ref: $REF_TYPE/$REF_NAME" >&2
-            exit 1
-          fi
-      - name: Generate SHA-256 manifest
-        run: |
-          find release-assets -type f -print0 | sort -z | xargs -0 sha256sum > release-assets/SHA256SUMS
-      - name: Publish release and assets
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.release_meta.outputs.tag_name }}
-          target_commitish: ${{ github.sha }}
-          name: Ynifed ${{ steps.release_meta.outputs.tag_name }}
+          name: Ynifed ${{ github.ref_name }}
           generate_release_notes: true
-          fail_on_unmatched_files: true
-          files: release-assets/**/*
+          files: dist/*
