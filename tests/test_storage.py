@@ -125,6 +125,8 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(self.db.contexts_for_line("src/parser.rpr", 21), [])
         with self.assertRaises(ValidationError):
             self.db.bind_context(snap.snapshot_id, "../secret.txt", 1, 2)
+        with self.assertRaises(ValidationError):
+            self.db.bind_context(snap.snapshot_id, "C:/secret/file.py", 1, 2)
 
     def test_audit_chain_seals_revisions_and_detects_tampering(self) -> None:
         first = self.db.capture_snapshot("First decision", "tester")
