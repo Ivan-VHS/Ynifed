@@ -142,10 +142,7 @@ def _run(args: argparse.Namespace, db: Storage) -> int:
         return 0
 
     if args.command == "evolve":
-        snap = db.evolve(args.snapshot_id, args.new_content, args.expected_version)
-        if args.emotion:
-            db.mark_emotion(args.snapshot_id, args.emotion)
-            snap = db.load_snapshot(args.snapshot_id) or snap
+        snap = db.evolve(args.snapshot_id, args.new_content, args.expected_version, args.emotion)
         print(f"Snapshot evolved: {snap.snapshot_id} (version {snap.version})")
         print(f"Updated timestamp: {snap.timestamp_modified}")
         return 0
