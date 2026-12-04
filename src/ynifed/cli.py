@@ -13,15 +13,18 @@ from pathlib import Path
 
 from . import __version__
 from .analytics import calculate_health
+from .backends import JsonGraphBackend
 from .audit import AuditTrail
 from .covenant import verify_pact_implementation
 from .domain import NotFoundError, ValidationError, YnifedError, validate_emotion
 from .exporters import render_graph_svg, render_timeline_html
+from .git_integration import bind_to_commit, get_project_commits
 from .lsp import serve_lsp
 from .maintenance import find_ghosts
 from .risk import assess_risk
 from .storage import Storage
 from .temporal_diff import analyze_logic_evolution, render_evolution_svg
+from .visualization import render_html, render_svg
 
 
 def _add_db_argument(parser: argparse.ArgumentParser) -> None:
@@ -116,7 +119,24 @@ def build_parser() -> argparse.ArgumentParser:
     ghosts = commands.add_parser("ghosts", help="list stale local Git branches without deleting them")
     ghosts.add_argument("--repo", default=".")
     ghosts.add_argument("--inactive-days", type=int, default=90)
+    ghosts.add_argument("--include-remote", action="store_true")
     _add_db_argument(ghosts)
+
+    status = commands.add_parser("status", help="set a snapshot lifecycle status")
+    status.add_argument("snapshot_id")
+    status.add_argument("value", choices=("active", "accepted", "abandoned", "superseded"))
+    _add_db_argument(status)
+
+    git_bind = commands.add_parser("git-bind", help="bind a snapshot to a Git commit")
+    git_bind.add_argument("snapshot_id")
+    git_bind.add_argument("--repo", default=".")
+    git_bind.add_argument("--commit", default="HEAD")
+    _add_db_argument(git_bind)
+
+    git_log = commands.add_parser("git-log", help="list recent commits in a repository")
+    git_log.add_argument("--repo", default=".")
+    git_log.add_argument("--limit", type=int, default=100)
+    _add_db_argument(git_log)
 
     diff = commands.add_parser("diff", help="compare the evolution of two snapshots")
     diff.add_argument("old_snapshot_id")
@@ -278,8 +298,25 @@ def _run(args: argparse.Namespace, db: Storage) -> int:
         return 0
 
     if args.command == "ghosts":
-        found = find_ghosts(args.repo, args.inactive_days)
+        found = find_ghosts(
+            args.repo, args.inactive_days, storage=db, include_remote=args.include_remote
+        )
         print(json.dumps([item.to_dict() for item in found], ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "status":
+        snapshot = db.set_metadata(args.snapshot_id, {"status": args.value})
+        print("Snapshot {} status: {}".format(snapshot.snapshot_id, args.value))
+        return 0
+
+    if args.command == "git-bind":
+        commit = bind_to_commit(db, args.snapshot_id, args.repo, args.commit)
+        print(json.dumps(commit.to_dict(), ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "git-log":
+        commits = get_project_commits(args.repo, args.limit)
+        print(json.dumps([item.to_dict() for item in commits], ensure_ascii=False, indent=2))
         return 0
 
     if args.command == "diff":
