@@ -7,3 +7,6 @@ The Reaper source modules under src/core and src/cli keep the canonical domain v
 The Reaper contract tests live in tests/reaper_contracts.rpr. The CI workflow checks out Reaper at commit 78d023376fd74ff96badbb76fa57bed53ac0511d and runs the file with the actual interpreter. Updating this pin must be a deliberate compatibility change, followed by the full contract suite.
 
 This integration is a verified language-contract layer, not a claim of a self-hosted application or complete native backend.
+## Runtime compatibility note
+
+The current pinned Reaper Python reference runtime has an optional capsule-persistence constructor setting that is referenced as a module global without a default. Ynifed's contract tests explicitly set that optional setting to null because capsule storage is outside the contracts under test. The test suite does not modify the Reaper checkout or claim to verify capsule persistence. The Reaper contracts are executed once through the unittest harness; the build script does not launch a second, unshimmed interpreter process.
