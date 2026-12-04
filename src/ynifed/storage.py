@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+import subprocess
+import tempfile
 import threading
 import time
 import xml.etree.ElementTree as ET
@@ -102,6 +104,14 @@ CREATE TABLE IF NOT EXISTS audit_entries (
     created_at INTEGER NOT NULL,
     UNIQUE(snapshot_id, snapshot_version, payload_sha256)
 );
+CREATE TABLE IF NOT EXISTS audit_signatures (
+    sequence INTEGER NOT NULL REFERENCES audit_entries(sequence) ON DELETE CASCADE,
+    signer_key_id TEXT NOT NULL,
+    signature_armored TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY(sequence, signer_key_id)
+);
+CREATE INDEX IF NOT EXISTS idx_audit_signatures_sequence ON audit_signatures(sequence);
 """
 
 
@@ -133,6 +143,10 @@ class Storage:
         )
         self._connection.execute(
             "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(2, ?)",
+            (timestamp_us(),),
+        )
+        self._connection.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(3, ?)",
             (timestamp_us(),),
         )
 
@@ -727,6 +741,140 @@ class Storage:
                    FROM audit_entries ORDER BY sequence"""
             ).fetchall()
             return [dict(row) for row in rows]
+
+    def sign_audit_entry(self, sequence: int, signer_key_id: str) -> dict[str, object]:
+        """Create an optional ASCII-armored GPG detached signature for one audit record."""
+        if not isinstance(sequence, int) or sequence < 1:
+            raise ValidationError("audit sequence must be a positive integer")
+        signer_key_id = require_text(signer_key_id, "signer_key_id")
+        if len(signer_key_id) > 128 or signer_key_id.startswith("-") or any(
+            not (char.isalnum() or char in "@._:+-") for char in signer_key_id
+        ):
+            raise ValidationError("signer_key_id contains unsupported characters")
+        with self._lock:
+            row = self._connection.execute(
+                """SELECT sequence, snapshot_id, snapshot_version, payload_sha256,
+                          previous_hash, entry_hash
+                   FROM audit_entries WHERE sequence = ?""",
+                (sequence,),
+            ).fetchone()
+            if row is None:
+                raise NotFoundError(f"audit entry not found: {sequence}")
+            existing = self._connection.execute(
+                """SELECT signature_armored, created_at FROM audit_signatures
+                   WHERE sequence = ? AND signer_key_id = ?""",
+                (sequence, signer_key_id),
+            ).fetchone()
+        if existing is not None:
+            return {"sequence": sequence, "signer_key_id": signer_key_id,
+                    "signature_armored": existing["signature_armored"],
+                    "created_at": existing["created_at"], "already_signed": True}
+        signed_payload = (
+            "YNIFED-AUDIT-V1\\n"
+            f"sequence={row['sequence']}\\n"
+            f"snapshot_id={row['snapshot_id']}\\n"
+            f"snapshot_version={row['snapshot_version']}\\n"
+            f"payload_sha256={row['payload_sha256']}\\n"
+            f"previous_hash={row['previous_hash']}\\n"
+            f"entry_hash={row['entry_hash']}\\n"
+        ).encode("utf-8")
+        try:
+            result = subprocess.run(
+                ["gpg", "--batch", "--yes", "--armor", "--detach-sign",
+                 f"--local-user={signer_key_id}", "--output", "-"],
+                input=signed_payload, capture_output=True, check=True, timeout=30,
+            )
+        except FileNotFoundError as exc:
+            raise ValidationError("GPG executable was not found; install GnuPG to sign audit entries") from exc
+        except subprocess.CalledProcessError as exc:
+            detail = (exc.stderr or b"").decode("utf-8", errors="replace").strip()
+            raise ValidationError(f"GPG signing failed: {detail or 'no diagnostic output'}") from exc
+        except subprocess.TimeoutExpired as exc:
+            raise ValidationError("GPG signing timed out after 30 seconds") from exc
+        signature = result.stdout.decode("ascii", errors="strict")
+        if not signature.startswith("-----BEGIN PGP SIGNATURE-----"):
+            raise ValidationError("GPG returned an unexpected detached-signature format")
+        created_at = timestamp_us()
+        with self._transaction() as conn:
+            conn.execute(
+                """INSERT OR IGNORE INTO audit_signatures
+                   (sequence, signer_key_id, signature_armored, created_at)
+                   VALUES (?, ?, ?, ?)""",
+                (sequence, signer_key_id, signature, created_at),
+            )
+            stored = conn.execute(
+                """SELECT signature_armored, created_at FROM audit_signatures
+                   WHERE sequence = ? AND signer_key_id = ?""",
+                (sequence, signer_key_id),
+            ).fetchone()
+        return {"sequence": sequence, "signer_key_id": signer_key_id,
+                "signature_armored": stored["signature_armored"],
+                "created_at": stored["created_at"], "already_signed": False}
+
+    def verify_audit_signatures(self) -> dict[str, object]:
+        """Verify every stored detached GPG signature against its immutable audit hash."""
+        with self._lock:
+            rows = self._connection.execute(
+                """SELECT s.sequence, s.signer_key_id, s.signature_armored,
+                          e.snapshot_id, e.snapshot_version, e.payload_sha256,
+                          e.previous_hash, e.entry_hash
+                   FROM audit_signatures s
+                   JOIN audit_entries e ON e.sequence = s.sequence
+                   ORDER BY s.sequence, s.signer_key_id"""
+            ).fetchall()
+        verified: list[dict[str, object]] = []
+        failed: list[dict[str, object]] = []
+        for row in rows:
+            signed_payload = (
+                "YNIFED-AUDIT-V1\\n"
+                f"sequence={row['sequence']}\\n"
+                f"snapshot_id={row['snapshot_id']}\\n"
+                f"snapshot_version={row['snapshot_version']}\\n"
+                f"payload_sha256={row['payload_sha256']}\\n"
+                f"previous_hash={row['previous_hash']}\\n"
+                f"entry_hash={row['entry_hash']}\\n"
+            ).encode("utf-8")
+            try:
+                with tempfile.TemporaryDirectory(prefix="ynifed-gpg-") as directory:
+                    signature_path = Path(directory) / "audit.asc"
+                    payload_path = Path(directory) / "audit.txt"
+                    signature_path.write_text(row["signature_armored"], encoding="ascii")
+                    payload_path.write_bytes(signed_payload)
+                    result = subprocess.run(
+                        ["gpg", "--batch", "--verify", str(signature_path), str(payload_path)],
+                        capture_output=True, text=True, timeout=30, check=False,
+                    )
+                if result.returncode == 0:
+                    verified.append({"sequence": row["sequence"],
+                                     "signer_key_id": row["signer_key_id"]})
+                else:
+                    failed.append({"sequence": row["sequence"],
+                                   "signer_key_id": row["signer_key_id"],
+                                   "reason": (result.stderr or result.stdout).strip() or
+                                             f"gpg exited with status {result.returncode}"})
+            except FileNotFoundError:
+                raise ValidationError("GPG executable was not found; install GnuPG to verify signatures")
+            except subprocess.TimeoutExpired:
+                failed.append({"sequence": row["sequence"],
+                               "signer_key_id": row["signer_key_id"],
+                               "reason": "GPG verification timed out"})
+        return {"valid": not failed, "signature_count": len(rows),
+                "verified_count": len(verified), "verified": verified, "failed": failed}
+
+    def audit_signatures(self, sequence: int | None = None) -> list[dict[str, object]]:
+        with self._lock:
+            if sequence is None:
+                rows = self._connection.execute(
+                    """SELECT sequence, signer_key_id, signature_armored, created_at
+                       FROM audit_signatures ORDER BY sequence, signer_key_id"""
+                ).fetchall()
+            else:
+                rows = self._connection.execute(
+                    """SELECT sequence, signer_key_id, signature_armored, created_at
+                       FROM audit_signatures WHERE sequence = ? ORDER BY signer_key_id""",
+                    (sequence,),
+                ).fetchall()
+        return [dict(row) for row in rows]
 
     def backup(self, destination: str | Path) -> Path:
         target_path = Path(destination).expanduser()
