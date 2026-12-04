@@ -1,0 +1,9 @@
+# Visualization format contract; renderers live in the Python adapter.
+
+export craft visualization_format_valid(value) {
+    yield value == "svg" or value == "html" or value == "graphml"
+}
+
+export craft visualization_snapshot_count_valid(value) {
+    yield kind(value) == "number" and value >= 0
+}
