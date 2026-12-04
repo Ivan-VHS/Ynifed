@@ -1,0 +1,13 @@
+# Canonical persistence backend contracts for the Reaper integration layer.
+
+export craft backend_kind_valid(value) {
+    yield value == "sqlite" or value == "json"
+}
+
+export craft backend_operation_valid(value) {
+    yield value == "capture"
+        or value == "load"
+        or value == "timeline"
+        or value == "export"
+        or value == "backup"
+}
