@@ -17,7 +17,8 @@ from .domain import NotFoundError, YnifedError
 from .lsp import serve_lsp
 from .insights import (
     aggregate_project_signals, analyze_logic_evolution, assess_architecture_risk,
-    evaluate_covenant, inspect_git_branches,
+    evaluate_covenant, inspect_git_branches, render_logic_evolution_svg,
+    render_project_signals_html,
 )
 from .storage import Storage
 
@@ -103,6 +104,8 @@ def build_parser() -> argparse.ArgumentParser:
     logic_diff = commands.add_parser("logic-diff", help="compare two decision snapshots")
     logic_diff.add_argument("old_snapshot_id")
     logic_diff.add_argument("new_snapshot_id")
+    logic_diff.add_argument("--format", choices=("json", "svg"), default="json")
+    logic_diff.add_argument("--output")
     _add_db_argument(logic_diff)
 
     covenant = commands.add_parser("covenant-check", help="compare a diff with its linked decision")
@@ -120,6 +123,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     signals = commands.add_parser("signals", help="summarize aggregate project decision markers")
     signals.add_argument("--project")
+    signals.add_argument("--format", choices=("json", "html"), default="json")
+    signals.add_argument("--output")
     _add_db_argument(signals)
 
     risk = commands.add_parser("risk", help="assess a decision using transparent heuristic rules")
@@ -279,7 +284,14 @@ def _run(args: argparse.Namespace, db: Storage) -> int:
         new = db.load_snapshot(args.new_snapshot_id)
         if old is None or new is None:
             raise NotFoundError("both snapshot IDs must exist")
-        print(json.dumps(analyze_logic_evolution(old, new), ensure_ascii=False, indent=2))
+        report = analyze_logic_evolution(old, new)
+        document = (render_logic_evolution_svg(report) if args.format == "svg"
+                    else json.dumps(report, ensure_ascii=False, indent=2))
+        if args.output:
+            _write_atomic(args.output, document)
+            print(f"Logic evolution exported: {args.output}")
+        else:
+            print(document)
         return 0
 
     if args.command == "covenant-check":
@@ -308,7 +320,13 @@ def _run(args: argparse.Namespace, db: Storage) -> int:
         snapshots = db.load_all_snapshots(args.project)
         label = args.project or "all-projects"
         report = aggregate_project_signals(snapshots, label)
-        print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
+        document = (render_project_signals_html(report) if args.format == "html"
+                    else json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
+        if args.output:
+            _write_atomic(args.output, document)
+            print(f"Project signals exported: {args.output}")
+        else:
+            print(document)
         return 0
 
     if args.command == "risk":
