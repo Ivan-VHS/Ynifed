@@ -46,11 +46,11 @@
 
 ## Git и project signals
 
-    ynifed ghost-branches --repo . --stale-days 90
+    ynifed ghost-branches --repo . --stale-days 90 --protected-branch main --protected-branch release
     ynifed signals --project DAK
     ynifed risk <snapshot_id>
 
-Git scan только читает refs и коммиты. Он ничего не удаляет. Связанный слепок считается кандидатом, если его lifecycle state abandoned; ветка без ссылки становится кандидатом после заданного периода неактивности. Project signals показывают агрегированные счётчики; risk — rule-based индекс, а не ML или вероятность.
+Связь ветки с решением задаётся commit message trailer `Ynifed-Snapshot-ID: <32-hex-id>`. Git scan только читает refs и коммиты, исключает текущую checkout-ветку и ветки из --protected-branch. Он ничего не удаляет. Связанный слепок считается кандидатом, если его lifecycle state abandoned; ветка без ссылки становится кандидатом после заданного периода неактивности. Project signals показывают агрегированные счётчики; risk — rule-based индекс, а не ML или вероятность.
 
 ## IDE context mapping
 
