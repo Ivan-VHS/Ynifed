@@ -1,0 +1,11 @@
+# Migration ordering and schema version constraints.
+
+export make LATEST_SCHEMA_VERSION := 2
+
+export craft migration_version_valid(current_version, next_version) {
+    yield kind(current_version) == "number"
+        and kind(next_version) == "number"
+        and current_version >= 0
+        and next_version == current_version + 1
+        and next_version <= LATEST_SCHEMA_VERSION
+}
