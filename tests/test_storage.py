@@ -62,9 +62,18 @@ class StorageTests(unittest.TestCase):
 
     def test_evolve_retains_all_content_revisions(self) -> None:
         snap = self.db.capture_snapshot("Version one", "tester")
-        evolved = self.db.evolve(snap.snapshot_id, "Version two", expected_version=1)
+        with self.assertRaises(ValidationError):
+            self.db.evolve(snap.snapshot_id, "Must not commit", expected_version=1, emotion="unknown")
+        unchanged = self.db.load_snapshot(snap.snapshot_id)
+        self.assertIsNotNone(unchanged)
+        assert unchanged is not None
+        self.assertEqual((unchanged.content, unchanged.version), ("Version one", 1))
+        evolved = self.db.evolve(
+            snap.snapshot_id, "Version two", expected_version=1, emotion="confidence"
+        )
         self.assertEqual(evolved.version, 2)
         self.assertEqual(evolved.content, "Version two")
+        self.assertIn("confidence", evolved.emotional_markers)
         history = self.db.revision_history(snap.snapshot_id)
         self.assertEqual([item["content"] for item in history], ["Version one", "Version two"])
         with self.assertRaises(ConflictError):
