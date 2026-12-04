@@ -39,6 +39,7 @@ Ynifed сохраняет не только результат работы, н�
     ynifed capture "Use a fixed-size arena" --project DAK --emotion breakthrough
     ynifed relate <new_id> <old_id> extends --note "Reduced allocation overhead"
     ynifed evolve <snapshot_id> "Refined arena design" --emotion confidence
+    ynifed status <snapshot_id> active --reason "Implementation started"
     ynifed status <snapshot_id> accepted --reason "Benchmarks and review passed"
     ynifed context-bind <snapshot_id> src/core/allocator.rpr 40 88
     ynifed context-at src/core/allocator.rpr 52
