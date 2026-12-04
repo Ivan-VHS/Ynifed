@@ -5,10 +5,12 @@ Git inspection is read-only. Destructive branch operations are intentionally abs
 """
 from __future__ import annotations
 
+import html
 import re
 import subprocess
 import time
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any, Iterable
@@ -60,6 +62,7 @@ class ProjectSignals:
     frustration_ratio: float
     breakthrough_ratio: float
     module_frustration: dict[str, int]
+    uncertainty_trend: tuple[dict[str, Any], ...]
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -71,6 +74,7 @@ class ProjectSignals:
             "frustration_ratio": self.frustration_ratio,
             "breakthrough_ratio": self.breakthrough_ratio,
             "module_frustration": dict(self.module_frustration),
+            "uncertainty_trend": [dict(item) for item in self.uncertainty_trend],
             "interpretation": "aggregate markers only; not a health or burnout diagnosis",
         }
 
@@ -200,11 +204,31 @@ def aggregate_project_signals(snapshots: Iterable[Snapshot],
     breakthrough = sum("breakthrough" in item.emotional_markers for item in items)
     uncertainty = sum("uncertainty" in item.emotional_markers for item in items)
     modules: dict[str, int] = {}
+    weekly: dict[str, list[int]] = {}
     for item in items:
         if "frustration" in item.emotional_markers:
             module = item.metadata.get("module", "").strip()
             if module:
                 modules[module] = modules.get(module, 0) + 1
+        try:
+            iso = datetime.fromtimestamp(
+                item.timestamp_created / 1_000_000, tz=timezone.utc
+            ).isocalendar()
+            week_key = f"{iso.year:04d}-W{iso.week:02d}"
+        except (OverflowError, OSError, ValueError):
+            week_key = "unknown"
+        aggregate = weekly.setdefault(week_key, [0, 0])
+        aggregate[0] += 1
+        aggregate[1] += "uncertainty" in item.emotional_markers
+    uncertainty_trend = tuple(
+        {
+            "week": week,
+            "snapshots": values[0],
+            "uncertainty_count": values[1],
+            "uncertainty_ratio": values[1] / values[0] if values[0] else 0.0,
+        }
+        for week, values in sorted(weekly.items())
+    )
     return ProjectSignals(
         project_context=project_context, total_snapshots=total,
         frustration_count=frustration, breakthrough_count=breakthrough,
@@ -212,7 +236,102 @@ def aggregate_project_signals(snapshots: Iterable[Snapshot],
         frustration_ratio=frustration / total if total else 0.0,
         breakthrough_ratio=breakthrough / total if total else 0.0,
         module_frustration=dict(sorted(modules.items(), key=lambda item: (-item[1], item[0]))),
+        uncertainty_trend=uncertainty_trend,
     )
+
+
+def render_project_signals_html(report: ProjectSignals) -> str:
+    """Render a self-contained dashboard of aggregate decision markers."""
+    weekly_rows = "".join(
+        "<tr><td>" + html.escape(str(item["week"])) + "</td><td>"
+        + str(item["snapshots"]) + "</td><td>"
+        + str(item["uncertainty_count"]) + "</td><td>"
+        + f"{float(item['uncertainty_ratio']):.1%}</td></tr>"
+        for item in report.uncertainty_trend
+    ) or '<tr><td colspan="4">No weekly data</td></tr>'
+    module_rows = "".join(
+        "<tr><td>" + html.escape(name) + "</td><td>" + str(count) + "</td></tr>"
+        for name, count in report.module_frustration.items()
+    ) or '<tr><td colspan="2">No module markers</td></tr>'
+    project = html.escape(report.project_context)
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ynifed decision signals — {project}</title>
+<style>
+:root {{ color-scheme: light dark; font-family: system-ui, sans-serif; }}
+body {{ max-width: 960px; margin: 3rem auto; padding: 0 1.25rem; line-height: 1.5; }}
+.metrics {{ display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 1rem; }}
+.metric, section {{ border: 1px solid #8886; border-radius: .75rem; padding: 1rem; margin: 1rem 0; }}
+.metric strong {{ display:block; font-size:1.6rem; }}
+table {{ border-collapse: collapse; width:100%; }}
+th,td {{ text-align:left; padding:.55rem; border-bottom:1px solid #8885; }}
+small {{ opacity:.75; }}
+</style>
+</head>
+<body>
+<h1>Decision signals: {project}</h1>
+<p>Aggregate snapshot markers and their evolution over time.</p>
+<div class="metrics">
+<div class="metric"><small>Snapshots</small><strong>{report.total_snapshots}</strong></div>
+<div class="metric"><small>Frustration markers</small><strong>{report.frustration_count}</strong><span>{report.frustration_ratio:.1%}</span></div>
+<div class="metric"><small>Breakthrough markers</small><strong>{report.breakthrough_count}</strong><span>{report.breakthrough_ratio:.1%}</span></div>
+<div class="metric"><small>Uncertainty markers</small><strong>{report.uncertainty_count}</strong></div>
+</div>
+<section><h2>Weekly uncertainty trend</h2>
+<table><thead><tr><th>UTC week</th><th>Snapshots</th><th>Uncertainty</th><th>Ratio</th></tr></thead>
+<tbody>{weekly_rows}</tbody></table></section>
+<section><h2>Modules with frustration markers</h2>
+<table><thead><tr><th>Module</th><th>Count</th></tr></thead><tbody>{module_rows}</tbody></table></section>
+<p><small>These are aggregate self-reported markers attached to snapshots. They are not measures of team health, burnout, individual wellbeing, productivity or performance.</small></p>
+</body>
+</html>
+"""
+
+
+def render_logic_evolution_svg(report: dict[str, Any]) -> str:
+    """Render a neutral SVG map of deterministic logic-change observations."""
+    changes = report.get("changes", [])
+    if not isinstance(changes, list):
+        raise ValidationError("logic-diff changes must be a list")
+    width = max(640, len(changes) * 300 + 80)
+    height = 240
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" role="img" '
+        f'aria-label="Decision logic evolution" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}">',
+        '<title>Decision logic evolution</title>',
+        '<rect x="1" y="1" width="99.8%" height="99%" fill="none" stroke="currentColor"/>',
+    ]
+    for index, change in enumerate(changes):
+        x = 40 + index * 300
+        parts.append(
+            f'<rect x="{x}" y="46" width="260" height="145" rx="10" '
+            'fill="none" stroke="currentColor"/>'
+        )
+        if index:
+            parts.append(
+                f'<path d="M {x - 40} 118 L {x} 118" stroke="currentColor" '
+                'fill="none" stroke-width="2"/>'
+            )
+        values = [
+            str(change.get("type", "change")),
+            str(change.get("old_concept", ""))[:52],
+            str(change.get("new_concept", ""))[:52],
+            f"confidence delta: {float(change.get('confidence_delta', 0.0)):+.2f}",
+        ]
+        for line_index, value in enumerate(values):
+            y = 76 + line_index * 30
+            parts.append(
+                f'<text x="{x + 14}" y="{y}" font-size="13" '
+                f'fill="currentColor">{html.escape(value)}</text>'
+            )
+    if not changes:
+        parts.append('<text x="40" y="60" fill="currentColor">No logic changes reported</text>')
+    parts.append("</svg>")
+    return "\n".join(parts)
 
 
 def assess_architecture_risk(snapshot: Snapshot, history: Iterable[Snapshot],
