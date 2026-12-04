@@ -307,8 +307,16 @@ class Storage:
                 (max(timestamp_us(), row["timestamp_modified"] + 1), snapshot_id),
             )
 
-    def evolve(self, snapshot_id: str, new_content: str, expected_version: int | None = None) -> Snapshot:
+    def evolve(
+        self,
+        snapshot_id: str,
+        new_content: str,
+        expected_version: int | None = None,
+        emotion: str | None = None,
+    ) -> Snapshot:
         new_content = require_text(new_content, "new_content")
+        if emotion is not None:
+            emotion = validate_emotion(emotion)
         with self._transaction() as conn:
             row = conn.execute(
                 "SELECT version, timestamp_modified FROM snapshots WHERE snapshot_id = ?",
@@ -335,6 +343,11 @@ class Storage:
                    VALUES(?, ?, ?, ?)""",
                 (snapshot_id, next_version, new_content, modified),
             )
+            if emotion is not None:
+                conn.execute(
+                    "INSERT OR IGNORE INTO snapshot_emotions(snapshot_id, emotion) VALUES(?, ?)",
+                    (snapshot_id, emotion),
+                )
         snapshot = self.load_snapshot(snapshot_id)
         if snapshot is None:
             raise NotFoundError(f"snapshot not found after update: {snapshot_id}")
