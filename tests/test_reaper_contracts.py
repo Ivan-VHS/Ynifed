@@ -74,8 +74,8 @@ class ReaperContractSourceTests(unittest.TestCase):
             "src/analysis/temporal_diff.rpr": "temporal_similarity_valid",
             "src/maintenance/ghost_branches.rpr": "ghost_candidate_valid",
             "src/analytics/project_signals.rpr": "project_signal_ratio_valid",
-            "src/security/audit.rpr": "audit_entry_valid",
-            "src/integrations/ide_context.rpr": "ide_context_valid",
+            "src/security/audit.rpr": "audit_signature_valid",
+            "src/integrations/ide_context.rpr": "ide_hover_request_valid",
             "src/analysis/architecture_risk.rpr": "architecture_risk_index_valid",
         }
         for relative_path, exported_name in expected.items():
@@ -89,8 +89,8 @@ class ReaperContractSourceTests(unittest.TestCase):
         for exported_name in (
             "lifecycle_transition_valid", "covenant_link_valid",
             "temporal_similarity_valid", "ghost_candidate_valid",
-            "project_signal_ratio_valid", "audit_entry_valid",
-            "ide_context_valid", "architecture_risk_index_valid",
+            "project_signal_ratio_valid", "audit_entry_valid", "audit_signature_valid",
+            "ide_context_valid", "ide_hover_request_valid", "architecture_risk_index_valid",
         ):
             with self.subTest(contract=exported_name):
                 self.assertIn(exported_name, source)
