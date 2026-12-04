@@ -1,6 +1,6 @@
 # API reference
 
-The package exposes Storage from ynifed.storage, immutable domain records from ynifed.domain, EVSP serialization from ynifed.archive and deterministic analysis from ynifed.insights.
+The package exposes Storage from ynifed.storage, immutable domain records from ynifed.domain, EVSP serialization from ynifed.archive, LSP transport from ynifed.lsp and deterministic analysis from ynifed.insights.
 
 ## Storage
 
@@ -17,6 +17,9 @@ The package exposes Storage from ynifed.storage, immutable domain records from y
 - contexts_for_line(file_path, line): return snapshots mapped to a source line.
 - seal_snapshot(snapshot_id), seal_unsealed_snapshots(project_context=None): append SHA-256 integrity records.
 - verify_audit_chain(): validate stored payload hashes, entry hashes and previous-hash continuity.
+- sign_audit_entry(sequence, signer_key_id): create/store an optional GPG detached signature.
+- verify_audit_signatures(): verify stored signatures using the local GPG keyring.
+- audit_signatures(sequence=None): list stored signature records.
 - revision_history(snapshot_id): return the complete content version sequence.
 - get_evolution_chain(snapshot_id): follow extends relations from oldest to newest.
 - remove_snapshot(snapshot_id): delete a snapshot and cascade dependent records; audit entries intentionally remain independent.
@@ -35,12 +38,21 @@ Use Storage as a context manager so the SQLite connection is closed deterministi
 
 CRC32 provides accidental-corruption detection, not authenticity.
 
-## Insights
+## Insights and reports
 
 - evaluate_covenant(snapshot, diff, linked_snapshot_id): exact ID link check plus advisory lexical coverage.
 - analyze_logic_evolution(old, new): deterministic lexical and emotion-marker comparison.
-- aggregate_project_signals(snapshots, project_context): aggregate marker counts/ratios.
+- render_logic_evolution_svg(report): render logic-change observations as an SVG map.
+- aggregate_project_signals(snapshots, project_context): aggregate marker counts/ratios and weekly uncertainty trend.
+- render_project_signals_html(report): create a self-contained HTML dashboard.
 - assess_architecture_risk(snapshot, history, now_us=None): deterministic, explainable rule score.
-- inspect_git_branches(repo_path, storage, stale_days=90, now_seconds=None): read-only local Git branch inventory.
+- inspect_git_branches(repo_path, storage, stale_days=90, now_seconds=None, protected_branches=()): read-only local Git branch inventory.
 
 Heuristic outputs are not semantic proofs, calibrated probabilities, personnel assessments or merge-policy decisions.
+
+## IDE / LSP
+
+- DecisionContextLsp(storage, repo_root): create a read-only stdio LSP service.
+- hover(params): resolve a local file URI and return decision-context Markdown for the zero-based line.
+- serve(input_stream=None, output_stream=None): handle Content-Length-framed JSON-RPC messages.
+- serve_lsp(storage, repo_root, input_stream=None, output_stream=None): CLI adapter for editors.
