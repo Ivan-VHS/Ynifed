@@ -84,6 +84,21 @@ try:
         return _original_environment_define(self, name, value, mutable, register)
 
     reaper_runtime.Environment.define = _define_with_builtin_duplicate_guard
+
+    # The pinned constructor also registers system functions before assigning
+    # its system_functions manager. These contracts intentionally do not use
+    # those privileged runtime APIs, so supply a fail-closed sentinel manager.
+    class _UnavailableSystemFunctions:
+        def __getattr__(self, name):
+            return _unsupported_upstream_api(f"system_functions.{name}")
+
+    _original_interpreter_init = Interpreter.__init__
+
+    def _init_with_system_functions_guard(self, *args, **kwargs):
+        self.system_functions = _UnavailableSystemFunctions()
+        _original_interpreter_init(self, *args, **kwargs)
+
+    Interpreter.__init__ = _init_with_system_functions_guard
 except ImportError:
     Interpreter = None
     reaper_runtime = None
