@@ -11,7 +11,7 @@ if command -v python3 >/dev/null 2>&1; then PYTHON="python3"; fi
 "$PYTHON" -m ynifed --help >/dev/null
 
 if "$PYTHON" -c "import reaper" >/dev/null 2>&1; then
-  "$PYTHON" -m reaper tests/reaper_contracts.rpr
+  echo "Reaper contracts were executed by tests/test_reaper_contracts.py."
 elif [ "$YNIFED_REQUIRE_REAPER" = "1" ]; then
   echo "Reaper runtime is required but was not found." >&2
   exit 1

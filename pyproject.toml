@@ -1,18 +1,19 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "ynifed"
-version = "0.1.0"
+version = "1.0.0"
 description = "Chronological graph of thought snapshots, alternatives and decisions"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Ivan-VHS" }]
-keywords = ["decision-history", "knowledge-graph", "sqlite", "reaper"]
+keywords = ["decision-history", "knowledge-graph", "sqlite", "reaper", "temporal-graph"]
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 5 - Production/Stable",
   "Environment :: Console",
   "Intended Audience :: Developers",
   "License :: OSI Approved :: MIT License",
@@ -23,6 +24,7 @@ classifiers = [
   "Programming Language :: Python :: 3.13",
   "Topic :: Database",
   "Topic :: Software Development",
+  "Topic :: Utilities",
 ]
 
 [project.scripts]

@@ -16,6 +16,7 @@ from .analytics import calculate_health
 from .audit import AuditTrail
 from .covenant import verify_pact_implementation
 from .domain import NotFoundError, ValidationError, YnifedError, validate_emotion
+from .exporters import render_graph_svg, render_timeline_html
 from .lsp import serve_lsp
 from .maintenance import find_ghosts
 from .risk import assess_risk
@@ -94,8 +95,8 @@ def build_parser() -> argparse.ArgumentParser:
     show.add_argument("snapshot_id")
     _add_db_argument(show)
 
-    export = commands.add_parser("export", help="export the graph as JSON or GraphML")
-    export.add_argument("--format", choices=("json", "graphml"), default="json")
+    export = commands.add_parser("export", help="export the graph as JSON, GraphML, HTML or SVG")
+    export.add_argument("--format", choices=("json", "graphml", "html", "svg"), default="json")
     export.add_argument("--project")
     export.add_argument("--output")
     _add_db_argument(export)
@@ -240,11 +241,19 @@ def _run(args: argparse.Namespace, db: Storage) -> int:
         return 0
 
     if args.command == "export":
-        payload = db.export_json(args.project) if args.format == "json" else db.export_graphml(args.project)
+        snapshots = db.load_all_snapshots(args.project)
+        if args.format == "json":
+            payload = db.export_json(args.project)
+        elif args.format == "graphml":
+            payload = db.export_graphml(args.project)
+        elif args.format == "html":
+            payload = render_timeline_html(snapshots)
+        else:
+            payload = render_graph_svg(snapshots)
         if args.output:
             _write_atomic(args.output, payload)
             print("Exported {} snapshots ({}) to {}".format(
-                len(db.load_all_snapshots(args.project)), args.format, args.output
+                len(snapshots), args.format, args.output
             ))
         else:
             print(payload, end="" if payload.endswith("\n") else "\n")

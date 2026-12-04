@@ -1,73 +1,137 @@
 # Ynifed — Chronological Thought Graph
 
-Ynifed сохраняет не только итог идеи, но и её историю: исходные решения, альтернативы, причины отказа, связи между состояниями и эмоциональный контекст.
+**Ynifed** сохраняет не только итог идеи, но и историю её развития: исходные решения, отвергнутые варианты, причины отказа, связи, ревизии и контекст принятия решений.
 
-## Возможности v0.1.0
+[![CI](https://github.com/Ivan-VHS/Ynifed/actions/workflows/ci.yml/badge.svg)](https://github.com/Ivan-VHS/Ynifed/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/Ivan-VHS/Ynifed)](https://github.com/Ivan-VHS/Ynifed/releases)
 
-- захват слепка мысли с автором, проектом и временной меткой;
-- несколько эмоциональных маркеров из контролируемого набора;
-- отвергнутые альтернативы с обязательной причиной;
-- типизированные связи и проверка временного порядка;
-- защита графа от циклов в отношениях extends и depends_on;
-- временная шкала по проекту или по всей базе;
-- эволюция содержания с сохранением предыдущих версий;
-- экспорт JSON и GraphML;
-- резервное копирование SQLite через штатный backup API.
+## Возможности 1.0.0
 
-## Быстрый запуск
+- неизменяемые идентификаторы слепков и сохранение истории редакций;
+- отвергнутые альтернативы с обязательной причиной отказа;
+- типизированные связи extends, depends_on, contradicts, inspired_by, replaces, parallel;
+- проверка временного порядка и защита графа от циклов зависимостей;
+- эмоциональные маркеры из контролируемого набора;
+- SQLite с WAL, внешними ключами, транзакциями и резервным копированием;
+- временная шкала, статистика проекта и объяснимые эвристики риска;
+- JSON, GraphML, автономный HTML и SVG экспорт;
+- сравнение эволюции решений, явные pact-проверки и HMAC-журнал аудита;
+- read-only LSP hover provider для привязки контекста решений к диапазонам кода;
+- read-only инспекция устаревших локальных Git-веток;
+- Reaper .rpr контракты предметной области и CLI;
+- сборка wheel/sdist и standalone-приложений для Linux, Windows и macOS.
 
-Требуется Python 3.10 или новее.
+## Установка
+
+Требуется Python 3.10 или новее. Runtime-зависимостей сторонних пакетов нет.
+
+    python -m pip install ynifed
+
+Пакеты wheel и sdist, а также автономные исполняемые сборки доступны на странице GitHub Releases:
+https://github.com/Ivan-VHS/Ynifed/releases
+
+Для установки из исходного дерева:
 
     python -m venv .venv
     . .venv/bin/activate
-    python -m pip install -e .
+    python -m pip install .
+    ynifed --version
     ynifed --help
 
-На Windows активируйте окружение командой .venv\Scripts\activate.
+На Windows используйте .venv\Scripts\activate.
 
-## Основной сценарий
+## Быстрый сценарий
 
-    ynifed capture "Используем линейный поиск в таблице символов" --project YnifedOS --emotion uncertainty
-    ynifed timeline --project YnifedOS
-    ynifed branch --id <snapshot_id> --content "Бинарное дерево поиска" --reason "Слишком сложно для boot stage"
-    ynifed capture "Хэш-таблица с открытой адресацией" --project YnifedOS --emotion breakthrough
-    ynifed relate <new_id> <old_id> extends --note "Улучшение поиска по символам"
-    ynifed evolve <snapshot_id> "Уточнённая формулировка" --emotion confidence
-    ynifed export --format json --output ynifed-export.json
-    ynifed export --format graphml --output ynifed-graph.graphml
-    ynifed backup --output backups/ynifed.db
+    # Сохранить исходную идею
+    ynifed capture "Используем линейный поиск в таблице символов" --project DAK --emotion uncertainty
 
-По умолчанию используется база ynifed.db в текущем каталоге. Путь можно задать через --db у каждой команды или переменную окружения YNIFED_DB.
+    # Сохранить выбранное развитие
+    ynifed capture "Хэш-таблица с открытой адресацией" --project DAK --emotion breakthrough
 
-## Архитектура и границы реализации
+    # Связать новый слепок с исходным
+    ynifed relate <new_id> <old_id> extends --note "Улучшение после профилирования"
 
-- src/ynifed/ — работающий CLI и SQLite-адаптер.
-- src/core/*.rpr — Reaper-контракты предметной области: эмоции, связи, валидность слепка и правила графа.
-- src/cli/*.rpr — Reaper-контракты проверки входных данных CLI.
-- tests/ — unit, integration и Reaper contract tests.
+    # Сохранить отвергнутую альтернативу
+    ynifed branch --id <old_id> --content "Сбалансированное дерево" --reason "Слишком сложно для ранней стадии загрузки"
 
-Текущая нормативная грамматика Reaper — .rpr и профиль implemented-v1. В ней нет синтаксиса module/struct/fn/let, а SQLite не является встроенным API языка. Поэтому Ynifed не маскирует Python-хранилище под Reaper: SQLite слой является адаптером, а Reaper-модули закрепляют исполняемые доменные контракты. CI проверяет их настоящим интерпретатором Reaper, закреплённым на конкретном commit.
+    # Посмотреть историю и построить визуальный экспорт
+    ynifed timeline --project DAK --format tree
+    ynifed export --format html --project DAK --output thoughts.html
+    ynifed export --format svg --project DAK --output thoughts.svg
+    ynifed export --format graphml --project DAK --output thoughts.graphml
 
-Эта версия не заявляет о наличии полноценного native Reaper backend для приложения.
+Замените <new_id> и <old_id> идентификаторами, которые вернули команды capture.
 
-## Проверка и сборка
-
-    scripts/build.sh
-
-Скрипт запускает компиляцию Python-файлов, unit/integration tests и CLI smoke test. Если Reaper runtime доступен, он также исполняет контрактный .rpr сценарий. В CI проверка Reaper обязательна.
-
-## Команды
+## CLI
 
 | Команда | Назначение |
 |---|---|
-| capture | создать слепок |
-| branch | сохранить отвергнутую альтернативу |
-| relate | связать два слепка |
-| timeline | вывести список, дерево или JSON |
-| evolve | изменить текст с сохранением ревизии |
-| show | показать полный слепок и его ревизии |
-| export | экспортировать JSON или GraphML |
-| backup | создать согласованную резервную копию SQLite |
+| capture TEXT | Создать слепок; поддерживает --project, --author, --emotion и --metadata KEY=VALUE |
+| branch | Добавить альтернативу с обязательной причиной отказа |
+| relate SOURCE TARGET TYPE | Создать типизированную связь |
+| timeline | Показать временную шкалу в list/tree/json форматах |
+| evolve ID TEXT | Создать новую редакцию содержимого; есть защита --expected-version |
+| show ID | Показать слепок и историю редакций |
+| export | Экспортировать JSON, GraphML, HTML или SVG |
+| backup --output FILE | Создать согласованную SQLite-копию |
+| health | Агрегировать добровольные маркеры проекта |
+| risk ID | Получить объяснимый эвристический риск |
+| diff OLD NEW | Сравнить эволюцию двух решений; --svg строит визуализацию |
+| pact-check ID --diff FILE | Проверить явно объявленные требования к реализации |
+| audit-sign ID / audit-verify | Подписать решение и проверить HMAC-хеш-цепочку |
+| ghosts | Найти неактивные локальные Git-ветки без удаления |
+| lsp | Запустить read-only LSP hover transport через stdio |
+
+Эмоции: focus, frustration, breakthrough, uncertainty, confidence, confusion, satisfaction.
+
+Типы связей: extends, depends_on, contradicts, inspired_by, replaces, parallel.
+
+## Хранение и целостность
+
+По умолчанию используется ./ynifed.db; путь можно переопределить через --db PATH или YNIFED_DB. SQLite работает с WAL, synchronous=FULL, foreign_keys=ON, 15-секундным busy timeout и явными транзакциями. Для резервирования активной БД используется встроенный SQLite backup API.
+
+Основные инварианты:
+
+- идентификатор слепка уникален и неизменяем;
+- время создания не позже времени последнего изменения;
+- номер редакции начинается с 1 и растёт при evolve;
+- все концы связей должны существовать;
+- extends и depends_on ссылаются на не более поздние слепки и не образуют циклов;
+- каждая отвергнутая ветка имеет непустую причину;
+- маркеры эмоций и типы связей проходят проверку по реестрам.
+
+## Дополнительные компоненты
+
+Подробные примеры находятся в docs/extensions.md.
+
+- **AuditTrail:** append-only записи с HMAC-SHA256 и цепочкой хешей. Для проверки требуется один и тот же секрет YNIFED_AUDIT_KEY длиной не менее 16 UTF-8 bytes. Это MAC с общим секретом, не цифровая подпись с открытым ключом.
+- **Cognitive pact:** проверяет наличие явно заданных терминов в unified diff. Это детерминированная проверка текста, а не семантическое понимание кода.
+- **Temporal diff:** использует лексическое сходство Jaccard и заявленные эмоциональные маркеры; не является embedding/NLP-анализом смысла.
+- **Risk assessment:** набор прозрачных эвристик с оценкой 0..1, не обученная модель и не калиброванная вероятность.
+- **Project health:** агрегирует маркеры в сохранённых записях, а не диагностирует эмоциональное состояние людей. Эти показатели нельзя использовать для индивидуальной кадровой оценки.
+- **LSP:** read-only initialize, textDocument/hover, shutdown, exit. Клиентская конфигурация VS Code/JetBrains не входит в пакет.
+- **Git maintenance:** только перечисляет неактивные локальные ветки; автоматическое удаление не выполняется.
+
+## Граница Reaper и Python runtime
+
+src/core/*.rpr и src/cli/*.rpr содержат реальные контракты языка Reaper и проверяются закреплённым Reaper runtime в CI. Продуктовая SQLite/CLI часть использует Python reference runtime. SQLite и полноценный host I/O не выдаются за встроенные возможности Reaper; нативный Reaper backend приложения в 1.0.0 не заявляется.
+
+## Проверка и сборка
+
+    python -m pip install -e .
+    bash scripts/build.sh
+    python -m pip install build
+    python -m build
+
+Standalone-сборка на локальной платформе:
+
+    python -m pip install pyinstaller
+    bash scripts/build_binary.sh
+
+В GitHub Actions release pipeline собирает исполняемые файлы на соответствующих runners; бинарники не кросс-компилируются. Каждая сборка проходит smoke test ynifed --version. Релиз включает SHA-256 checksum manifest.
+
+## Безопасность и приватность
+
+Ynifed работает локально и сам не отправляет базу на удалённые сервисы. Слепки, HTML/JSON/GraphML-экспорты и резервные копии могут содержать приватные инженерные сведения. Перед публикацией файлов проверьте их содержимое. См. SECURITY.md.
 
 ## Лицензия
 

@@ -5,6 +5,11 @@ import unittest
 from pathlib import Path
 
 try:
+    # The pinned Reaper runtime reads these defaults from module globals for now.
+    import reaper.runtime as _reaper_runtime
+    _reaper_runtime.capsule_root = None
+    _reaper_runtime.max_capsule_bytes = 8 * 1024 * 1024
+    _reaper_runtime.max_capsule_snapshots = 16
     from reaper import Interpreter
 except ImportError:
     Interpreter = None

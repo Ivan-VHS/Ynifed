@@ -1,3 +1,3 @@
 export craft export_format_valid(format_type) {
-    yield format_type == "json" or format_type == "graphml"
+    yield format_type == "json" or format_type == "graphml" or format_type == "html" or format_type == "svg"
 }
