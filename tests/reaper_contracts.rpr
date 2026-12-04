@@ -32,4 +32,32 @@ assert(evolve_contract["evolve_valid"]("s1", "revised idea"), "valid evolve reje
 assert(not evolve_contract["evolve_valid"]("s1", ""), "empty evolved content accepted")
 assert(export_contract["export_format_valid"]("graphml"), "GraphML format rejected")
 assert(not export_contract["export_format_valid"]("csv"), "unknown export format accepted")
+
+import "../src/storage/backend.rpr" as backend_contract
+import "../src/storage/sqlite_backend.rpr" as sqlite_contract
+import "../src/storage/json_backend.rpr" as json_contract
+import "../src/storage/migrations.rpr" as migration_contract
+import "../src/visualization/renderer.rpr" as visualization_contract
+import "../src/integrations/git_integration.rpr" as git_contract
+import "../src/integrations/ide_plugin.rpr" as ide_contract
+
+assert(backend_contract["backend_kind_valid"]("sqlite"), "SQLite backend rejected")
+assert(backend_contract["backend_kind_valid"]("json"), "JSON backend rejected")
+assert(not backend_contract["backend_kind_valid"]("memory"), "Unknown backend accepted")
+assert(backend_contract["backend_operation_valid"]("capture"), "Capture operation rejected")
+assert(sqlite_contract["sqlite_snapshot_record_valid"](["s2", "idea", "author", "DAK", 10, 11, 2]), "SQLite snapshot record rejected")
+assert(not sqlite_contract["sqlite_snapshot_record_valid"](["s2", "idea", "author", "DAK", 11, 10, 2]), "Invalid SQLite timestamp order accepted")
+assert(json_contract["json_graph_schema_valid"]("ynifed.graph/v1"), "JSON graph schema rejected")
+assert(not json_contract["json_graph_schema_valid"]("unknown"), "Unknown JSON schema accepted")
+assert(migration_contract["migration_version_valid"](1, 2), "Valid schema migration rejected")
+assert(not migration_contract["migration_version_valid"](2, 3), "Unsupported schema migration accepted")
+assert(visualization_contract["visualization_format_valid"]("svg"), "SVG format rejected")
+assert(visualization_contract["visualization_format_valid"]("html"), "HTML format rejected")
+assert(not visualization_contract["visualization_format_valid"]("pdf"), "Unknown visualization format accepted")
+assert(git_contract["git_commit_hash_valid"]("0123456789abcdef0123456789abcdef01234567"), "SHA-1 commit hash rejected")
+assert(git_contract["git_commit_hash_valid"]("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"), "SHA-256 commit hash rejected")
+assert(not git_contract["git_commit_hash_valid"]("bad"), "Invalid commit hash accepted")
+assert(ide_contract["ide_lsp_method_valid"]("textDocument/hover"), "LSP hover rejected")
+assert(not ide_contract["ide_lsp_method_valid"]("textDocument/rename"), "Unsupported LSP method accepted")
+
 emit "YNIFED_REAPER_CONTRACTS:PASS"
