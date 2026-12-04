@@ -83,6 +83,8 @@ class ReaperContractSourceTests(unittest.TestCase):
             "src/analysis/architecture_risk.rpr": "architecture_risk_index_valid",
         }
         for relative_path, exported_names in expected.items():
+            if isinstance(exported_names, str):
+                exported_names = (exported_names,)
             path = ROOT / relative_path
             with self.subTest(contract=relative_path):
                 self.assertTrue(path.is_file())
