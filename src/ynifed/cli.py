@@ -113,6 +113,8 @@ def build_parser() -> argparse.ArgumentParser:
     ghosts = commands.add_parser("ghost-branches", help="list stale Git branch candidates (read-only)")
     ghosts.add_argument("--repo", default=".")
     ghosts.add_argument("--stale-days", type=int, default=90)
+    ghosts.add_argument("--protected-branch", action="append", default=[],
+                        help="branch name to exclude; may be repeated")
     _add_db_argument(ghosts)
 
     signals = commands.add_parser("signals", help="summarize aggregate project decision markers")
@@ -278,7 +280,10 @@ def _run(args: argparse.Namespace, db: Storage) -> int:
         return 0
 
     if args.command == "ghost-branches":
-        candidates = inspect_git_branches(args.repo, db, stale_days=args.stale_days)
+        candidates = inspect_git_branches(
+            args.repo, db, stale_days=args.stale_days,
+            protected_branches=args.protected_branch,
+        )
         print(json.dumps({"read_only": True, "candidates": [item.to_dict() for item in candidates]},
                          ensure_ascii=False, indent=2))
         return 0
