@@ -246,7 +246,8 @@ def assess_architecture_risk(snapshot: Snapshot, history: Iterable[Snapshot],
 
 
 def inspect_git_branches(repo_path: str | Path, storage: Any, stale_days: int = 90,
-                         now_seconds: int | None = None) -> list[GhostBranch]:
+                         now_seconds: int | None = None,
+                         protected_branches: Iterable[str] = ()) -> list[GhostBranch]:
     """List stale/abandoned branch candidates without modifying the repository."""
     if stale_days < 1:
         raise ValueError("stale_days must be at least 1")
@@ -258,12 +259,20 @@ def inspect_git_branches(repo_path: str | Path, storage: Any, stale_days: int = 
         check=True, capture_output=True, text=True, timeout=30,
     )
     now = now_seconds if now_seconds is not None else int(time.time())
+    current_result = subprocess.run(
+        ["git", "-C", str(root), "branch", "--show-current"],
+        check=True, capture_output=True, text=True, timeout=15,
+    )
+    current_branch = current_result.stdout.strip()
+    protected = set(protected_branches)
     candidates: list[GhostBranch] = []
     for line in result.stdout.splitlines():
         parts = line.split("\t")
         if len(parts) != 3:
             continue
         name, timestamp_raw, sha = parts
+        if name == current_branch or name in protected:
+            continue
         try:
             last_commit = int(timestamp_raw)
         except ValueError:
