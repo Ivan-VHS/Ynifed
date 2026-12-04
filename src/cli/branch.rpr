@@ -1,0 +1,8 @@
+export craft branch_valid(snapshot_id, alternative_content, rejection_reason) {
+    yield kind(snapshot_id) == "text"
+        and snapshot_id != ""
+        and kind(alternative_content) == "text"
+        and alternative_content != ""
+        and kind(rejection_reason) == "text"
+        and rejection_reason != ""
+}

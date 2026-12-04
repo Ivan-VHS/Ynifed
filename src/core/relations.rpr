@@ -1,0 +1,35 @@
+# Relation vocabulary and chronological constraints.
+
+export make VALID_RELATION_TYPES := [
+    "extends",
+    "depends_on",
+    "contradicts",
+    "inspired_by",
+    "replaces",
+    "parallel"
+]
+
+export craft relation_valid(relation_type) {
+    when kind(relation_type) != "text" {
+        yield false
+    }
+    yield relation_type == "extends"
+        or relation_type == "depends_on"
+        or relation_type == "contradicts"
+        or relation_type == "inspired_by"
+        or relation_type == "replaces"
+        or relation_type == "parallel"
+}
+
+export craft relation_time_valid(source_timestamp, target_timestamp, relation_type) {
+    when not relation_valid(relation_type) {
+        yield false
+    }
+    when kind(source_timestamp) != "number" or kind(target_timestamp) != "number" {
+        yield false
+    }
+    when relation_type == "extends" or relation_type == "depends_on" {
+        yield target_timestamp <= source_timestamp
+    }
+    yield true
+}

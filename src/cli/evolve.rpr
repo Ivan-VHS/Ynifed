@@ -1,0 +1,6 @@
+export craft evolve_valid(snapshot_id, new_content) {
+    yield kind(snapshot_id) == "text"
+        and snapshot_id != ""
+        and kind(new_content) == "text"
+        and new_content != ""
+}

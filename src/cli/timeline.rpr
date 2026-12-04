@@ -1,0 +1,3 @@
+export craft timeline_format_valid(format_mode) {
+    yield format_mode == "list" or format_mode == "tree" or format_mode == "json"
+}

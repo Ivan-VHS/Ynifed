@@ -1,0 +1,480 @@
+"""Transactional SQLite persistence for Ynifed."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+import time
+import xml.etree.ElementTree as ET
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Iterator
+
+from .domain import (
+    ACYCLIC_RELATION_TYPES, Branch, ConflictError, NotFoundError, Relation,
+    Snapshot, YnifedError, new_id, relation_time_valid, require_text,
+    validate_emotion, validate_relation_type,
+)
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS schema_migrations (
+    version INTEGER PRIMARY KEY,
+    applied_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS snapshots (
+    snapshot_id TEXT PRIMARY KEY,
+    content TEXT NOT NULL CHECK(length(trim(content)) > 0),
+    author TEXT NOT NULL CHECK(length(trim(author)) > 0),
+    project_context TEXT NOT NULL CHECK(length(trim(project_context)) > 0),
+    timestamp_created INTEGER NOT NULL CHECK(timestamp_created >= 0),
+    timestamp_modified INTEGER NOT NULL CHECK(timestamp_modified >= timestamp_created),
+    version INTEGER NOT NULL DEFAULT 1 CHECK(version >= 1),
+    metadata_json TEXT NOT NULL DEFAULT '{}'
+);
+CREATE TABLE IF NOT EXISTS snapshot_emotions (
+    snapshot_id TEXT NOT NULL REFERENCES snapshots(snapshot_id) ON DELETE CASCADE,
+    emotion TEXT NOT NULL CHECK(emotion IN (
+        'focus', 'frustration', 'breakthrough', 'uncertainty',
+        'confidence', 'confusion', 'satisfaction'
+    )),
+    PRIMARY KEY (snapshot_id, emotion)
+);
+CREATE TABLE IF NOT EXISTS branches (
+    branch_id TEXT PRIMARY KEY,
+    snapshot_id TEXT NOT NULL REFERENCES snapshots(snapshot_id) ON DELETE CASCADE,
+    content TEXT NOT NULL CHECK(length(trim(content)) > 0),
+    rejection_reason TEXT NOT NULL CHECK(length(trim(rejection_reason)) > 0),
+    timestamp INTEGER NOT NULL CHECK(timestamp >= 0)
+);
+CREATE TABLE IF NOT EXISTS relations (
+    source_id TEXT NOT NULL REFERENCES snapshots(snapshot_id) ON DELETE CASCADE,
+    target_id TEXT NOT NULL REFERENCES snapshots(snapshot_id) ON DELETE CASCADE,
+    relation_type TEXT NOT NULL CHECK(relation_type IN (
+        'extends', 'depends_on', 'contradicts', 'inspired_by', 'replaces', 'parallel'
+    )),
+    context_note TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (source_id, target_id, relation_type),
+    CHECK(source_id <> target_id)
+);
+CREATE TABLE IF NOT EXISTS snapshot_revisions (
+    snapshot_id TEXT NOT NULL REFERENCES snapshots(snapshot_id) ON DELETE CASCADE,
+    version INTEGER NOT NULL CHECK(version >= 1),
+    content TEXT NOT NULL,
+    timestamp_modified INTEGER NOT NULL CHECK(timestamp_modified >= 0),
+    PRIMARY KEY (snapshot_id, version)
+);
+CREATE INDEX IF NOT EXISTS idx_snapshots_project_time
+    ON snapshots(project_context, timestamp_created, snapshot_id);
+CREATE INDEX IF NOT EXISTS idx_snapshots_timestamp
+    ON snapshots(timestamp_created, snapshot_id);
+CREATE INDEX IF NOT EXISTS idx_relations_target ON relations(target_id);
+CREATE INDEX IF NOT EXISTS idx_branches_snapshot ON branches(snapshot_id, timestamp);
+"""
+
+
+def timestamp_us() -> int:
+    return time.time_ns() // 1_000
+
+
+class Storage:
+    """Serialized SQLite unit-of-work with foreign keys and WAL enabled."""
+
+    def __init__(self, path: str | Path = "ynifed.db") -> None:
+        self.path = str(path)
+        if self.path != ":memory:":
+            Path(self.path).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.RLock()
+        self._connection = sqlite3.connect(
+            self.path, timeout=15.0, isolation_level=None, check_same_thread=False
+        )
+        self._connection.row_factory = sqlite3.Row
+        self._connection.execute("PRAGMA foreign_keys = ON")
+        self._connection.execute("PRAGMA busy_timeout = 15000")
+        if self.path != ":memory:":
+            self._connection.execute("PRAGMA journal_mode = WAL")
+            self._connection.execute("PRAGMA synchronous = FULL")
+        self._connection.executescript(_SCHEMA)
+        self._connection.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(1, ?)",
+            (timestamp_us(),),
+        )
+
+    def __enter__(self) -> "Storage":
+        return self
+
+    def __exit__(self, exc_type: object, exc: object, traceback: object) -> None:
+        self.close()
+
+    def close(self) -> None:
+        with self._lock:
+            self._connection.close()
+
+    @contextmanager
+    def _transaction(self) -> Iterator[sqlite3.Connection]:
+        with self._lock:
+            self._connection.execute("BEGIN IMMEDIATE")
+            try:
+                yield self._connection
+            except BaseException:
+                self._connection.rollback()
+                raise
+            else:
+                self._connection.commit()
+
+    def capture_snapshot(
+        self,
+        content: str,
+        author: str,
+        project_context: str = "default",
+        emotions: tuple[str, ...] | list[str] = (),
+        metadata: dict[str, str] | None = None,
+    ) -> Snapshot:
+        content = require_text(content, "content")
+        author = require_text(author, "author")
+        project_context = require_text(project_context, "project_context")
+        normalized_emotions = sorted({validate_emotion(value) for value in emotions})
+        metadata = metadata or {}
+        if not all(isinstance(k, str) and isinstance(v, str) for k, v in metadata.items()):
+            raise ValueError("metadata must contain string keys and values")
+        now = timestamp_us()
+        snapshot_id = new_id()
+        with self._transaction() as conn:
+            conn.execute(
+                """INSERT INTO snapshots
+                   (snapshot_id, content, author, project_context, timestamp_created,
+                    timestamp_modified, version, metadata_json)
+                   VALUES (?, ?, ?, ?, ?, ?, 1, ?)""",
+                (snapshot_id, content, author, project_context, now, now,
+                 json.dumps(metadata, ensure_ascii=False, sort_keys=True)),
+            )
+            conn.execute(
+                "INSERT INTO snapshot_revisions(snapshot_id, version, content, timestamp_modified) VALUES(?, 1, ?, ?)",
+                (snapshot_id, content, now),
+            )
+            conn.executemany(
+                "INSERT INTO snapshot_emotions(snapshot_id, emotion) VALUES(?, ?)",
+                [(snapshot_id, value) for value in normalized_emotions],
+            )
+        snapshot = self.load_snapshot(snapshot_id)
+        if snapshot is None:
+            raise YnifedError("snapshot was committed but could not be reloaded")
+        return snapshot
+
+    def _load_snapshot(self, conn: sqlite3.Connection, snapshot_id: str) -> Snapshot | None:
+        row = conn.execute(
+            "SELECT * FROM snapshots WHERE snapshot_id = ?", (snapshot_id,)
+        ).fetchone()
+        if row is None:
+            return None
+        branch_rows = conn.execute(
+            """SELECT branch_id, content, rejection_reason, timestamp
+               FROM branches WHERE snapshot_id = ? ORDER BY timestamp, branch_id""",
+            (snapshot_id,),
+        ).fetchall()
+        relation_rows = conn.execute(
+            """SELECT target_id, relation_type, context_note
+               FROM relations WHERE source_id = ? ORDER BY relation_type, target_id""",
+            (snapshot_id,),
+        ).fetchall()
+        emotion_rows = conn.execute(
+            "SELECT emotion FROM snapshot_emotions WHERE snapshot_id = ? ORDER BY emotion",
+            (snapshot_id,),
+        ).fetchall()
+        return Snapshot(
+            snapshot_id=row["snapshot_id"],
+            content=row["content"],
+            author=row["author"],
+            project_context=row["project_context"],
+            timestamp_created=row["timestamp_created"],
+            timestamp_modified=row["timestamp_modified"],
+            version=row["version"],
+            branches=tuple(Branch(**dict(item)) for item in branch_rows),
+            relations=tuple(Relation(**dict(item)) for item in relation_rows),
+            emotional_markers=frozenset(item["emotion"] for item in emotion_rows),
+            metadata=json.loads(row["metadata_json"]),
+        )
+
+    def load_snapshot(self, snapshot_id: str) -> Snapshot | None:
+        with self._lock:
+            return self._load_snapshot(self._connection, snapshot_id)
+
+    def load_all_snapshots(self, project_context: str | None = None) -> list[Snapshot]:
+        with self._lock:
+            if project_context is None:
+                rows = self._connection.execute(
+                    "SELECT snapshot_id FROM snapshots ORDER BY timestamp_created, snapshot_id"
+                ).fetchall()
+            else:
+                rows = self._connection.execute(
+                    """SELECT snapshot_id FROM snapshots WHERE project_context = ?
+                       ORDER BY timestamp_created, snapshot_id""",
+                    (project_context,),
+                ).fetchall()
+            return [
+                item for row in rows
+                if (item := self._load_snapshot(self._connection, row["snapshot_id"])) is not None
+            ]
+
+    def add_branch(self, snapshot_id: str, content: str, rejection_reason: str) -> Branch:
+        content = require_text(content, "content")
+        rejection_reason = require_text(rejection_reason, "rejection_reason")
+        branch = Branch(new_id(), content, rejection_reason, timestamp_us())
+        with self._transaction() as conn:
+            row = conn.execute(
+                "SELECT timestamp_modified FROM snapshots WHERE snapshot_id = ?", (snapshot_id,)
+            ).fetchone()
+            if row is None:
+                raise NotFoundError(f"snapshot not found: {snapshot_id}")
+            conn.execute(
+                """INSERT INTO branches(branch_id, snapshot_id, content, rejection_reason, timestamp)
+                   VALUES(?, ?, ?, ?, ?)""",
+                (branch.branch_id, snapshot_id, content, rejection_reason, branch.timestamp),
+            )
+            modified = max(timestamp_us(), row["timestamp_modified"] + 1)
+            conn.execute(
+                "UPDATE snapshots SET timestamp_modified = ? WHERE snapshot_id = ?",
+                (modified, snapshot_id),
+            )
+        return branch
+
+    def _would_create_cycle(
+        self, conn: sqlite3.Connection, start_id: str, goal_id: str
+    ) -> bool:
+        pending = [start_id]
+        visited: set[str] = set()
+        while pending:
+            current = pending.pop()
+            if current == goal_id:
+                return True
+            if current in visited:
+                continue
+            visited.add(current)
+            rows = conn.execute(
+                """SELECT target_id FROM relations WHERE source_id = ?
+                   AND relation_type IN ('extends', 'depends_on')""",
+                (current,),
+            ).fetchall()
+            pending.extend(row["target_id"] for row in rows if row["target_id"] not in visited)
+        return False
+
+    def add_relation(
+        self, source_id: str, target_id: str, relation_type: str, context_note: str = ""
+    ) -> Relation:
+        relation_type = validate_relation_type(relation_type)
+        if not isinstance(context_note, str):
+            raise ValueError("context_note must be text")
+        if source_id == target_id:
+            raise ValidationError("a snapshot cannot be related to itself")
+        with self._transaction() as conn:
+            source = conn.execute(
+                "SELECT timestamp_created FROM snapshots WHERE snapshot_id = ?", (source_id,)
+            ).fetchone()
+            target = conn.execute(
+                "SELECT timestamp_created FROM snapshots WHERE snapshot_id = ?", (target_id,)
+            ).fetchone()
+            if source is None:
+                raise NotFoundError(f"source snapshot not found: {source_id}")
+            if target is None:
+                raise NotFoundError(f"target snapshot not found: {target_id}")
+            if not relation_time_valid(source["timestamp_created"], target["timestamp_created"], relation_type):
+                raise ValidationError(
+                    f"relation {relation_type!r} requires target timestamp <= source timestamp"
+                )
+            if relation_type in ACYCLIC_RELATION_TYPES and self._would_create_cycle(conn, target_id, source_id):
+                raise ValidationError("relation would create a cycle in the evolution/dependency graph")
+            conn.execute(
+                """INSERT INTO relations(source_id, target_id, relation_type, context_note)
+                   VALUES(?, ?, ?, ?)""",
+                (source_id, target_id, relation_type, context_note),
+            )
+        return Relation(target_id, relation_type, context_note)
+
+    def mark_emotion(self, snapshot_id: str, emotion: str) -> None:
+        emotion = validate_emotion(emotion)
+        with self._transaction() as conn:
+            row = conn.execute(
+                "SELECT timestamp_modified FROM snapshots WHERE snapshot_id = ?", (snapshot_id,)
+            ).fetchone()
+            if row is None:
+                raise NotFoundError(f"snapshot not found: {snapshot_id}")
+            conn.execute(
+                "INSERT OR IGNORE INTO snapshot_emotions(snapshot_id, emotion) VALUES(?, ?)",
+                (snapshot_id, emotion),
+            )
+            conn.execute(
+                "UPDATE snapshots SET timestamp_modified = ? WHERE snapshot_id = ?",
+                (max(timestamp_us(), row["timestamp_modified"] + 1), snapshot_id),
+            )
+
+    def evolve(self, snapshot_id: str, new_content: str, expected_version: int | None = None) -> Snapshot:
+        new_content = require_text(new_content, "new_content")
+        with self._transaction() as conn:
+            row = conn.execute(
+                "SELECT version, timestamp_modified FROM snapshots WHERE snapshot_id = ?",
+                (snapshot_id,),
+            ).fetchone()
+            if row is None:
+                raise NotFoundError(f"snapshot not found: {snapshot_id}")
+            current_version = row["version"]
+            if expected_version is not None and expected_version != current_version:
+                raise ConflictError(
+                    f"snapshot version conflict: expected {expected_version}, current {current_version}"
+                )
+            next_version = current_version + 1
+            modified = max(timestamp_us(), row["timestamp_modified"] + 1)
+            conn.execute(
+                """UPDATE snapshots SET content = ?, version = ?, timestamp_modified = ?
+                   WHERE snapshot_id = ? AND version = ?""",
+                (new_content, next_version, modified, snapshot_id, current_version),
+            )
+            if conn.execute("SELECT changes()").fetchone()[0] != 1:
+                raise ConflictError("snapshot changed during update")
+            conn.execute(
+                """INSERT INTO snapshot_revisions(snapshot_id, version, content, timestamp_modified)
+                   VALUES(?, ?, ?, ?)""",
+                (snapshot_id, next_version, new_content, modified),
+            )
+        snapshot = self.load_snapshot(snapshot_id)
+        if snapshot is None:
+            raise NotFoundError(f"snapshot not found after update: {snapshot_id}")
+        return snapshot
+
+    def revision_history(self, snapshot_id: str) -> list[dict[str, int | str]]:
+        with self._lock:
+            if self._connection.execute(
+                "SELECT 1 FROM snapshots WHERE snapshot_id = ?", (snapshot_id,)
+            ).fetchone() is None:
+                raise NotFoundError(f"snapshot not found: {snapshot_id}")
+            rows = self._connection.execute(
+                """SELECT version, content, timestamp_modified
+                   FROM snapshot_revisions WHERE snapshot_id = ? ORDER BY version""",
+                (snapshot_id,),
+            ).fetchall()
+            return [dict(row) for row in rows]
+
+    def get_evolution_chain(self, snapshot_id: str) -> list[Snapshot]:
+        current = self.load_snapshot(snapshot_id)
+        if current is None:
+            return []
+        chain: list[Snapshot] = []
+        visited: set[str] = set()
+        while current is not None:
+            if current.snapshot_id in visited:
+                raise YnifedError("cycle encountered while reading the evolution chain")
+            visited.add(current.snapshot_id)
+            chain.append(current)
+            parent = next(
+                (item for item in current.relations if item.relation_type == "extends"),
+                None,
+            )
+            current = self.load_snapshot(parent.target_id) if parent else None
+        return list(reversed(chain))
+
+    def remove_snapshot(self, snapshot_id: str) -> None:
+        with self._transaction() as conn:
+            cursor = conn.execute("DELETE FROM snapshots WHERE snapshot_id = ?", (snapshot_id,))
+            if cursor.rowcount == 0:
+                raise NotFoundError(f"snapshot not found: {snapshot_id}")
+
+    def statistics(self, project_context: str | None = None) -> dict[str, object]:
+        with self._lock:
+            where = " WHERE project_context = ?" if project_context is not None else ""
+            params = (project_context,) if project_context is not None else ()
+            snapshots = self._connection.execute(
+                "SELECT count(*) FROM snapshots" + where, params
+            ).fetchone()[0]
+            if project_context is None:
+                branches = self._connection.execute("SELECT count(*) FROM branches").fetchone()[0]
+                relations = self._connection.execute("SELECT count(*) FROM relations").fetchone()[0]
+            else:
+                branches = self._connection.execute(
+                    """SELECT count(*) FROM branches WHERE snapshot_id IN
+                       (SELECT snapshot_id FROM snapshots WHERE project_context = ?)""",
+                    params,
+                ).fetchone()[0]
+                relations = self._connection.execute(
+                    """SELECT count(*) FROM relations WHERE source_id IN
+                       (SELECT snapshot_id FROM snapshots WHERE project_context = ?)""",
+                    params,
+                ).fetchone()[0]
+            emotion_rows = self._connection.execute(
+                """SELECT e.emotion, count(*) AS total
+                   FROM snapshot_emotions e JOIN snapshots s USING(snapshot_id)"""
+                + where + " GROUP BY e.emotion ORDER BY e.emotion",
+                params,
+            ).fetchall()
+            return {
+                "total_snapshots": snapshots,
+                "total_branches": branches,
+                "total_relations": relations,
+                "emotion_distribution": {row["emotion"]: row["total"] for row in emotion_rows},
+            }
+
+    def export_json(self, project_context: str | None = None) -> str:
+        snapshots = self.load_all_snapshots(project_context)
+        document = {
+            "schema": "ynifed.graph/v1",
+            "stats": self.statistics(project_context),
+            "snapshots": [item.to_dict() for item in snapshots],
+        }
+        return json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+
+    def export_graphml(self, project_context: str | None = None) -> str:
+        namespace = "http://graphml.graphdrawing.org/xmlns"
+        ET.register_namespace("", namespace)
+        tag = lambda name: f"{{{namespace}}}{name}"
+        root = ET.Element(tag("graphml"))
+        key_specs = [
+            ("content", "node"), ("author", "node"), ("project_context", "node"),
+            ("timestamp_created", "node"), ("version", "node"), ("emotions", "node"),
+            ("relation_type", "edge"), ("context_note", "edge"),
+        ]
+        for key_id, target in key_specs:
+            ET.SubElement(root, tag("key"), {
+                "id": key_id, "for": target, "attr.name": key_id, "attr.type": "string"
+            })
+        graph = ET.SubElement(root, tag("graph"), {"id": "Ynifed", "edgedefault": "directed"})
+        snapshots = self.load_all_snapshots(project_context)
+        known_ids = {item.snapshot_id for item in snapshots}
+        for snap in snapshots:
+            node = ET.SubElement(graph, tag("node"), {"id": snap.snapshot_id})
+            values = {
+                "content": snap.content,
+                "author": snap.author,
+                "project_context": snap.project_context,
+                "timestamp_created": str(snap.timestamp_created),
+                "version": str(snap.version),
+                "emotions": ",".join(sorted(snap.emotional_markers)),
+            }
+            for key, value in values.items():
+                ET.SubElement(node, tag("data"), {"key": key}).text = value
+        edge_index = 0
+        for snap in snapshots:
+            for relation in snap.relations:
+                if relation.target_id not in known_ids:
+                    continue
+                edge = ET.SubElement(graph, tag("edge"), {
+                    "id": f"e{edge_index}", "source": snap.snapshot_id, "target": relation.target_id
+                })
+                edge_index += 1
+                ET.SubElement(edge, tag("data"), {"key": "relation_type"}).text = relation.relation_type
+                ET.SubElement(edge, tag("data"), {"key": "context_note"}).text = relation.context_note
+        return ET.tostring(root, encoding="unicode", xml_declaration=True)
+
+    def backup(self, destination: str | Path) -> Path:
+        target_path = Path(destination).expanduser()
+        target_path.parent.mkdir(parents=True, exist_ok=True)
+        if self.path != ":memory:" and target_path.resolve() == Path(self.path).expanduser().resolve():
+            raise ValidationError("backup destination must differ from the active database")
+        target = sqlite3.connect(str(target_path))
+        try:
+            with self._lock:
+                self._connection.backup(target)
+            result = target.execute("PRAGMA integrity_check").fetchone()[0]
+            if result != "ok":
+                raise YnifedError(f"backup integrity check failed: {result}")
+            target.commit()
+        finally:
+            target.close()
+        return target_path

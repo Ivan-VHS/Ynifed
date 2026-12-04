@@ -1,0 +1,14 @@
+import "../core/emotions.rpr" as emotions
+
+export craft capture_valid(content, project, emotion) {
+    when kind(content) != "text" or content == "" {
+        yield false
+    }
+    when kind(project) != "text" or project == "" {
+        yield false
+    }
+    when emotion == "nothing" {
+        yield true
+    }
+    yield emotions["emotion_valid"](emotion)
+}

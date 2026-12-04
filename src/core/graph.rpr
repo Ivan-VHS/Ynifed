@@ -1,0 +1,10 @@
+# Graph edge validation. Reachability is computed by the storage adapter.
+
+import "relations.rpr" as relations
+
+export craft graph_relation_valid(relation_type, source_timestamp, target_timestamp, target_exists, self_edge, would_cycle) {
+    when not target_exists or self_edge or would_cycle {
+        yield false
+    }
+    yield relations["relation_time_valid"](source_timestamp, target_timestamp, relation_type)
+}
