@@ -8,11 +8,59 @@ try:
     import reaper.runtime as reaper_runtime
     from reaper import Interpreter
 
-    # The pinned upstream runtime currently references capsule_root as an
-    # optional module global without declaring a constructor default. Ynifed's
-    # contract suite does not exercise capsule persistence, so keep it disabled.
-    if not hasattr(reaper_runtime, "capsule_root"):
-        reaper_runtime.capsule_root = None
+    # The pinned upstream reference runtime currently has incomplete optional
+    # globals in Interpreter.__init__ and _install_builtins. Ynifed's contract
+    # suite does not exercise these APIs. Keep them explicit, fail-closed
+    # sentinels so a future accidental use cannot silently pass.
+    reaper_runtime.capsule_root = None
+
+    _UNUSED_UPSTREAM_BUILTINS = (
+        "make_stream",
+        "map_values",
+        "filter_values",
+        "fold_values",
+        "map_new",
+        "map_alter",
+        "map_values_transform",
+        "split_limit",
+        "is_finite_value",
+        "to_int_value",
+        "to_float_value",
+        "parse_rfc3339_value",
+        "result_map_ok",
+        "result_map_err",
+        "zip2_ok",
+        "zip3_ok",
+        "max_or",
+        "analysis_empty",
+        "impact_catalog",
+        "impact_profile",
+        "impact_search",
+        "read_json",
+        "write_json",
+        "run_application",
+        "oplage_metrics",
+        "compare_oplage_snapshots",
+        "normalize_oplage_gpu_snapshot",
+        "load_oplage_gpu_snapshot",
+        "ventusample_metrics",
+        "compare_ventusample_packs",
+        "pytyliki_norm",
+        "pytyliki_dot",
+        "pytyliki_distance",
+        "pytyliki_orthogonal",
+    )
+
+    def _unsupported_upstream_api(name: str):
+        def fail_closed(*_args, **_kwargs):
+            raise RuntimeError(
+                f"upstream Reaper helper {name!r} is unavailable in this runtime build"
+            )
+        return fail_closed
+
+    for _name in _UNUSED_UPSTREAM_BUILTINS:
+        if not hasattr(reaper_runtime, _name):
+            setattr(reaper_runtime, _name, _unsupported_upstream_api(_name))
 except ImportError:
     Interpreter = None
     reaper_runtime = None
