@@ -1,0 +1,8 @@
+# IDE integration exposes a read-only LSP hover endpoint.
+
+export craft ide_lsp_method_valid(value) {
+    yield value == "initialize"
+        or value == "textDocument/hover"
+        or value == "shutdown"
+        or value == "exit"
+}
