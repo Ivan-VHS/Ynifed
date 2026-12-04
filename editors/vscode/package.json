@@ -1,0 +1,31 @@
+{
+  "name": "ynifed-context",
+  "displayName": "Ynifed Context",
+  "description": "Show Ynifed decision context for mapped source lines.",
+  "version": "1.0.0",
+  "publisher": "ivan-vhs",
+  "license": "MIT",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Other"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js",
+  "dependencies": { "vscode-languageclient": "^9.0.1" },
+  "contributes": {
+    "configuration": {
+      "title": "Ynifed",
+      "properties": {
+        "ynifed.pythonPath": {
+          "type": "string",
+          "default": "python",
+          "description": "Python executable with Ynifed installed."
+        },
+        "ynifed.databasePath": {
+          "type": "string",
+          "default": "ynifed.db",
+          "description": "Path to the Ynifed SQLite database."
+        }
+      }
+    }
+  },
+  "scripts": { "package-check": "node --check extension.js" }
+}
