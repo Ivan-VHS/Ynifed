@@ -4,7 +4,13 @@ import unittest
 from pathlib import Path
 
 try:
-    from reaper.parser import parse
+    import reaper.parser as reaper_parser
+
+    # The pinned parser references this intended recursion guard without a
+    # module-level declaration. Keep the test value explicit and bounded.
+    if not hasattr(reaper_parser, "MAX_EXPRESSION_DEPTH"):
+        reaper_parser.MAX_EXPRESSION_DEPTH = 256
+    parse = reaper_parser.parse
 except ImportError:
     parse = None
 
