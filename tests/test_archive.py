@@ -31,6 +31,13 @@ class ArchiveTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             decode_evs(corrupted)
 
+    def test_evs_rejects_embedded_nul_in_snapshot_id(self) -> None:
+        snap = Snapshot("a" * 32, "idea", "tester", "DAK", 1, 1)
+        corrupted = bytearray(encode_evs(snap))
+        corrupted[9] = 0
+        with self.assertRaises(ValidationError):
+            decode_evs(corrupted)
+
     def test_evs_rejects_wrong_magic(self) -> None:
         snap = Snapshot("a" * 32, "idea", "tester", "DAK", 1, 1)
         corrupted = bytearray(encode_evs(snap))
