@@ -22,7 +22,7 @@ class StorageTests(unittest.TestCase):
 
     def test_capture_and_round_trip(self) -> None:
         created = self.db.capture_snapshot(
-            "Initial idea", "tester", "YnifedOS", ["focus", "confidence"],
+            "Initial idea", "tester", "DAK", ["focus", "confidence"],
             {"source": "test"},
         )
         loaded = self.db.load_snapshot(created.snapshot_id)
