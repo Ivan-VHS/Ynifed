@@ -60,6 +60,8 @@ assert(audit["audit_entry_valid"]("s1", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 assert(not audit["audit_hash_valid"]("short"), "invalid audit digest accepted")
 assert(ide_context["ide_context_valid"]("s1", "src/main.rpr", 1, 20), "valid IDE context rejected")
 assert(not ide_context["ide_context_valid"]("s1", "src/main.rpr", 20, 1), "invalid IDE range accepted")
+assert(ide_context["ide_hover_request_valid"]("file:///workspace/src/main.rpr", 0), "valid LSP hover request rejected")
+assert(not ide_context["ide_hover_request_valid"]("", -1), "invalid LSP hover request accepted")
 assert(architecture_risk["architecture_risk_index_valid"](0.7), "valid risk index rejected")
 assert(not architecture_risk["architecture_risk_index_valid"](1.2), "out-of-range risk index accepted")
 assert(architecture_risk["architecture_risk_level_valid"]("moderate"), "moderate risk level rejected")
