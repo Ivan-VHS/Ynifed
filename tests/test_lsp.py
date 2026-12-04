@@ -54,7 +54,8 @@ class LspTests(unittest.TestCase):
             markdown = result["contents"]["value"]
             self.assertIn(snap.snapshot_id, markdown)
             self.assertIn("Use a bounded allocator &lt;review&gt;", markdown)
-            self.assertIn("Status:</b>", markdown.replace("**Status:**", "Status:</b>"))
+            self.assertIn("**Status:** accepted", markdown)
+            self.assertIn("**Markers:** focus", markdown)
 
     def test_hover_rejects_documents_outside_workspace(self) -> None:
         with tempfile.TemporaryDirectory() as workspace, tempfile.TemporaryDirectory() as outside:
