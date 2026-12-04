@@ -1,0 +1,12 @@
+# JSON graph interchange contract.
+
+export craft json_graph_schema_valid(schema) {
+    yield schema == "ynifed.graph/v1"
+}
+
+export craft json_graph_export_valid(snapshot_count, output_path) {
+    yield kind(snapshot_count) == "number"
+        and snapshot_count >= 0
+        and kind(output_path) == "text"
+        and output_path != ""
+}
