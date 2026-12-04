@@ -11,3 +11,13 @@ export craft ide_context_valid(snapshot_id, file_path, start_line, end_line) {
     }
     yield start_line >= 1 and end_line >= start_line
 }
+
+export craft ide_hover_request_valid(uri, zero_based_line) {
+    when kind(uri) != "text" or uri == "" {
+        yield false
+    }
+    when kind(zero_based_line) != "number" {
+        yield false
+    }
+    yield zero_based_line >= 0
+}
