@@ -10,14 +10,14 @@ if command -v python3 >/dev/null 2>&1; then PYTHON="python3"; fi
 "$PYTHON" -m unittest discover -s tests -v
 "$PYTHON" -m ynifed --help >/dev/null
 
-if ! "$PYTHON" -c "import reaper" >/dev/null 2>&1; then
+if ! "$PYTHON" -c "from reaper.parser import parse" >/dev/null 2>&1; then
   if [ "$YNIFED_REQUIRE_REAPER" = "1" ]; then
-    echo "Reaper runtime is required but was not found." >&2
+    echo "Reaper parser is required but was not found." >&2
     exit 1
   fi
-  echo "Reaper contract stage skipped: runtime not installed."
+  echo "Reaper source syntax stage skipped: parser not installed."
 else
-  echo "Reaper contracts executed by the unittest stage."
+  echo "Reaper source syntax checked by the unittest stage."
 fi
 
 echo "YNIFED_BUILD:PASS"
