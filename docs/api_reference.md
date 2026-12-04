@@ -9,7 +9,7 @@ The package exposes Storage from ynifed.storage and immutable domain records fro
 - add_branch(snapshot_id, content, rejection_reason): add a rejected alternative.
 - add_relation(source_id, target_id, relation_type, context_note=""): validate and persist a relation.
 - mark_emotion(snapshot_id, emotion): add a validated marker.
-- evolve(snapshot_id, new_content, expected_version=None): add a content revision.
+- evolve(snapshot_id, new_content, expected_version=None, emotion=None): atomically add a content revision and optional validated emotion marker.
 - revision_history(snapshot_id): return the complete version sequence.
 - get_evolution_chain(snapshot_id): follow extends relations from oldest to newest.
 - remove_snapshot(snapshot_id): delete a snapshot and cascade dependent records.
