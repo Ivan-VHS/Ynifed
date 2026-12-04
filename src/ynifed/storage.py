@@ -9,7 +9,7 @@ import threading
 import time
 import xml.etree.ElementTree as ET
 from contextlib import contextmanager
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Iterator
 
 from .domain import (
@@ -580,7 +580,8 @@ class Storage:
             raise ValidationError("file_path must be text")
         normalized = file_path.replace("\\", "/")
         parsed = PurePosixPath(normalized)
-        if (not normalized or parsed.is_absolute()
+        windows_path = PureWindowsPath(normalized)
+        if (not normalized or parsed.is_absolute() or windows_path.drive
                 or any(part in {"", ".", ".."} for part in parsed.parts)):
             raise ValidationError("file_path must be a normalized repository-relative path")
         if not isinstance(start_line, int) or not isinstance(end_line, int):
