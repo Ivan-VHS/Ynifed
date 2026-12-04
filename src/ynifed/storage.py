@@ -2,19 +2,22 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
+import subprocess
+import tempfile
 import threading
 import time
 import xml.etree.ElementTree as ET
 from contextlib import contextmanager
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Iterator
 
 from .domain import (
     ACYCLIC_RELATION_TYPES, Branch, ConflictError, NotFoundError, Relation, ValidationError,
-    Snapshot, YnifedError, new_id, relation_time_valid, require_text,
-    validate_emotion, validate_relation_type,
+    Snapshot, YnifedError, lifecycle_transition_valid, new_id, relation_time_valid,
+    require_text, validate_emotion, validate_lifecycle_status, validate_relation_type,
 )
 
 _SCHEMA = """
@@ -70,6 +73,45 @@ CREATE INDEX IF NOT EXISTS idx_snapshots_timestamp
     ON snapshots(timestamp_created, snapshot_id);
 CREATE INDEX IF NOT EXISTS idx_relations_target ON relations(target_id);
 CREATE INDEX IF NOT EXISTS idx_branches_snapshot ON branches(snapshot_id, timestamp);
+CREATE TABLE IF NOT EXISTS snapshot_status_events (
+    event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    snapshot_id TEXT NOT NULL REFERENCES snapshots(snapshot_id) ON DELETE CASCADE,
+    previous_status TEXT NOT NULL,
+    new_status TEXT NOT NULL,
+    reason TEXT NOT NULL DEFAULT '',
+    timestamp INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_status_snapshot_time
+    ON snapshot_status_events(snapshot_id, timestamp);
+CREATE TABLE IF NOT EXISTS snapshot_contexts (
+    snapshot_id TEXT NOT NULL REFERENCES snapshots(snapshot_id) ON DELETE CASCADE,
+    file_path TEXT NOT NULL,
+    start_line INTEGER NOT NULL CHECK(start_line >= 1),
+    end_line INTEGER NOT NULL CHECK(end_line >= start_line),
+    context_kind TEXT NOT NULL DEFAULT 'decision',
+    PRIMARY KEY(snapshot_id, file_path, start_line, end_line)
+);
+CREATE INDEX IF NOT EXISTS idx_snapshot_context_file_line
+    ON snapshot_contexts(file_path, start_line, end_line);
+CREATE TABLE IF NOT EXISTS audit_entries (
+    sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+    snapshot_id TEXT NOT NULL,
+    snapshot_version INTEGER NOT NULL CHECK(snapshot_version >= 1),
+    payload_json TEXT NOT NULL,
+    payload_sha256 TEXT NOT NULL,
+    previous_hash TEXT NOT NULL,
+    entry_hash TEXT NOT NULL UNIQUE,
+    created_at INTEGER NOT NULL,
+    UNIQUE(snapshot_id, snapshot_version, payload_sha256)
+);
+CREATE TABLE IF NOT EXISTS audit_signatures (
+    sequence INTEGER NOT NULL REFERENCES audit_entries(sequence) ON DELETE CASCADE,
+    signer_key_id TEXT NOT NULL,
+    signature_armored TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY(sequence, signer_key_id)
+);
+CREATE INDEX IF NOT EXISTS idx_audit_signatures_sequence ON audit_signatures(sequence);
 """
 
 
@@ -97,6 +139,14 @@ class Storage:
         self._connection.executescript(_SCHEMA)
         self._connection.execute(
             "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(1, ?)",
+            (timestamp_us(),),
+        )
+        self._connection.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(2, ?)",
+            (timestamp_us(),),
+        )
+        self._connection.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(3, ?)",
             (timestamp_us(),),
         )
 
@@ -134,9 +184,11 @@ class Storage:
         author = require_text(author, "author")
         project_context = require_text(project_context, "project_context")
         normalized_emotions = sorted({validate_emotion(value) for value in emotions})
-        metadata = metadata or {}
+        metadata = dict(metadata or {})
+        metadata.setdefault("lifecycle_status", "proposed")
         if not all(isinstance(k, str) and isinstance(v, str) for k, v in metadata.items()):
             raise ValueError("metadata must contain string keys and values")
+        validate_lifecycle_status(metadata["lifecycle_status"])
         now = timestamp_us()
         snapshot_id = new_id()
         with self._transaction() as conn:
@@ -474,6 +526,355 @@ class Storage:
                 ET.SubElement(edge, tag("data"), {"key": "relation_type"}).text = relation.relation_type
                 ET.SubElement(edge, tag("data"), {"key": "context_note"}).text = relation.context_note
         return ET.tostring(root, encoding="unicode", xml_declaration=True)
+
+    def set_lifecycle_status(self, snapshot_id: str, new_status: str,
+                             reason: str = "") -> str:
+        """Record a validated decision lifecycle transition."""
+        validate_lifecycle_status(new_status)
+        if not isinstance(reason, str):
+            raise ValidationError("status reason must be text")
+        with self._transaction() as conn:
+            row = conn.execute(
+                "SELECT metadata_json, timestamp_modified FROM snapshots WHERE snapshot_id = ?",
+                (snapshot_id,),
+            ).fetchone()
+            if row is None:
+                raise NotFoundError(f"snapshot not found: {snapshot_id}")
+            metadata = json.loads(row["metadata_json"] or "{}")
+            previous = metadata.get("lifecycle_status", "active")
+            if new_status == previous:
+                return previous
+            if not lifecycle_transition_valid(previous, new_status):
+                raise ValidationError(
+                    f"invalid lifecycle transition: {previous!r} -> {new_status!r}"
+                )
+            metadata["lifecycle_status"] = new_status
+            conn.execute(
+                "UPDATE snapshots SET metadata_json = ?, timestamp_modified = ? WHERE snapshot_id = ?",
+                (json.dumps(metadata, ensure_ascii=False, sort_keys=True),
+                 max(timestamp_us(), row["timestamp_modified"] + 1), snapshot_id),
+            )
+            conn.execute(
+                """INSERT INTO snapshot_status_events
+                   (snapshot_id, previous_status, new_status, reason, timestamp)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (snapshot_id, previous, new_status, reason, timestamp_us()),
+            )
+        return new_status
+
+    def get_lifecycle_status(self, snapshot_id: str) -> str | None:
+        with self._lock:
+            row = self._connection.execute(
+                "SELECT metadata_json FROM snapshots WHERE snapshot_id = ?",
+                (snapshot_id,),
+            ).fetchone()
+            if row is None:
+                return None
+            metadata = json.loads(row["metadata_json"] or "{}")
+            return metadata.get("lifecycle_status", "active")
+
+    def lifecycle_history(self, snapshot_id: str) -> list[dict[str, object]]:
+        with self._lock:
+            if self._connection.execute(
+                "SELECT 1 FROM snapshots WHERE snapshot_id = ?", (snapshot_id,)
+            ).fetchone() is None:
+                raise NotFoundError(f"snapshot not found: {snapshot_id}")
+            rows = self._connection.execute(
+                """SELECT previous_status, new_status, reason, timestamp
+                   FROM snapshot_status_events WHERE snapshot_id = ?
+                   ORDER BY timestamp, event_id""",
+                (snapshot_id,),
+            ).fetchall()
+            return [dict(row) for row in rows]
+
+    def bind_context(self, snapshot_id: str, file_path: str, start_line: int,
+                     end_line: int, context_kind: str = "decision") -> dict[str, object]:
+        """Bind a repository-relative source range to a decision snapshot."""
+        if not isinstance(file_path, str):
+            raise ValidationError("file_path must be text")
+        normalized = file_path.replace("\\", "/")
+        parsed = PurePosixPath(normalized)
+        windows_path = PureWindowsPath(normalized)
+        if (not normalized or parsed.is_absolute() or windows_path.drive
+                or any(part in {"", ".", ".."} for part in parsed.parts)):
+            raise ValidationError("file_path must be a normalized repository-relative path")
+        if not isinstance(start_line, int) or not isinstance(end_line, int):
+            raise ValidationError("line bounds must be integers")
+        if start_line < 1 or end_line < start_line:
+            raise ValidationError("line range must satisfy 1 <= start_line <= end_line")
+        if not isinstance(context_kind, str) or not context_kind.strip():
+            raise ValidationError("context_kind must be non-empty text")
+        with self._transaction() as conn:
+            if conn.execute(
+                "SELECT 1 FROM snapshots WHERE snapshot_id = ?", (snapshot_id,)
+            ).fetchone() is None:
+                raise NotFoundError(f"snapshot not found: {snapshot_id}")
+            conn.execute(
+                """INSERT OR REPLACE INTO snapshot_contexts
+                   (snapshot_id, file_path, start_line, end_line, context_kind)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (snapshot_id, parsed.as_posix(), start_line, end_line, context_kind),
+            )
+        return {"snapshot_id": snapshot_id, "file_path": parsed.as_posix(),
+                "start_line": start_line, "end_line": end_line,
+                "context_kind": context_kind}
+
+    def contexts_for_line(self, file_path: str, line: int) -> list[dict[str, object]]:
+        if not isinstance(line, int) or line < 1:
+            raise ValidationError("line must be a positive integer")
+        normalized = PurePosixPath(file_path.replace("\\", "/")).as_posix()
+        with self._lock:
+            rows = self._connection.execute(
+                """SELECT snapshot_id, file_path, start_line, end_line, context_kind
+                   FROM snapshot_contexts
+                   WHERE file_path = ? AND start_line <= ? AND end_line >= ?
+                   ORDER BY start_line, end_line, snapshot_id""",
+                (normalized, line, line),
+            ).fetchall()
+            result: list[dict[str, object]] = []
+            for row in rows:
+                snapshot = self._load_snapshot(self._connection, row["snapshot_id"])
+                if snapshot is not None:
+                    result.append({"snapshot": snapshot, "file_path": row["file_path"],
+                                   "start_line": row["start_line"], "end_line": row["end_line"],
+                                   "context_kind": row["context_kind"]})
+            return result
+
+    def seal_snapshot(self, snapshot_id: str) -> dict[str, object]:
+        """Append an immutable SHA-256 audit record for the current snapshot revision."""
+        import hashlib
+
+        snapshot = self.load_snapshot(snapshot_id)
+        if snapshot is None:
+            raise NotFoundError(f"snapshot not found: {snapshot_id}")
+        payload = {
+            "snapshot": snapshot.to_dict(),
+            "revisions": self.revision_history(snapshot_id),
+            "lifecycle_history": self.lifecycle_history(snapshot_id),
+        }
+        payload_json = json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                                  separators=(",", ":"))
+        payload_hash = hashlib.sha256(payload_json.encode("utf-8")).hexdigest()
+        created_at = timestamp_us()
+        with self._transaction() as conn:
+            existing = conn.execute(
+                """SELECT sequence, entry_hash FROM audit_entries
+                   WHERE snapshot_id = ? AND snapshot_version = ? AND payload_sha256 = ?""",
+                (snapshot_id, snapshot.version, payload_hash),
+            ).fetchone()
+            if existing is not None:
+                return {"sequence": existing["sequence"], "snapshot_id": snapshot_id,
+                        "snapshot_version": snapshot.version, "payload_sha256": payload_hash,
+                        "entry_hash": existing["entry_hash"], "already_sealed": True}
+            previous_row = conn.execute(
+                "SELECT entry_hash FROM audit_entries ORDER BY sequence DESC LIMIT 1"
+            ).fetchone()
+            previous_hash = previous_row["entry_hash"] if previous_row else "0" * 64
+            sequence = conn.execute(
+                "SELECT coalesce(max(sequence), 0) + 1 FROM audit_entries"
+            ).fetchone()[0]
+            material = (
+                f"{sequence}:{snapshot_id}:{snapshot.version}:"
+                f"{payload_hash}:{previous_hash}:{created_at}"
+            )
+            entry_hash = hashlib.sha256(material.encode("utf-8")).hexdigest()
+            conn.execute(
+                """INSERT INTO audit_entries
+                   (sequence, snapshot_id, snapshot_version, payload_json, payload_sha256,
+                    previous_hash, entry_hash, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (sequence, snapshot_id, snapshot.version, payload_json, payload_hash,
+                 previous_hash, entry_hash, created_at),
+            )
+        return {"sequence": sequence, "snapshot_id": snapshot_id,
+                "snapshot_version": snapshot.version, "payload_sha256": payload_hash,
+                "previous_hash": previous_hash, "entry_hash": entry_hash,
+                "created_at": created_at}
+
+    def seal_unsealed_snapshots(self, project_context: str | None = None) -> list[dict[str, object]]:
+        """Seal each not-yet-sealed snapshot revision in deterministic timeline order."""
+        sealed: list[dict[str, object]] = []
+        for snapshot in self.load_all_snapshots(project_context):
+            result = self.seal_snapshot(snapshot.snapshot_id)
+            if not result.get("already_sealed"):
+                sealed.append(result)
+        return sealed
+
+    def verify_audit_chain(self) -> dict[str, object]:
+        """Verify payload digests, entry hashes and previous-hash continuity."""
+        import hashlib
+
+        with self._lock:
+            rows = self._connection.execute(
+                """SELECT sequence, snapshot_id, snapshot_version, payload_json,
+                          payload_sha256, previous_hash, entry_hash, created_at
+                   FROM audit_entries ORDER BY sequence"""
+            ).fetchall()
+        previous_hash = "0" * 64
+        verified = 0
+        for row in rows:
+            payload_hash = hashlib.sha256(row["payload_json"].encode("utf-8")).hexdigest()
+            material = (
+                f"{row['sequence']}:{row['snapshot_id']}:{row['snapshot_version']}:"
+                f"{payload_hash}:{previous_hash}:{row['created_at']}"
+            )
+            entry_hash = hashlib.sha256(material.encode("utf-8")).hexdigest()
+            if payload_hash != row["payload_sha256"]:
+                return {"valid": False, "entries": len(rows), "verified_entries": verified,
+                        "failed_sequence": row["sequence"], "reason": "payload digest mismatch"}
+            if row["previous_hash"] != previous_hash:
+                return {"valid": False, "entries": len(rows), "verified_entries": verified,
+                        "failed_sequence": row["sequence"], "reason": "previous hash mismatch"}
+            if row["entry_hash"] != entry_hash:
+                return {"valid": False, "entries": len(rows), "verified_entries": verified,
+                        "failed_sequence": row["sequence"], "reason": "entry hash mismatch"}
+            previous_hash = row["entry_hash"]
+            verified += 1
+        return {"valid": True, "entries": len(rows), "verified_entries": verified,
+                "head_hash": previous_hash}
+
+    def audit_entries(self) -> list[dict[str, object]]:
+        with self._lock:
+            rows = self._connection.execute(
+                """SELECT sequence, snapshot_id, snapshot_version, payload_sha256,
+                          previous_hash, entry_hash, created_at
+                   FROM audit_entries ORDER BY sequence"""
+            ).fetchall()
+            return [dict(row) for row in rows]
+
+    def sign_audit_entry(self, sequence: int, signer_key_id: str) -> dict[str, object]:
+        """Create an optional ASCII-armored GPG detached signature for one audit record."""
+        if not isinstance(sequence, int) or sequence < 1:
+            raise ValidationError("audit sequence must be a positive integer")
+        signer_key_id = require_text(signer_key_id, "signer_key_id")
+        if len(signer_key_id) > 128 or signer_key_id.startswith("-") or any(
+            not (char.isalnum() or char in "@._:+-") for char in signer_key_id
+        ):
+            raise ValidationError("signer_key_id contains unsupported characters")
+        with self._lock:
+            row = self._connection.execute(
+                """SELECT sequence, snapshot_id, snapshot_version, payload_sha256,
+                          previous_hash, entry_hash
+                   FROM audit_entries WHERE sequence = ?""",
+                (sequence,),
+            ).fetchone()
+            if row is None:
+                raise NotFoundError(f"audit entry not found: {sequence}")
+            existing = self._connection.execute(
+                """SELECT signature_armored, created_at FROM audit_signatures
+                   WHERE sequence = ? AND signer_key_id = ?""",
+                (sequence, signer_key_id),
+            ).fetchone()
+        if existing is not None:
+            return {"sequence": sequence, "signer_key_id": signer_key_id,
+                    "signature_armored": existing["signature_armored"],
+                    "created_at": existing["created_at"], "already_signed": True}
+        signed_payload = (
+            "YNIFED-AUDIT-V1\n"
+            f"sequence={row['sequence']}\n"
+            f"snapshot_id={row['snapshot_id']}\n"
+            f"snapshot_version={row['snapshot_version']}\n"
+            f"payload_sha256={row['payload_sha256']}\n"
+            f"previous_hash={row['previous_hash']}\n"
+            f"entry_hash={row['entry_hash']}\n"
+        ).encode("utf-8")
+        try:
+            result = subprocess.run(
+                ["gpg", "--batch", "--yes", "--armor", "--detach-sign",
+                 f"--local-user={signer_key_id}", "--output", "-"],
+                input=signed_payload, capture_output=True, check=True, timeout=30,
+            )
+        except FileNotFoundError as exc:
+            raise ValidationError("GPG executable was not found; install GnuPG to sign audit entries") from exc
+        except subprocess.CalledProcessError as exc:
+            detail = (exc.stderr or b"").decode("utf-8", errors="replace").strip()
+            raise ValidationError(f"GPG signing failed: {detail or 'no diagnostic output'}") from exc
+        except subprocess.TimeoutExpired as exc:
+            raise ValidationError("GPG signing timed out after 30 seconds") from exc
+        signature = result.stdout.decode("ascii", errors="strict")
+        if not signature.startswith("-----BEGIN PGP SIGNATURE-----"):
+            raise ValidationError("GPG returned an unexpected detached-signature format")
+        created_at = timestamp_us()
+        with self._transaction() as conn:
+            conn.execute(
+                """INSERT OR IGNORE INTO audit_signatures
+                   (sequence, signer_key_id, signature_armored, created_at)
+                   VALUES (?, ?, ?, ?)""",
+                (sequence, signer_key_id, signature, created_at),
+            )
+            stored = conn.execute(
+                """SELECT signature_armored, created_at FROM audit_signatures
+                   WHERE sequence = ? AND signer_key_id = ?""",
+                (sequence, signer_key_id),
+            ).fetchone()
+        return {"sequence": sequence, "signer_key_id": signer_key_id,
+                "signature_armored": stored["signature_armored"],
+                "created_at": stored["created_at"], "already_signed": False}
+
+    def verify_audit_signatures(self) -> dict[str, object]:
+        """Verify every stored detached GPG signature against its immutable audit hash."""
+        with self._lock:
+            rows = self._connection.execute(
+                """SELECT s.sequence, s.signer_key_id, s.signature_armored,
+                          e.snapshot_id, e.snapshot_version, e.payload_sha256,
+                          e.previous_hash, e.entry_hash
+                   FROM audit_signatures s
+                   JOIN audit_entries e ON e.sequence = s.sequence
+                   ORDER BY s.sequence, s.signer_key_id"""
+            ).fetchall()
+        verified: list[dict[str, object]] = []
+        failed: list[dict[str, object]] = []
+        for row in rows:
+            signed_payload = (
+                "YNIFED-AUDIT-V1\n"
+                f"sequence={row['sequence']}\n"
+                f"snapshot_id={row['snapshot_id']}\n"
+                f"snapshot_version={row['snapshot_version']}\n"
+                f"payload_sha256={row['payload_sha256']}\n"
+                f"previous_hash={row['previous_hash']}\n"
+                f"entry_hash={row['entry_hash']}\n"
+            ).encode("utf-8")
+            try:
+                with tempfile.TemporaryDirectory(prefix="ynifed-gpg-") as directory:
+                    signature_path = Path(directory) / "audit.asc"
+                    payload_path = Path(directory) / "audit.txt"
+                    signature_path.write_text(row["signature_armored"], encoding="ascii")
+                    payload_path.write_bytes(signed_payload)
+                    result = subprocess.run(
+                        ["gpg", "--batch", "--verify", str(signature_path), str(payload_path)],
+                        capture_output=True, text=True, timeout=30, check=False,
+                    )
+                if result.returncode == 0:
+                    verified.append({"sequence": row["sequence"],
+                                     "signer_key_id": row["signer_key_id"]})
+                else:
+                    failed.append({"sequence": row["sequence"],
+                                   "signer_key_id": row["signer_key_id"],
+                                   "reason": (result.stderr or result.stdout).strip() or
+                                             f"gpg exited with status {result.returncode}"})
+            except FileNotFoundError:
+                raise ValidationError("GPG executable was not found; install GnuPG to verify signatures")
+            except subprocess.TimeoutExpired:
+                failed.append({"sequence": row["sequence"],
+                               "signer_key_id": row["signer_key_id"],
+                               "reason": "GPG verification timed out"})
+        return {"valid": not failed, "signature_count": len(rows),
+                "verified_count": len(verified), "verified": verified, "failed": failed}
+
+    def audit_signatures(self, sequence: int | None = None) -> list[dict[str, object]]:
+        with self._lock:
+            if sequence is None:
+                rows = self._connection.execute(
+                    """SELECT sequence, signer_key_id, signature_armored, created_at
+                       FROM audit_signatures ORDER BY sequence, signer_key_id"""
+                ).fetchall()
+            else:
+                rows = self._connection.execute(
+                    """SELECT sequence, signer_key_id, signature_armored, created_at
+                       FROM audit_signatures WHERE sequence = ? ORDER BY signer_key_id""",
+                    (sequence,),
+                ).fetchall()
+        return [dict(row) for row in rows]
 
     def backup(self, destination: str | Path) -> Path:
         target_path = Path(destination).expanduser()

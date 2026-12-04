@@ -26,3 +26,19 @@ Relation хранит источник, цель, тип и контекстну
 ## Граница Reaper
 
 Текущий Reaper v1 использует .rpr-синтаксис и не включает parser-level struct/module или встроенный SQLite. Поэтому Reaper-модули Ynifed реализуют проверяемые контракты, а Python CLI/SQLite-код является адаптером приложения. CI запускает Reaper contract suite на закреплённой версии языка. Наличие .rpr файлов не объявляется доказательством native-компиляции всего приложения.
+
+## Расширения v0.2
+
+Дополнительные persistence tables обслуживают lifecycle событий, связи диапазонов исходников со слепками и hash-chain audit entries. Storage остаётся единственным владельцем SQLite connection/transactions. Алгоритмы сравнения, covenant hints, агрегированных сигналов, риск-эвристик и read-only Git inventory вынесены в ynifed.insights. EVSP бинарная сериализация отделена в ynifed.archive.
+
+CLI orchestration находится в ynifed.cli; внешние операции Git read-only и не меняют refs. IDE integration в этой версии ограничивается хранением mapping и lookup по file/line. Covenant и architecture risk — advisory reports, не policy enforcement.
+
+См. [расширенные возможности](advanced_capabilities.md) для таблицы зрелости, формата EVSP, ограничений безопасности и воспроизводимых команд.
+
+## Расширенные адаптеры v0.2
+
+- `ynifed.lsp` реализует stdio JSON-RPC LSP `initialize/shutdown/exit` и `textDocument/hover`. Разрешены только file URI внутри workspace root; контент Markdown экранируется для безопасного отображения.
+- `ynifed.insights` формирует UTC-недельный uncertainty trend, self-contained HTML dashboard и SVG-карту наблюдаемых logic changes. Текстовые и marker-based результаты остаются эвристическими.
+- `Storage.sign_audit_entry` подписывает canonical SHA-256 audit entry через локальный GnuPG secret key; `verify_audit_signatures` проверяет подписи через локальную keyring. Audit signature storage добавляет SQLite schema v3.
+
+Эти адаптеры не превращают Reaper source contracts в исполняемый Reaper runtime; host I/O остаётся в Python. См. [расширенные возможности](advanced_capabilities.md).

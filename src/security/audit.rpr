@@ -1,0 +1,17 @@
+# Hash-chain entry contract. Hash computation and persistence belong to the host adapter.
+export craft audit_hash_valid(value) {
+    yield kind(value) == "text" and size(value) == 64
+}
+
+export craft audit_entry_valid(snapshot_id, payload_hash, previous_hash, entry_hash) {
+    when kind(snapshot_id) != "text" or snapshot_id == "" {
+        yield false
+    }
+    yield audit_hash_valid(payload_hash)
+        and audit_hash_valid(previous_hash)
+        and audit_hash_valid(entry_hash)
+}
+
+export craft audit_signature_valid(signature) {
+    yield kind(signature) == "text" and size(signature) >= 64
+}
