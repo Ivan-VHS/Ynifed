@@ -4,6 +4,7 @@ name: CI
 # Evolution tests also verify atomic snapshot/revision/emotion commits.
 # The Reaper test harness also guards duplicate builtin names in the pinned reference runtime.
 # Tests use fail-closed guards for unavailable upstream system-function helpers.
+# Embedded-target APIs are also excluded from this graph-domain contract stage.
 
 concurrency:
   group: ynifed-ci
