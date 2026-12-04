@@ -34,3 +34,11 @@ Relation хранит источник, цель, тип и контекстну
 CLI orchestration находится в ynifed.cli; внешние операции Git read-only и не меняют refs. IDE integration в этой версии ограничивается хранением mapping и lookup по file/line. Covenant и architecture risk — advisory reports, не policy enforcement.
 
 См. [расширенные возможности](advanced_capabilities.md) для таблицы зрелости, формата EVSP, ограничений безопасности и воспроизводимых команд.
+
+## Расширенные адаптеры v0.2
+
+- `ynifed.lsp` реализует stdio JSON-RPC LSP `initialize/shutdown/exit` и `textDocument/hover`. Разрешены только file URI внутри workspace root; контент Markdown экранируется для безопасного отображения.
+- `ynifed.insights` формирует UTC-недельный uncertainty trend, self-contained HTML dashboard и SVG-карту наблюдаемых logic changes. Текстовые и marker-based результаты остаются эвристическими.
+- `Storage.sign_audit_entry` подписывает canonical SHA-256 audit entry через локальный GnuPG secret key; `verify_audit_signatures` проверяет подписи через локальную keyring. Audit signature storage добавляет SQLite schema v3.
+
+Эти адаптеры не превращают Reaper source contracts в исполняемый Reaper runtime; host I/O остаётся в Python. См. [расширенные возможности](advanced_capabilities.md).
