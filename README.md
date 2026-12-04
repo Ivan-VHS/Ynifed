@@ -28,7 +28,7 @@
 
     python -m pip install ./ynifed-1.0.0-py3-none-any.whl
 
-Исходную сборку можно установить прямо из клона репозитория командой python -m pip install . . Пакеты wheel и sdist, а также автономные исполняемые файлы публикуются на странице:
+Исходную сборку можно установить прямо из клона репозитория командой python -m pip install . Пакеты wheel и sdist, а также автономные исполняемые файлы публикуются на странице:
 https://github.com/Ivan-VHS/Ynifed/releases
 
 Для установки из исходного дерева:
@@ -115,7 +115,7 @@ https://github.com/Ivan-VHS/Ynifed/releases
 
 ## Граница Reaper и Python runtime
 
-src/core/*.rpr и src/cli/*.rpr содержат реальные контракты языка Reaper и проверяются закреплённым Reaper runtime в CI. Продуктовая SQLite/CLI часть использует Python reference runtime. SQLite и полноценный host I/O не выдаются за встроенные возможности Reaper; нативный Reaper backend приложения в 1.0.0 не заявляется.
+src/core/*.rpr и src/cli/*.rpr содержат контракты предметной области на Reaper. CI проверяет их относительные импорты, экспортируемые предикаты и соответствие контрактному набору на уровне исходников. Текущий Reaper interpreter пока не заявляется как исполняемый backend: в нём отсутствуют некоторые зарегистрированные builtins. Продуктовая SQLite/CLI часть работает на Python reference runtime; полноценный host I/O и SQLite не выдаются за встроенные возможности Reaper.
 
 ## Проверка и сборка
 
