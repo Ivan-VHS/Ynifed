@@ -1,140 +1,138 @@
 # Ynifed — Chronological Thought Graph
 
-**Ynifed** сохраняет не только итог идеи, но и историю её развития: исходные решения, отвергнутые варианты, причины отказа, связи, ревизии и контекст принятия решений.
-
-[![CI](https://github.com/Ivan-VHS/Ynifed/actions/workflows/ci.yml/badge.svg)](https://github.com/Ivan-VHS/Ynifed/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/Ivan-VHS/Ynifed)](https://github.com/Ivan-VHS/Ynifed/releases)
+**Ynifed** сохраняет не только результат инженерного решения, но и его историю: исходные слепки, альтернативы, причины отказа, связи, ревизии, временные метки и добровольные маркеры контекста.
 
 ## Возможности 1.0.0
 
-- неизменяемые идентификаторы слепков и сохранение истории редакций;
-- отвергнутые альтернативы с обязательной причиной отказа;
-- типизированные связи extends, depends_on, contradicts, inspired_by, replaces, parallel;
-- проверка временного порядка и защита графа от циклов зависимостей;
-- эмоциональные маркеры из контролируемого набора;
-- SQLite с WAL, внешними ключами, транзакциями и резервным копированием;
-- временная шкала, статистика проекта и объяснимые эвристики риска;
-- JSON, GraphML, автономный HTML и SVG экспорт;
-- сравнение эволюции решений, явные pact-проверки и HMAC-журнал аудита;
-- read-only LSP hover provider для привязки контекста решений к диапазонам кода;
-- read-only инспекция устаревших локальных Git-веток;
-- Reaper .rpr контракты предметной области и CLI;
-- сборка wheel/sdist и standalone-приложений для Linux, Windows и macOS.
+### Базовое ядро
 
-## Установка
+- `ContextSnapshot`: неизменяемый ID, автор, проект, время создания/изменения, версия, метаданные.
+- Отвергнутые альтернативы с обязательной непустой причиной.
+- Контролируемые маркеры: `focus`, `frustration`, `breakthrough`, `uncertainty`, `confidence`, `confusion`, `satisfaction`.
+- Связи `extends`, `depends_on`, `contradicts`, `inspired_by`, `replaces`, `parallel`; проверки временного порядка и циклов для `extends` / `depends_on`.
+- История ревизий, optimistic version check, временные шкалы и статистика.
+- SQLite с foreign keys, WAL, `synchronous=FULL`, транзакциями и версионированными миграциями.
+- JSON interchange backend, GraphML export, согласованные SQLite backups.
+- SVG graph, searchable offline HTML viewer и CLI.
 
-Требуется Python 3.10 или новее. Runtime-зависимостей сторонних пакетов нет.
+### Семь когнитивных модулей
 
-Скачайте wheel из GitHub Release v1.0.0 и установите локальный файл:
+1. **Cognitive Pact** — сверка явных `required_concepts` слепка с unified diff; обоснованные отклонения.
+2. **Temporal Diff** — сравнение эволюции идеи, визуальная временная шкала и SVG.
+3. **Ghost Branch Detector** — поиск устаревших или помеченных как abandoned Git branches; только read-only.
+4. **Project Analytics** — агрегированные добровольные маркеры, недельные тренды и модули с частыми frustration-записями.
+5. **Decision Audit Trail** — append-only журнал, HMAC-SHA256 и хеш-цепь.
+6. **IDE Context** — read-only LSP hover server и клиент VS Code.
+7. **Predictive Architecture** — объяснимый эвристический risk score и рекомендации для Spike / architecture review.
 
-    python -m pip install ./ynifed-1.0.0-py3-none-any.whl
+## Быстрый запуск
 
-Исходную сборку можно установить прямо из клона репозитория командой python -m pip install . Пакеты wheel и sdist, а также автономные исполняемые файлы публикуются на странице:
-https://github.com/Ivan-VHS/Ynifed/releases
-
-Для установки из исходного дерева:
+Требуется Python 3.10+.
 
     python -m venv .venv
     . .venv/bin/activate
-    python -m pip install .
+    python -m pip install --upgrade pip
+    python -m pip install -e .
     ynifed --version
     ynifed --help
 
-На Windows используйте .venv\Scripts\activate.
+Windows PowerShell:
 
-## Быстрый сценарий
+    py -m venv .venv
+    .venv\Scripts\Activate.ps1
+    py -m pip install -e .
+    ynifed --help
 
-    # Сохранить исходную идею
-    ynifed capture "Используем линейный поиск в таблице символов" --project DAK --emotion uncertainty
+По умолчанию база `./ynifed.db`. Путь задаётся `--db` или переменной `YNIFED_DB`.
 
-    # Сохранить выбранное развитие
-    ynifed capture "Хэш-таблица с открытой адресацией" --project DAK --emotion breakthrough
+## Основной сценарий
 
-    # Связать новый слепок с исходным
-    ynifed relate <new_id> <old_id> extends --note "Улучшение после профилирования"
-
-    # Сохранить отвергнутую альтернативу
-    ynifed branch --id <old_id> --content "Сбалансированное дерево" --reason "Слишком сложно для ранней стадии загрузки"
-
-    # Посмотреть историю и построить визуальный экспорт
+    ynifed capture "Keep the DAK boot parser deterministic" --project DAK --emotion uncertainty
+    ynifed branch --id <snapshot_id> --content "Dynamic parser registry" --reason "Too complex for the boot path"
+    ynifed capture "Defer dynamic extension loading" --project DAK --emotion breakthrough
+    ynifed relate <new_snapshot_id> <old_snapshot_id> extends --note "Preserves deterministic boot behavior"
     ynifed timeline --project DAK --format tree
-    ynifed export --format html --project DAK --output thoughts.html
-    ynifed export --format svg --project DAK --output thoughts.svg
-    ynifed export --format graphml --project DAK --output thoughts.graphml
+    ynifed evolve <snapshot_id> "Refined decision" --expected-version 1
+    ynifed export --format json --output decisions.json
+    ynifed export --format graphml --output decisions.graphml
+    ynifed export --format svg --output decisions.svg
+    ynifed export --format html --output decisions.html
+    ynifed backup --output backups/ynifed.db
 
-Замените <new_id> и <old_id> идентификаторами, которые вернули команды capture.
-
-## CLI
+## Дополнительные команды
 
 | Команда | Назначение |
 |---|---|
-| capture TEXT | Создать слепок; поддерживает --project, --author, --emotion и --metadata KEY=VALUE |
-| branch | Добавить альтернативу с обязательной причиной отказа |
-| relate SOURCE TARGET TYPE | Создать типизированную связь |
-| timeline | Показать временную шкалу в list/tree/json форматах |
-| evolve ID TEXT | Создать новую редакцию содержимого; есть защита --expected-version |
-| show ID | Показать слепок и историю редакций |
-| export | Экспортировать JSON, GraphML, HTML или SVG |
-| backup --output FILE | Создать согласованную SQLite-копию |
-| health | Агрегировать добровольные маркеры проекта |
-| risk ID | Получить объяснимый эвристический риск |
-| diff OLD NEW | Сравнить эволюцию двух решений; --svg строит визуализацию |
-| pact-check ID --diff FILE | Проверить явно объявленные требования к реализации |
-| audit-sign ID / audit-verify | Подписать решение и проверить HMAC-хеш-цепочку |
-| ghosts | Найти неактивные локальные Git-ветки без удаления |
-| lsp | Запустить read-only LSP hover transport через stdio |
+| `status <id> abandoned` | задать жизненный статус решения |
+| `git-bind <id> --repo . --commit HEAD` | привязать слепок к существующему Git commit |
+| `git-log --repo .` | получить историю Git |
+| `ghosts --repo . --inactive-days 90` | просмотреть кандидатов на очистку без удаления |
+| `pact-check <id> --diff changes.patch` | сверить явные требования слепка с diff |
+| `diff <old_id> <new_id> --svg evolution.svg` | сравнить два слепка |
+| `health --project DAK` | агрегированная аналитика маркеров |
+| `risk <id>` | эвристическая оценка риска |
+| `audit-sign <id>` | подписать слепок общим HMAC-секретом |
+| `audit-verify` | проверить подписи и целостность цепи |
+| `lsp` | запустить read-only IDE hover server |
 
-Эмоции: focus, frustration, breakthrough, uncertainty, confidence, confusion, satisfaction.
+Полная инструкция: [docs/user_guide.md](docs/user_guide.md). Дополнительные модули: [docs/extensions.md](docs/extensions.md).
 
-Типы связей: extends, depends_on, contradicts, inspired_by, replaces, parallel.
+## Cognitive Pact
 
-## Хранение и целостность
+Слепок может содержать список явных требований:
 
-По умолчанию используется ./ynifed.db; путь можно переопределить через --db PATH или YNIFED_DB. SQLite работает с WAL, synchronous=FULL, foreign_keys=ON, 15-секундным busy timeout и явными транзакциями. Для резервирования активной БД используется встроенный SQLite backup API.
+    ynifed capture "Add durable storage" --metadata 'required_concepts=["SQLite","WAL"]'
+    ynifed pact-check <snapshot_id> --diff changes.patch
+    ynifed pact-check <snapshot_id> --diff changes.patch --deviation WAL="Deferred to migration 2"
 
-Основные инварианты:
+Без `required_concepts` проверка возвращает только advisory warning. Поиск ключевых концепций в diff — детерминированная проверка критериев, а не понимание семантики произвольного кода. GitHub PR workflow можно настроить через `.github/workflows/ynifed-covenant.yml` и secret `YNIFED_DB_BASE64`.
 
-- идентификатор слепка уникален и неизменяем;
-- время создания не позже времени последнего изменения;
-- номер редакции начинается с 1 и растёт при evolve;
-- все концы связей должны существовать;
-- extends и depends_on ссылаются на не более поздние слепки и не образуют циклов;
-- каждая отвергнутая ветка имеет непустую причину;
-- маркеры эмоций и типы связей проходят проверку по реестрам.
+## Audit key
 
-## Дополнительные компоненты
+Задайте общий секрет для HMAC не короче 16 UTF-8 bytes:
 
-Подробные примеры находятся в docs/extensions.md.
+    export YNIFED_AUDIT_KEY="a-long-random-secret-value"
+    ynifed audit-sign <snapshot_id> --signer developer
+    ynifed audit-verify
 
-- **AuditTrail:** append-only записи с HMAC-SHA256 и цепочкой хешей. Для проверки требуется один и тот же секрет YNIFED_AUDIT_KEY длиной не менее 16 UTF-8 bytes. Это MAC с общим секретом, не цифровая подпись с открытым ключом.
-- **Cognitive pact:** проверяет наличие явно заданных терминов в unified diff. Это детерминированная проверка текста, а не семантическое понимание кода.
-- **Temporal diff:** использует лексическое сходство Jaccard и заявленные эмоциональные маркеры; не является embedding/NLP-анализом смысла.
-- **Risk assessment:** набор прозрачных эвристик с оценкой 0..1, не обученная модель и не калиброванная вероятность.
-- **Project health:** агрегирует маркеры в сохранённых записях, а не диагностирует эмоциональное состояние людей. Эти показатели нельзя использовать для индивидуальной кадровой оценки.
-- **LSP:** read-only initialize, textDocument/hover, shutdown, exit. Клиентская конфигурация VS Code/JetBrains не входит в пакет.
-- **Git maintenance:** только перечисляет неактивные локальные ветки; автоматическое удаление не выполняется.
+HMAC требует один общий секрет у подписанта и проверяющей стороны. Это не GPG/public-key подпись и не non-repudiation. Журнал защищён от обычных UPDATE/DELETE SQLite triggers, но не от администратора, переписывающего весь файл базы. Для сильной модели доказуемости требуется внешняя подпись ключом владельца и внешнее неизменяемое хранение.
 
-## Граница Reaper и Python runtime
+## Project Analytics и приватность
 
-src/core/*.rpr и src/cli/*.rpr содержат контракты предметной области на Reaper. CI проверяет их относительные импорты, экспортируемые предикаты и соответствие контрактному набору на уровне исходников. Текущий Reaper interpreter пока не заявляется как исполняемый backend: в нём отсутствуют некоторые зарегистрированные builtins. Продуктовая SQLite/CLI часть работает на Python reference runtime; полноценный host I/O и SQLite не выдаются за встроенные возможности Reaper.
+`health` агрегирует добровольные эмо-маркеры. Эти данные описывают записи проекта, а не медицинское, психологическое или трудовое состояние человека. Не используйте агрегаты для индивидуального ранжирования, кадровых решений или диагностики выгорания.
 
-## Проверка и сборка
+## IDE
+
+LSP server:
+
+    ynifed lsp --db ./ynifed.db
+
+VS Code client находится в `editors/vscode`. Установите зависимости расширения, настройте `ynifed.pythonPath` и `ynifed.databasePath`, затем запустите команду разработчика Extension Host. LSP сервер реализует initialize, hover, shutdown и exit. Для JetBrains используйте любой LSP client с запуском `ynifed lsp`.
+
+## Граница Reaper и backend
+
+- `src/ynifed/` — работающий Python application adapter и SQLite backend.
+- `src/core/*.rpr`, `src/cli/*.rpr`, `src/storage/*.rpr` — Reaper v1 executable contracts.
+- `src/visualization/*.rpr`, `src/integrations/*.rpr` — Reaper contracts для форматов и интеграций.
+- Reaper v1 пока не предоставляет parser-level `module/struct/fn/let` и встроенный SQLite host API. Поэтому проект не заявляет, что всё приложение компилируется нативно в Reaper.
+- Семантическая эволюция сейчас основана на lexical Jaccard similarity и маркерах; risk score — прозрачная эвристика, а не обученная ML-модель.
+- GitHub PR adapter выполняет проверку только при наличии локальной/закодированной базы слепков и явной привязки Snapshot ID. Автоматический доступ к приватным рабочим базам не подразумевается.
+
+## Проверка
 
     python -m pip install -e .
     bash scripts/build.sh
-    python -m pip install build
-    python -m build
 
-Standalone-сборка на локальной платформе:
+Полный CI устанавливает закреплённый Reaper runtime и делает контрактную проверку обязательной. Build создаёт wheel и source distribution.
 
-    python -m pip install pyinstaller
-    bash scripts/build_binary.sh
+## Репозиторий
 
-В GitHub Actions release pipeline собирает исполняемые файлы на соответствующих runners; бинарники не кросс-компилируются. Каждая сборка проходит smoke test ynifed --version. Релиз включает SHA-256 checksum manifest.
+- [Архитектура](docs/architecture.md)
+- [API reference](docs/api_reference.md)
+- [User guide](docs/user_guide.md)
+- [Extensions](docs/extensions.md)
+- [Basic usage example](docs/examples/basic_usage.md)
+- [DAK workflow example](docs/examples/dak_workflow.md)
+- [MIT License](LICENSE)
 
-## Безопасность и приватность
-
-Ynifed работает локально и сам не отправляет базу на удалённые сервисы. Слепки, HTML/JSON/GraphML-экспорты и резервные копии могут содержать приватные инженерные сведения. Перед публикацией файлов проверьте их содержимое. См. SECURITY.md.
-
-## Лицензия
-
-MIT. См. LICENSE.
+Ruleset template: `.github/rulesets/main.json`. Его нужно импортировать/включить в настройках GitHub repository rulesets; файл в репозитории сам по себе настройки GitHub не применяет.
