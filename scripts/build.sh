@@ -10,13 +10,14 @@ if command -v python3 >/dev/null 2>&1; then PYTHON="python3"; fi
 "$PYTHON" -m unittest discover -s tests -v
 "$PYTHON" -m ynifed --help >/dev/null
 
-if "$PYTHON" -c "import reaper" >/dev/null 2>&1; then
-  "$PYTHON" -m reaper tests/reaper_contracts.rpr
-elif [ "$YNIFED_REQUIRE_REAPER" = "1" ]; then
-  echo "Reaper runtime is required but was not found." >&2
-  exit 1
+if ! "$PYTHON" -c "import reaper" >/dev/null 2>&1; then
+  if [ "$YNIFED_REQUIRE_REAPER" = "1" ]; then
+    echo "Reaper runtime is required but was not found." >&2
+    exit 1
+  fi
+  echo "Reaper contract stage skipped: runtime not installed."
 else
-  echo "Reaper contract stage skipped: install the pinned Reaper runtime or set YNIFED_REQUIRE_REAPER=1."
+  echo "Reaper contracts executed by the unittest stage."
 fi
 
 echo "YNIFED_BUILD:PASS"
