@@ -12,7 +12,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import __version__
-from .domain import YnifedError
+from .archive import write_evs
+from .domain import NotFoundError, YnifedError
+from .insights import (
+    aggregate_project_signals, analyze_logic_evolution, assess_architecture_risk,
+    evaluate_covenant, inspect_git_branches,
+)
 from .storage import Storage
 
 
@@ -74,6 +79,63 @@ def build_parser() -> argparse.ArgumentParser:
     backup = commands.add_parser("backup", help="create a consistent SQLite backup")
     backup.add_argument("--output", required=True)
     _add_db_argument(backup)
+
+    status = commands.add_parser("status", help="change a decision lifecycle state")
+    status.add_argument("snapshot_id")
+    status.add_argument("new_status", choices=("proposed", "active", "accepted", "abandoned", "superseded"))
+    status.add_argument("--reason", default="")
+    _add_db_argument(status)
+
+    context_bind = commands.add_parser("context-bind", help="map a source range to a decision")
+    context_bind.add_argument("snapshot_id")
+    context_bind.add_argument("file_path")
+    context_bind.add_argument("start_line", type=int)
+    context_bind.add_argument("end_line", type=int)
+    context_bind.add_argument("--kind", default="decision")
+    _add_db_argument(context_bind)
+
+    context_at = commands.add_parser("context-at", help="find decisions attached to a source line")
+    context_at.add_argument("file_path")
+    context_at.add_argument("line", type=int)
+    _add_db_argument(context_at)
+
+    logic_diff = commands.add_parser("logic-diff", help="compare two decision snapshots")
+    logic_diff.add_argument("old_snapshot_id")
+    logic_diff.add_argument("new_snapshot_id")
+    _add_db_argument(logic_diff)
+
+    covenant = commands.add_parser("covenant-check", help="compare a diff with its linked decision")
+    covenant.add_argument("snapshot_id")
+    covenant.add_argument("--diff", required=True, help="path to a unified diff text file")
+    covenant.add_argument("--linked-snapshot-id")
+    _add_db_argument(covenant)
+
+    ghosts = commands.add_parser("ghost-branches", help="list stale Git branch candidates (read-only)")
+    ghosts.add_argument("--repo", default=".")
+    ghosts.add_argument("--stale-days", type=int, default=90)
+    _add_db_argument(ghosts)
+
+    signals = commands.add_parser("signals", help="summarize aggregate project decision markers")
+    signals.add_argument("--project")
+    _add_db_argument(signals)
+
+    risk = commands.add_parser("risk", help="assess a decision using transparent heuristic rules")
+    risk.add_argument("snapshot_id")
+    _add_db_argument(risk)
+
+    audit = commands.add_parser("audit", help="seal or verify the decision audit chain")
+    audit_commands = audit.add_subparsers(dest="audit_action", required=True)
+    audit_seal = audit_commands.add_parser("seal", help="seal one snapshot revision")
+    audit_seal.add_argument("snapshot_id")
+    audit_seal_all = audit_commands.add_parser("seal-all", help="seal unsealed project revisions")
+    audit_seal_all.add_argument("--project")
+    audit_commands.add_parser("verify", help="verify the stored SHA-256 chain")
+    _add_db_argument(audit)
+
+    archive = commands.add_parser("archive", help="write one snapshot to EVSP binary format")
+    archive.add_argument("snapshot_id")
+    archive.add_argument("--output", required=True)
+    _add_db_argument(archive)
     return parser
 
 
@@ -168,6 +230,90 @@ def _run(args: argparse.Namespace, db: Storage) -> int:
     if args.command == "backup":
         target = db.backup(args.output)
         print(f"Backup created: {target}")
+        return 0
+
+    if args.command == "status":
+        previous = db.set_lifecycle_status(args.snapshot_id, args.new_status, args.reason)
+        print(json.dumps({"snapshot_id": args.snapshot_id, "lifecycle_status": previous},
+                         ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "context-bind":
+        result = db.bind_context(args.snapshot_id, args.file_path, args.start_line,
+                                 args.end_line, args.kind)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "context-at":
+        results = db.contexts_for_line(args.file_path, args.line)
+        document = [{
+            "snapshot": item["snapshot"].to_dict(),
+            "file_path": item["file_path"], "start_line": item["start_line"],
+            "end_line": item["end_line"], "context_kind": item["context_kind"],
+        } for item in results]
+        print(json.dumps(document, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "logic-diff":
+        old = db.load_snapshot(args.old_snapshot_id)
+        new = db.load_snapshot(args.new_snapshot_id)
+        if old is None or new is None:
+            raise NotFoundError("both snapshot IDs must exist")
+        print(json.dumps(analyze_logic_evolution(old, new), ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "covenant-check":
+        snap = db.load_snapshot(args.snapshot_id)
+        if snap is None:
+            raise NotFoundError(f"snapshot not found: {args.snapshot_id}")
+        diff_text = Path(args.diff).expanduser().read_text(encoding="utf-8")
+        findings = evaluate_covenant(snap, diff_text, args.linked_snapshot_id)
+        print(json.dumps({
+            "snapshot_id": snap.snapshot_id,
+            "findings": [item.to_dict() for item in findings],
+            "mode": "advisory; lexical checks do not prove implementation equivalence",
+        }, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "ghost-branches":
+        candidates = inspect_git_branches(args.repo, db, stale_days=args.stale_days)
+        print(json.dumps({"read_only": True, "candidates": [item.to_dict() for item in candidates]},
+                         ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "signals":
+        snapshots = db.load_all_snapshots(args.project)
+        label = args.project or "all-projects"
+        report = aggregate_project_signals(snapshots, label)
+        print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "risk":
+        snap = db.load_snapshot(args.snapshot_id)
+        if snap is None:
+            raise NotFoundError(f"snapshot not found: {args.snapshot_id}")
+        history = db.load_all_snapshots(snap.project_context)
+        report = assess_architecture_risk(snap, history)
+        print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "audit":
+        if args.audit_action == "seal":
+            result = db.seal_snapshot(args.snapshot_id)
+        elif args.audit_action == "seal-all":
+            result = db.seal_unsealed_snapshots(args.project)
+        else:
+            result = db.verify_audit_chain()
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "archive":
+        snap = db.load_snapshot(args.snapshot_id)
+        if snap is None:
+            raise NotFoundError(f"snapshot not found: {args.snapshot_id}")
+        target = write_evs(snap, args.output)
+        print(json.dumps({"snapshot_id": snap.snapshot_id, "archive": str(target),
+                          "format": "EVSP", "version": 1}, ensure_ascii=False, indent=2))
         return 0
 
     raise YnifedError(f"unsupported command: {args.command}")
