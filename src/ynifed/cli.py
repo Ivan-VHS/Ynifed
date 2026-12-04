@@ -14,6 +14,7 @@ from pathlib import Path
 from . import __version__
 from .archive import write_evs
 from .domain import NotFoundError, YnifedError
+from .lsp import serve_lsp
 from .insights import (
     aggregate_project_signals, analyze_logic_evolution, assess_architecture_risk,
     evaluate_covenant, inspect_git_branches,
@@ -124,6 +125,10 @@ def build_parser() -> argparse.ArgumentParser:
     risk = commands.add_parser("risk", help="assess a decision using transparent heuristic rules")
     risk.add_argument("snapshot_id")
     _add_db_argument(risk)
+
+    ide_server = commands.add_parser("ide-server", help="serve decision context to LSP-compatible editors")
+    ide_server.add_argument("--root", default=".", help="repository root for file URI mapping")
+    _add_db_argument(ide_server)
 
     audit = commands.add_parser("audit", help="seal or verify the decision audit chain")
     audit_commands = audit.add_subparsers(dest="audit_action", required=True)
@@ -243,6 +248,9 @@ def _run(args: argparse.Namespace, db: Storage) -> int:
         target = db.backup(args.output)
         print(f"Backup created: {target}")
         return 0
+
+    if args.command == "ide-server":
+        return serve_lsp(db, args.root)
 
     if args.command == "status":
         previous = db.set_lifecycle_status(args.snapshot_id, args.new_status, args.reason)
