@@ -1,0 +1,15 @@
+# Documentation index
+
+## Product and usage
+
+- [README](../README.md) — product overview, install, fast path and supported commands.
+- [User guide](user_guide.md) — reproducible workflows.
+- [Advanced capabilities](advanced_capabilities.md) — lifecycle, covenant, temporal diff, Git candidates, project signals, audit chain, IDE context and EVSP archive.
+
+## Engineering contracts
+
+- [Architecture](architecture.md) — ownership, data flow, persistence and Reaper boundary.
+- [API reference](api_reference.md) — Python host adapter API.
+- [Reaper language design](reaper_language_design.md) — implemented-v1 contract language integration.
+
+The Python package owns the host-side CLI, SQLite, filesystem and Git adapters. Reaper .rpr sources carry executable domain and input-validation contracts. Do not infer a native Reaper backend, LSP server, GPG signature service or ML capability from the presence of a contract file.
