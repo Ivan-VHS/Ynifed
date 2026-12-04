@@ -117,6 +117,32 @@ class CliTests(unittest.TestCase):
                 self.assertEqual(main(["risk", snapshot_id, "--db", db]), 0)
             self.assertIn('"method": "deterministic-rules-v1"', output.getvalue())
 
+            dashboard_path = Path(directory) / "signals.html"
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main([
+                    "signals", "--project", "extensions", "--format", "html",
+                    "--output", str(dashboard_path), "--db", db
+                ]), 0)
+            self.assertIn("Weekly uncertainty trend", dashboard_path.read_text(encoding="utf-8"))
+
+            second_output = io.StringIO()
+            with redirect_stdout(second_output):
+                self.assertEqual(main([
+                    "capture", "bounded allocator implementation refinement",
+                    "--project", "extensions", "--db", db
+                ]), 0)
+            second_id = next(
+                line.split(": ", 1)[1] for line in second_output.getvalue().splitlines()
+                if line.startswith("Snapshot created:")
+            )
+            svg_path = Path(directory) / "logic-evolution.svg"
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main([
+                    "logic-diff", snapshot_id, second_id, "--format", "svg",
+                    "--output", str(svg_path), "--db", db
+                ]), 0)
+            self.assertIn("<svg", svg_path.read_text(encoding="utf-8"))
+
             diff_path = Path(directory) / "change.diff"
             diff_path.write_text("+ bounded allocator implementation\n", encoding="utf-8")
             output = io.StringIO()
