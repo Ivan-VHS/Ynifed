@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from unittest.mock import patch
 
 from ynifed.domain import ConflictError, ValidationError
 from ynifed.storage import Storage
@@ -146,12 +148,46 @@ class StorageTests(unittest.TestCase):
         )
         self.assertFalse(self.db.verify_audit_chain()["valid"])
 
-    def test_schema_v2_upgrade_preserves_existing_snapshots(self) -> None:
+    def test_gpg_signatures_are_optional_and_verifiable(self) -> None:
+        snap = self.db.capture_snapshot("Signed decision", "tester")
+        sealed = self.db.seal_snapshot(snap.snapshot_id)
+        signature = (
+            "-----BEGIN PGP SIGNATURE-----\\n"
+            "mock-detached-signature\\n"
+            "-----END PGP SIGNATURE-----\\n"
+        ).encode("ascii")
+        completed = subprocess.CompletedProcess(
+            args=["gpg"], returncode=0, stdout=signature, stderr=b""
+        )
+        with patch("ynifed.storage.subprocess.run", return_value=completed) as run:
+            signed = self.db.sign_audit_entry(sealed["sequence"], "tester@example.org")
+        self.assertEqual(signed["signer_key_id"], "tester@example.org")
+        self.assertIn("BEGIN PGP SIGNATURE", signed["signature_armored"])
+        self.assertEqual(run.call_args.args[0][0], "gpg")
+
+        verified = subprocess.CompletedProcess(
+            args=["gpg"], returncode=0, stdout="", stderr=""
+        )
+        with patch("ynifed.storage.subprocess.run", return_value=verified):
+            result = self.db.verify_audit_signatures()
+        self.assertTrue(result["valid"])
+        self.assertEqual(result["verified_count"], 1)
+
+        rejected = subprocess.CompletedProcess(
+            args=["gpg"], returncode=1, stdout="", stderr="BAD signature"
+        )
+        with patch("ynifed.storage.subprocess.run", return_value=rejected):
+            result = self.db.verify_audit_signatures()
+        self.assertFalse(result["valid"])
+        self.assertEqual(result["failed"][0]["reason"], "BAD signature")
+
+    def test_schema_v3_upgrade_preserves_existing_snapshots(self) -> None:
         snap = self.db.capture_snapshot("Pre-migration decision", "tester")
+        self.db._connection.execute("DROP TABLE audit_signatures")
         self.db._connection.execute("DROP TABLE audit_entries")
         self.db._connection.execute("DROP TABLE snapshot_contexts")
         self.db._connection.execute("DROP TABLE snapshot_status_events")
-        self.db._connection.execute("DELETE FROM schema_migrations WHERE version = 2")
+        self.db._connection.execute("DELETE FROM schema_migrations WHERE version IN (2, 3)")
         self.db.close()
 
         upgraded = Storage(self.db_path)
@@ -165,12 +201,13 @@ class StorageTests(unittest.TestCase):
             }
             self.assertIn(1, versions)
             self.assertIn(2, versions)
+            self.assertIn(3, versions)
             tables = {
                 row["name"] for row in upgraded._connection.execute(
                     "SELECT name FROM sqlite_master WHERE type = 'table'"
                 ).fetchall()
             }
-            self.assertTrue({"audit_entries", "snapshot_contexts",
+            self.assertTrue({"audit_entries", "audit_signatures", "snapshot_contexts",
                              "snapshot_status_events"}.issubset(tables))
         finally:
             upgraded.close()
