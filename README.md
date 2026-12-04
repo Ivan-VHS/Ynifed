@@ -7,15 +7,16 @@ Ynifed сохраняет не только результат работы, н�
 - Context Snapshot с автором, проектом, временными отметками, ревизиями, альтернативами, отношениями и metadata;
 - управляемый lifecycle: proposed, active, accepted, abandoned, superseded;
 - Temporal Graph с проверкой типа/временного порядка связей и защитой от циклов;
-- временная шкала, JSON и GraphML экспорт;
+- временная шкала, JSON и GraphML экспорт; SVG-карта эволюции логики;
 - EVSP v1 — атомарный бинарный архив с CRC32;
-- SQLite schema v2, WAL, synchronous=FULL и согласованные резервные копии;
+- SQLite schema v3, WAL, synchronous=FULL и согласованные резервные копии;
 - Covenant review — проверка связи diff с Snapshot ID и лексические advisory-подсказки;
 - Temporal diff — воспроизводимый лексический и marker-based анализ эволюции идеи;
 - read-only Git ghost-branch inventory;
-- агрегированные project signals и прозрачный rule-based architecture risk index;
-- SHA-256 append-only audit chain с проверкой целостности;
-- привязка file/line диапазонов к Snapshot для IDE context lookup;
+- агрегированные project signals, недельный uncertainty trend и автономный HTML dashboard;
+- прозрачный rule-based architecture risk index;
+- SHA-256 append-only audit chain с проверкой целостности и опциональными GPG detached signatures;
+- LSP stdio endpoint с textDocument/hover по привязкам file/line к Snapshot;
 - статически проверяемые Reaper-контракты для ядра и новых доменных правил.
 
 Точные ограничения перечислены в [advanced capabilities](docs/advanced_capabilities.md).
@@ -56,9 +57,9 @@ Ynifed сохраняет не только результат работы, н�
 - src/ynifed/archive.py — EVSP binary format;
 - tests/ — unit, integration, binary-format, Git adapter и Reaper contract tests.
 
-Текущая нормативная грамматика Reaper — .rpr и профиль implemented-v1. Она не поддерживает псевдосинтаксис module/struct/fn/let, а SQLite не является встроенным API языка. Поэтому Python остаётся адаптером host I/O (SQLite, файловая система и Git), а Reaper содержит исполняемые контракты предметной области. Это не полноценный native Reaper backend.
+Текущая нормативная грамматика Reaper — .rpr и профиль implemented-v1. Она не поддерживает псевдосинтаксис module/struct/fn/let, а SQLite не является встроенным API языка. Поэтому Python остаётся адаптером host I/O (SQLite, файловая система и Git), а Reaper содержит source-level контракты предметной области. Это не полноценный native Reaper backend.
 
-Covenant и temporal diff — эвристики, не semantic proof. Ghost-branch scan не удаляет refs. Project signals — только агрегированные маркеры, не диагностика выгорания. Architecture risk — rule-based index, не ML probability. Audit chain использует SHA-256 без GPG-подписи или внешнего якоря. IDE context в этой версии — file/line mapping API, не LSP server или редакторное расширение.
+Covenant и temporal diff — эвристики, не semantic proof. Ghost-branch scan не удаляет refs. Project signals — только агрегированные маркеры, не диагностика выгорания. Architecture risk — rule-based index, не ML probability. Audit chain использует SHA-256 и опциональные GPG signatures; внешнего timestamp authority нет. IDE context предоставляет LSP server для hover, но отдельного marketplace extension package пока нет.
 
 ## Проверка и сборка
 
@@ -73,11 +74,11 @@ Covenant и temporal diff — эвристики, не semantic proof. Ghost-bra
 | capture, branch, relate, evolve | управление слепками, альтернативами и связями |
 | status | lifecycle переход решения |
 | timeline, show, export | чтение временной оси и экспорт графа |
-| logic-diff, covenant-check | анализ идеи и связь с diff |
+| logic-diff, covenant-check | анализ идеи, SVG-карта эволюции и связь с diff |
 | ghost-branches | read-only список кандидатов на очистку |
-| signals, risk | агрегированные сигналы и объяснимая эвристика риска |
-| context-bind, context-at | связь исходного диапазона с решением |
-| audit | запечатать ревизии и проверить hash chain |
+| signals, risk | JSON/HTML агрегированные сигналы, недельный тренд и эвристика риска |
+| context-bind, context-at, ide-server | связь диапазона с решением и LSP hover |
+| audit | SHA-256 chain, optional GPG signing and verification |
 | archive | экспорт отдельного слепка в EVSP |
 | backup | согласованная резервная копия SQLite |
 
