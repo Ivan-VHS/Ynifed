@@ -73,23 +73,31 @@ class ReaperContractSourceTests(unittest.TestCase):
             "src/integrations/covenant.rpr": "covenant_link_valid",
             "src/analysis/temporal_diff.rpr": "temporal_similarity_valid",
             "src/maintenance/ghost_branches.rpr": "ghost_candidate_valid",
-            "src/analytics/project_signals.rpr": "project_signal_ratio_valid",
-            "src/security/audit.rpr": "audit_signature_valid",
-            "src/integrations/ide_context.rpr": "ide_hover_request_valid",
+            "src/analytics/project_signals.rpr": (
+                "project_signal_ratio_valid", "project_signal_week_valid",
+            ),
+            "src/security/audit.rpr": ("audit_entry_valid", "audit_signature_valid"),
+            "src/integrations/ide_context.rpr": (
+                "ide_context_valid", "ide_hover_request_valid",
+            ),
             "src/analysis/architecture_risk.rpr": "architecture_risk_index_valid",
         }
-        for relative_path, exported_name in expected.items():
+        for relative_path, exported_names in expected.items():
             path = ROOT / relative_path
             with self.subTest(contract=relative_path):
                 self.assertTrue(path.is_file())
-                self.assertIn(f"export craft {exported_name}", path.read_text(encoding="utf-8"))
+                source = path.read_text(encoding="utf-8")
+                for exported_name in exported_names:
+                    with self.subTest(export=exported_name):
+                        self.assertIn(f"export craft {exported_name}", source)
 
     def test_extension_contract_fixture_references_all_new_domains(self) -> None:
         source = (ROOT / "tests/reaper_contracts.rpr").read_text(encoding="utf-8")
         for exported_name in (
             "lifecycle_transition_valid", "covenant_link_valid",
             "temporal_similarity_valid", "ghost_candidate_valid",
-            "project_signal_ratio_valid", "audit_entry_valid", "audit_signature_valid",
+            "project_signal_ratio_valid", "project_signal_week_valid",
+            "audit_entry_valid", "audit_signature_valid",
             "ide_context_valid", "ide_hover_request_valid", "architecture_risk_index_valid",
         ):
             with self.subTest(contract=exported_name):
