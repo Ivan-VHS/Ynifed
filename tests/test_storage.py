@@ -144,6 +144,36 @@ class StorageTests(unittest.TestCase):
         )
         self.assertFalse(self.db.verify_audit_chain()["valid"])
 
+    def test_schema_v2_upgrade_preserves_existing_snapshots(self) -> None:
+        snap = self.db.capture_snapshot("Pre-migration decision", "tester")
+        self.db._connection.execute("DROP TABLE audit_entries")
+        self.db._connection.execute("DROP TABLE snapshot_contexts")
+        self.db._connection.execute("DROP TABLE snapshot_status_events")
+        self.db._connection.execute("DELETE FROM schema_migrations WHERE version = 2")
+        self.db.close()
+
+        upgraded = Storage(self.db_path)
+        try:
+            restored = upgraded.load_snapshot(snap.snapshot_id)
+            self.assertIsNotNone(restored)
+            versions = {
+                row["version"] for row in upgraded._connection.execute(
+                    "SELECT version FROM schema_migrations"
+                ).fetchall()
+            }
+            self.assertIn(1, versions)
+            self.assertIn(2, versions)
+            tables = {
+                row["name"] for row in upgraded._connection.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table'"
+                ).fetchall()
+            }
+            self.assertTrue({"audit_entries", "snapshot_contexts",
+                             "snapshot_status_events"}.issubset(tables))
+        finally:
+            upgraded.close()
+            self.db = Storage(self.db_path)
+
     def test_backup_is_consistent(self) -> None:
         snap = self.db.capture_snapshot("Backup me", "tester")
         destination = Path(self.temp.name) / "backup" / "copy.db"
