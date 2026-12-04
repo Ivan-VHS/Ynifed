@@ -3,7 +3,7 @@ import "../src/core/relations.rpr" as relations
 import "../src/core/snapshot.rpr" as snapshot
 import "../src/core/graph.rpr" as graph
 import "../src/cli/timeline.rpr" as timeline
-import "../src/cli/export.rpr" as export
+import "../src/cli/export.rpr" as export_contract
 
 assert(emotions["emotion_valid"]("focus"), "focus emotion rejected")
 assert(not emotions["emotion_valid"]("unknown"), "unknown emotion accepted")
@@ -18,6 +18,6 @@ assert(graph["graph_relation_valid"]("extends", 20, 10, true, false, false), "va
 assert(not graph["graph_relation_valid"]("extends", 20, 10, true, false, true), "cyclic graph edge accepted")
 assert(timeline["timeline_format_valid"]("tree"), "tree format rejected")
 assert(not timeline["timeline_format_valid"]("xml"), "unknown timeline format accepted")
-assert(export["export_format_valid"]("graphml"), "GraphML format rejected")
-assert(not export["export_format_valid"]("csv"), "unknown export format accepted")
+assert(export_contract["export_format_valid"]("graphml"), "GraphML format rejected")
+assert(not export_contract["export_format_valid"]("csv"), "unknown export format accepted")
 emit "YNIFED_REAPER_CONTRACTS:PASS"
