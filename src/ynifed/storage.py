@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Iterator
 
 from .domain import (
-    ACYCLIC_RELATION_TYPES, Branch, ConflictError, NotFoundError, Relation,
+    ACYCLIC_RELATION_TYPES, Branch, ConflictError, NotFoundError, Relation, ValidationError,
     Snapshot, YnifedError, new_id, relation_time_valid, require_text,
     validate_emotion, validate_relation_type,
 )
