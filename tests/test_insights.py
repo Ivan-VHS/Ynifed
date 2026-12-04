@@ -9,7 +9,8 @@ from pathlib import Path
 from ynifed.domain import Relation, Snapshot
 from ynifed.insights import (
     aggregate_project_signals, analyze_logic_evolution, assess_architecture_risk,
-    evaluate_covenant, inspect_git_branches,
+    evaluate_covenant, inspect_git_branches, render_logic_evolution_svg,
+    render_project_signals_html,
 )
 from ynifed.storage import Storage
 
@@ -56,6 +57,32 @@ class InsightsTests(unittest.TestCase):
         self.assertEqual(signals.frustration_ratio, 0.5)
         self.assertEqual(signals.module_frustration, {"parser": 1})
         self.assertIn("not a health or burnout diagnosis", signals.to_dict()["interpretation"])
+        self.assertEqual(len(signals.uncertainty_trend), 1)
+        self.assertIn("uncertainty_ratio", signals.uncertainty_trend[0])
+        dashboard = render_project_signals_html(signals)
+        self.assertIn("Weekly uncertainty trend", dashboard)
+        self.assertIn("aggregate self-reported markers", dashboard)
+
+    def test_weekly_uncertainty_trend_is_ordered_and_deterministic(self) -> None:
+        first_week = 1_767_225_600 * 1_000_000
+        second_week = first_week + 7 * 24 * 60 * 60 * 1_000_000
+        items = [
+            make_snapshot("a", "first", first_week, frozenset({"uncertainty"})),
+            make_snapshot("b", "second", second_week, frozenset({"focus"})),
+        ]
+        report = aggregate_project_signals(items, "sample")
+        self.assertEqual(len(report.uncertainty_trend), 2)
+        self.assertEqual(report.uncertainty_trend[0]["uncertainty_ratio"], 1.0)
+        self.assertEqual(report.uncertainty_trend[1]["uncertainty_ratio"], 0.0)
+
+    def test_logic_evolution_svg_is_well_formed_xml(self) -> None:
+        old = make_snapshot("old", "bounded allocator", emotions=frozenset({"uncertainty"}))
+        new = make_snapshot("new", "bounded allocator refined", emotions=frozenset({"confidence"}))
+        report = analyze_logic_evolution(old, new)
+        svg = render_logic_evolution_svg(report)
+        self.assertIn("<svg", svg)
+        self.assertIn("</svg>", svg)
+        self.assertIn("refinement", svg)
 
     def test_risk_assessment_is_bounded_and_labelled_heuristic(self) -> None:
         now = 20_000_000_000_000
