@@ -16,6 +16,7 @@ from .domain import (
     Snapshot, YnifedError, new_id, relation_time_valid, require_text,
     validate_emotion, validate_relation_type,
 )
+from .migrations import apply_migrations
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -95,10 +96,7 @@ class Storage:
             self._connection.execute("PRAGMA journal_mode = WAL")
             self._connection.execute("PRAGMA synchronous = FULL")
         self._connection.executescript(_SCHEMA)
-        self._connection.execute(
-            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(1, ?)",
-            (timestamp_us(),),
-        )
+        apply_migrations(self._connection)
 
     def __enter__(self) -> "Storage":
         return self
@@ -214,6 +212,79 @@ class Storage:
             return [
                 item for row in rows
                 if (item := self._load_snapshot(self._connection, row["snapshot_id"])) is not None
+            ]
+
+
+    def set_metadata(self, snapshot_id: str, values: dict[str, str]) -> Snapshot:
+        """Merge string metadata keys atomically and advance the modified timestamp."""
+        if not values or not all(
+            isinstance(key, str) and key.strip() and isinstance(value, str)
+            for key, value in values.items()
+        ):
+            raise ValueError("metadata must contain non-empty string keys and string values")
+        with self._transaction() as conn:
+            row = conn.execute(
+                "SELECT metadata_json, timestamp_modified FROM snapshots WHERE snapshot_id = ?",
+                (snapshot_id,),
+            ).fetchone()
+            if row is None:
+                raise NotFoundError("snapshot not found: {}".format(snapshot_id))
+            metadata = json.loads(row["metadata_json"])
+            metadata.update(values)
+            conn.execute(
+                "UPDATE snapshots SET metadata_json = ?, timestamp_modified = ? WHERE snapshot_id = ?",
+                (
+                    json.dumps(metadata, ensure_ascii=False, sort_keys=True),
+                    max(timestamp_us(), row["timestamp_modified"] + 1),
+                    snapshot_id,
+                ),
+            )
+        result = self.load_snapshot(snapshot_id)
+        if result is None:
+            raise NotFoundError("snapshot disappeared after metadata update")
+        return result
+
+    def bind_git_commit(self, snapshot_id: str, repository_path: str, commit_hash: str) -> None:
+        """Bind an existing snapshot to a fully resolved Git commit."""
+        repository_path = require_text(repository_path, "repository_path")
+        commit_hash = require_text(commit_hash, "commit_hash")
+        with self._transaction() as conn:
+            if conn.execute(
+                "SELECT 1 FROM snapshots WHERE snapshot_id = ?", (snapshot_id,)
+            ).fetchone() is None:
+                raise NotFoundError("snapshot not found: {}".format(snapshot_id))
+            conn.execute(
+                """INSERT OR IGNORE INTO git_commit_bindings
+                   (snapshot_id, repository_path, commit_hash, bound_at)
+                   VALUES (?, ?, ?, ?)""",
+                (snapshot_id, repository_path, commit_hash, timestamp_us()),
+            )
+            row = conn.execute(
+                "SELECT metadata_json, timestamp_modified FROM snapshots WHERE snapshot_id = ?",
+                (snapshot_id,),
+            ).fetchone()
+            metadata = json.loads(row["metadata_json"])
+            metadata["git_commit"] = commit_hash
+            metadata["git_repository"] = repository_path
+            conn.execute(
+                "UPDATE snapshots SET metadata_json = ?, timestamp_modified = ? WHERE snapshot_id = ?",
+                (
+                    json.dumps(metadata, ensure_ascii=False, sort_keys=True),
+                    max(timestamp_us(), row["timestamp_modified"] + 1),
+                    snapshot_id,
+                ),
+            )
+
+    def find_snapshots_for_commit(self, commit_hash: str) -> list[Snapshot]:
+        with self._lock:
+            rows = self._connection.execute(
+                """SELECT snapshot_id FROM git_commit_bindings
+                   WHERE commit_hash = ? ORDER BY bound_at, snapshot_id""",
+                (commit_hash,),
+            ).fetchall()
+            return [
+                snapshot for row in rows
+                if (snapshot := self._load_snapshot(self._connection, row["snapshot_id"])) is not None
             ]
 
     def add_branch(self, snapshot_id: str, content: str, rejection_reason: str) -> Branch:
