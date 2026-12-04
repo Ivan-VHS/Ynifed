@@ -1,0 +1,13 @@
+# File/line mapping validation for IDE hover adapters.
+export craft ide_context_valid(snapshot_id, file_path, start_line, end_line) {
+    when kind(snapshot_id) != "text" or snapshot_id == "" {
+        yield false
+    }
+    when kind(file_path) != "text" or file_path == "" {
+        yield false
+    }
+    when kind(start_line) != "number" or kind(end_line) != "number" {
+        yield false
+    }
+    yield start_line >= 1 and end_line >= start_line
+}

@@ -101,6 +101,79 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(len(root.findall(".//g:node", ns)), 2)
         self.assertEqual(len(root.findall(".//g:edge", ns)), 1)
 
+    def test_lifecycle_state_transitions_and_history(self) -> None:
+        snap = self.db.capture_snapshot("Track lifecycle", "tester")
+        self.assertEqual(self.db.get_lifecycle_status(snap.snapshot_id), "proposed")
+        self.assertEqual(
+            self.db.set_lifecycle_status(snap.snapshot_id, "abandoned", "not selected"),
+            "abandoned",
+        )
+        self.assertEqual(self.db.get_lifecycle_status(snap.snapshot_id), "abandoned")
+        history = self.db.lifecycle_history(snap.snapshot_id)
+        self.assertEqual(history[0]["previous_status"], "proposed")
+        self.assertEqual(history[0]["new_status"], "abandoned")
+        with self.assertRaises(ValidationError):
+            self.db.set_lifecycle_status(snap.snapshot_id, "proposed", "invalid reverse transition")
+
+    def test_ide_context_bindings_are_relative_and_queryable(self) -> None:
+        snap = self.db.capture_snapshot("Parser decision", "tester")
+        binding = self.db.bind_context(snap.snapshot_id, "src/parser.rpr", 10, 20)
+        self.assertEqual(binding["file_path"], "src/parser.rpr")
+        matches = self.db.contexts_for_line("src/parser.rpr", 15)
+        self.assertEqual(len(matches), 1)
+        self.assertEqual(matches[0]["snapshot"].snapshot_id, snap.snapshot_id)
+        self.assertEqual(self.db.contexts_for_line("src/parser.rpr", 21), [])
+        with self.assertRaises(ValidationError):
+            self.db.bind_context(snap.snapshot_id, "../secret.txt", 1, 2)
+
+    def test_audit_chain_seals_revisions_and_detects_tampering(self) -> None:
+        first = self.db.capture_snapshot("First decision", "tester")
+        second = self.db.capture_snapshot("Second decision", "tester")
+        one = self.db.seal_snapshot(first.snapshot_id)
+        repeat = self.db.seal_snapshot(first.snapshot_id)
+        self.assertTrue(repeat.get("already_sealed"))
+        self.assertEqual(one["entry_hash"], repeat["entry_hash"])
+        self.db.evolve(first.snapshot_id, "First decision refined")
+        self.db.seal_snapshot(first.snapshot_id)
+        self.db.seal_snapshot(second.snapshot_id)
+        verified = self.db.verify_audit_chain()
+        self.assertTrue(verified["valid"])
+        self.assertEqual(verified["entries"], 3)
+        self.db._connection.execute(
+            "UPDATE audit_entries SET payload_json = '{}' WHERE sequence = 2"
+        )
+        self.assertFalse(self.db.verify_audit_chain()["valid"])
+
+    def test_schema_v2_upgrade_preserves_existing_snapshots(self) -> None:
+        snap = self.db.capture_snapshot("Pre-migration decision", "tester")
+        self.db._connection.execute("DROP TABLE audit_entries")
+        self.db._connection.execute("DROP TABLE snapshot_contexts")
+        self.db._connection.execute("DROP TABLE snapshot_status_events")
+        self.db._connection.execute("DELETE FROM schema_migrations WHERE version = 2")
+        self.db.close()
+
+        upgraded = Storage(self.db_path)
+        try:
+            restored = upgraded.load_snapshot(snap.snapshot_id)
+            self.assertIsNotNone(restored)
+            versions = {
+                row["version"] for row in upgraded._connection.execute(
+                    "SELECT version FROM schema_migrations"
+                ).fetchall()
+            }
+            self.assertIn(1, versions)
+            self.assertIn(2, versions)
+            tables = {
+                row["name"] for row in upgraded._connection.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table'"
+                ).fetchall()
+            }
+            self.assertTrue({"audit_entries", "snapshot_contexts",
+                             "snapshot_status_events"}.issubset(tables))
+        finally:
+            upgraded.close()
+            self.db = Storage(self.db_path)
+
     def test_backup_is_consistent(self) -> None:
         snap = self.db.capture_snapshot("Backup me", "tester")
         destination = Path(self.temp.name) / "backup" / "copy.db"

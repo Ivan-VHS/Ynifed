@@ -26,3 +26,11 @@ Relation хранит источник, цель, тип и контекстну
 ## Граница Reaper
 
 Текущий Reaper v1 использует .rpr-синтаксис и не включает parser-level struct/module или встроенный SQLite. Поэтому Reaper-модули Ynifed реализуют проверяемые контракты, а Python CLI/SQLite-код является адаптером приложения. CI запускает Reaper contract suite на закреплённой версии языка. Наличие .rpr файлов не объявляется доказательством native-компиляции всего приложения.
+
+## Расширения v0.2
+
+Дополнительные persistence tables обслуживают lifecycle событий, связи диапазонов исходников со слепками и hash-chain audit entries. Storage остаётся единственным владельцем SQLite connection/transactions. Алгоритмы сравнения, covenant hints, агрегированных сигналов, риск-эвристик и read-only Git inventory вынесены в ynifed.insights. EVSP бинарная сериализация отделена в ynifed.archive.
+
+CLI orchestration находится в ynifed.cli; внешние операции Git read-only и не меняют refs. IDE integration в этой версии ограничивается хранением mapping и lookup по file/line. Covenant и architecture risk — advisory reports, не policy enforcement.
+
+См. [расширенные возможности](advanced_capabilities.md) для таблицы зрелости, формата EVSP, ограничений безопасности и воспроизводимых команд.

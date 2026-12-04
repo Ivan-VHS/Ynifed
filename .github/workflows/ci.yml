@@ -37,6 +37,6 @@ jobs:
       - name: Upload package build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ynifed-v0.1.0
+          name: ynifed-v0.2.0
           path: dist/*
           if-no-files-found: error

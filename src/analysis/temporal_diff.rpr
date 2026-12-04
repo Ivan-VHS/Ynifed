@@ -1,0 +1,22 @@
+# Deterministic bounds for logic-evolution observations.
+export craft temporal_similarity_valid(similarity) {
+    when kind(similarity) != "number" {
+        yield false
+    }
+    yield similarity >= 0 and similarity <= 1
+}
+
+export craft temporal_confidence_delta_valid(delta) {
+    when kind(delta) != "number" {
+        yield false
+    }
+    yield delta >= -1 and delta <= 1
+}
+
+export craft temporal_change_type_valid(change_type) {
+    yield change_type == "refinement"
+        or change_type == "pivot"
+        or change_type == "expansion"
+        or change_type == "contradiction"
+        or change_type == "revision"
+}

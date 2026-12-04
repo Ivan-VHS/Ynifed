@@ -14,6 +14,15 @@ VALID_RELATION_TYPES = frozenset({
     "extends", "depends_on", "contradicts", "inspired_by", "replaces", "parallel",
 })
 ACYCLIC_RELATION_TYPES = frozenset({"extends", "depends_on"})
+VALID_LIFECYCLE_STATUSES = frozenset({
+    "proposed", "active", "accepted", "abandoned", "superseded",
+})
+VALID_LIFECYCLE_TRANSITIONS = frozenset({
+    ("proposed", "active"), ("proposed", "abandoned"),
+    ("active", "accepted"), ("active", "abandoned"), ("active", "superseded"),
+    ("accepted", "superseded"),
+    ("abandoned", "active"), ("abandoned", "superseded"),
+})
 
 
 class YnifedError(Exception):
@@ -65,6 +74,20 @@ def relation_time_valid(source_timestamp: int, target_timestamp: int, relation_t
     if relation_type in ACYCLIC_RELATION_TYPES:
         return target_timestamp <= source_timestamp
     return True
+
+
+def validate_lifecycle_status(status: str) -> str:
+    status = require_text(status, "lifecycle_status")
+    if status not in VALID_LIFECYCLE_STATUSES:
+        allowed = ", ".join(sorted(VALID_LIFECYCLE_STATUSES))
+        raise ValidationError(f"invalid lifecycle status {status!r}; expected one of: {allowed}")
+    return status
+
+
+def lifecycle_transition_valid(previous: str, next_status: str) -> bool:
+    validate_lifecycle_status(previous)
+    validate_lifecycle_status(next_status)
+    return previous == next_status or (previous, next_status) in VALID_LIFECYCLE_TRANSITIONS
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,6 +147,8 @@ class Snapshot:
             validate_emotion(emotion)
         for relation in self.relations:
             validate_relation_type(relation.relation_type)
+        if "lifecycle_status" in self.metadata:
+            validate_lifecycle_status(self.metadata["lifecycle_status"])
 
     def to_dict(self) -> dict[str, Any]:
         return {
