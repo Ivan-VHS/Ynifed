@@ -135,6 +135,14 @@ def build_parser() -> argparse.ArgumentParser:
     _add_db_argument(audit_seal_all)
     audit_verify = audit_commands.add_parser("verify", help="verify the stored SHA-256 chain")
     _add_db_argument(audit_verify)
+    audit_sign = audit_commands.add_parser("sign", help="GPG-sign the current audit entry for a snapshot")
+    audit_sign.add_argument("snapshot_id")
+    audit_sign.add_argument("--key-id", required=True)
+    _add_db_argument(audit_sign)
+    audit_verify_signatures = audit_commands.add_parser(
+        "verify-signatures", help="verify all stored GPG audit signatures"
+    )
+    _add_db_argument(audit_verify_signatures)
 
     archive = commands.add_parser("archive", help="write one snapshot to EVSP binary format")
     archive.add_argument("snapshot_id")
@@ -309,6 +317,13 @@ def _run(args: argparse.Namespace, db: Storage) -> int:
             result = db.seal_snapshot(args.snapshot_id)
         elif args.audit_action == "seal-all":
             result = db.seal_unsealed_snapshots(args.project)
+        elif args.audit_action == "sign":
+            sealed = db.seal_snapshot(args.snapshot_id)
+            signed = db.sign_audit_entry(sealed["sequence"], args.key_id)
+            result = {key: value for key, value in signed.items()
+                      if key != "signature_armored"}
+        elif args.audit_action == "verify-signatures":
+            result = db.verify_audit_signatures()
         else:
             result = db.verify_audit_chain()
         print(json.dumps(result, ensure_ascii=False, indent=2))
