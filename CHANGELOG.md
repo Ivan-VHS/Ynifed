@@ -2,17 +2,13 @@
 
 ## 1.0.0 — 2026-12-05
 
-First stable release.
-
-- Finalized immutable snapshot identity, revision history and temporal graph validation.
-- Added rejected alternatives, emotional markers and all six typed relation kinds.
-- Added transactional SQLite storage with WAL, foreign keys and online backup.
-- Added the Ynifed CLI for capture, branch, relate, timeline, evolve, show, export and backup.
-- Added JSON, GraphML, standalone HTML and SVG graph exports.
-- Added analytics, risk heuristics, temporal diff, cognitive pact checks and read-only Git branch inspection.
-- Added HMAC-SHA256 audit chain and read-only IDE hover/LSP support.
-- Added Reaper .rpr domain/CLI contracts with pinned runtime verification.
-- Added cross-platform Python package and standalone binary release workflows with SHA-256 manifests.
+- Delivered the chronological snapshot graph with immutable IDs, versioned revisions, rejected alternatives, controlled emotion markers and typed relations.
+- Added transactional SQLite storage, WAL durability settings, schema migrations, JSON graph interchange, GraphML export and online backups.
+- Added CLI workflows for capture, branching, relations, timeline, evolution, status, health, risk, branch inspection, Git binding and audit verification.
+- Added SVG graph rendering, searchable standalone HTML viewer and a read-only LSP hover server with a VS Code client.
+- Added seven cognitive-control capabilities: explicit pact checks, temporal diff, ghost-branch detection, project analytics, HMAC audit ledger, IDE context and heuristic architecture-risk assessment.
+- Added Reaper executable contract tests, examples, fixtures, GitHub Actions build/release workflows and a main-branch ruleset template.
+- Clarified adapter boundaries: Python/SQLite is the working application backend; Reaper v1 validates domain contracts. HMAC and rule-based scores are not represented as GPG or trained ML.
 
 ## 0.1.0 — 2026-12-05
 
