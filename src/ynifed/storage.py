@@ -100,7 +100,7 @@ CREATE TABLE IF NOT EXISTS audit_entries (
     previous_hash TEXT NOT NULL,
     entry_hash TEXT NOT NULL UNIQUE,
     created_at INTEGER NOT NULL,
-    UNIQUE(snapshot_id, snapshot_version)
+    UNIQUE(snapshot_id, snapshot_version, payload_sha256)
 );
 """
 
@@ -166,7 +166,8 @@ class Storage:
         author = require_text(author, "author")
         project_context = require_text(project_context, "project_context")
         normalized_emotions = sorted({validate_emotion(value) for value in emotions})
-        metadata = metadata or {}
+        metadata = dict(metadata or {})
+        metadata.setdefault("lifecycle_status", "proposed")
         if not all(isinstance(k, str) and isinstance(v, str) for k, v in metadata.items()):
             raise ValueError("metadata must contain string keys and values")
         now = timestamp_us()
@@ -524,7 +525,7 @@ class Storage:
             raise ValidationError("status reason must be text")
         with self._transaction() as conn:
             row = conn.execute(
-                "SELECT metadata_json FROM snapshots WHERE snapshot_id = ?",
+                "SELECT metadata_json, timestamp_modified FROM snapshots WHERE snapshot_id = ?",
                 (snapshot_id,),
             ).fetchone()
             if row is None:
@@ -541,7 +542,7 @@ class Storage:
             conn.execute(
                 "UPDATE snapshots SET metadata_json = ?, timestamp_modified = ? WHERE snapshot_id = ?",
                 (json.dumps(metadata, ensure_ascii=False, sort_keys=True),
-                 max(timestamp_us(), 1), snapshot_id),
+                 max(timestamp_us(), row["timestamp_modified"] + 1), snapshot_id),
             )
             conn.execute(
                 """INSERT INTO snapshot_status_events
@@ -647,13 +648,13 @@ class Storage:
         with self._transaction() as conn:
             existing = conn.execute(
                 """SELECT sequence, entry_hash FROM audit_entries
-                   WHERE snapshot_id = ? AND snapshot_version = ?""",
-                (snapshot_id, snapshot.version),
+                   WHERE snapshot_id = ? AND snapshot_version = ? AND payload_sha256 = ?""",
+                (snapshot_id, snapshot.version, payload_hash),
             ).fetchone()
             if existing is not None:
-                raise ConflictError(
-                    f"snapshot revision already sealed: {snapshot_id}@{snapshot.version}"
-                )
+                return {"sequence": existing["sequence"], "snapshot_id": snapshot_id,
+                        "snapshot_version": snapshot.version, "payload_sha256": payload_hash,
+                        "entry_hash": existing["entry_hash"], "already_sealed": True}
             previous_row = conn.execute(
                 "SELECT entry_hash FROM audit_entries ORDER BY sequence DESC LIMIT 1"
             ).fetchone()
@@ -683,14 +684,9 @@ class Storage:
         """Seal each not-yet-sealed snapshot revision in deterministic timeline order."""
         sealed: list[dict[str, object]] = []
         for snapshot in self.load_all_snapshots(project_context):
-            with self._lock:
-                exists = self._connection.execute(
-                    """SELECT 1 FROM audit_entries
-                       WHERE snapshot_id = ? AND snapshot_version = ?""",
-                    (snapshot.snapshot_id, snapshot.version),
-                ).fetchone()
-            if exists is None:
-                sealed.append(self.seal_snapshot(snapshot.snapshot_id))
+            result = self.seal_snapshot(snapshot.snapshot_id)
+            if not result.get("already_sealed"):
+                sealed.append(result)
         return sealed
 
     def verify_audit_chain(self) -> dict[str, object]:
