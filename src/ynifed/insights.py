@@ -13,7 +13,7 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any, Iterable
 
-from .domain import Snapshot
+from .domain import Snapshot, ValidationError
 
 _WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}|[А-Яа-яЁёІіЇїЄєҐґ]{3,}", re.UNICODE)
 _STOP_WORDS = frozenset({
@@ -252,17 +252,20 @@ def inspect_git_branches(repo_path: str | Path, storage: Any, stale_days: int = 
     if stale_days < 1:
         raise ValueError("stale_days must be at least 1")
     root = Path(repo_path).expanduser().resolve()
-    result = subprocess.run(
-        ["git", "-C", str(root), "for-each-ref",
-         "--format=%(refname:short)%09%(committerdate:unix)%09%(objectname)",
-         "refs/heads"],
-        check=True, capture_output=True, text=True, timeout=30,
-    )
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root), "for-each-ref",
+             "--format=%(refname:short)%09%(committerdate:unix)%09%(objectname)",
+             "refs/heads"],
+            check=True, capture_output=True, text=True, timeout=30,
+        )
+        current_result = subprocess.run(
+            ["git", "-C", str(root), "branch", "--show-current"],
+            check=True, capture_output=True, text=True, timeout=15,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ValidationError(f"cannot inspect Git repository at {root}: {exc}") from exc
     now = now_seconds if now_seconds is not None else int(time.time())
-    current_result = subprocess.run(
-        ["git", "-C", str(root), "branch", "--show-current"],
-        check=True, capture_output=True, text=True, timeout=15,
-    )
     current_branch = current_result.stdout.strip()
     protected = set(protected_branches)
     candidates: list[GhostBranch] = []
@@ -278,10 +281,13 @@ def inspect_git_branches(repo_path: str | Path, storage: Any, stale_days: int = 
         except ValueError:
             continue
         days = max(0, (now - last_commit) // 86_400)
-        message = subprocess.run(
-            ["git", "-C", str(root), "show", "-s", "--format=%B", sha],
-            check=True, capture_output=True, text=True, timeout=15,
-        ).stdout
+        try:
+            message = subprocess.run(
+                ["git", "-C", str(root), "show", "-s", "--format=%B", sha],
+                check=True, capture_output=True, text=True, timeout=15,
+            ).stdout
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise ValidationError(f"cannot read commit metadata for branch {name!r}: {exc}") from exc
         match = re.search(r"(?im)^(?:Ynifed-Snapshot-ID|Snapshot-ID):\s*([0-9a-f]{32})\s*$", message)
         snapshot_id = match.group(1) if match else None
         if snapshot_id:
