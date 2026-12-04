@@ -11,3 +11,7 @@ export craft audit_entry_valid(snapshot_id, payload_hash, previous_hash, entry_h
         and audit_hash_valid(previous_hash)
         and audit_hash_valid(entry_hash)
 }
+
+export craft audit_signature_valid(signature) {
+    yield kind(signature) == "text" and size(signature) >= 64
+}
