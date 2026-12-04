@@ -2,7 +2,11 @@ import "../src/core/emotions.rpr" as emotions
 import "../src/core/relations.rpr" as relations
 import "../src/core/snapshot.rpr" as snapshot
 import "../src/core/graph.rpr" as graph
+import "../src/cli/capture.rpr" as capture_contract
+import "../src/cli/branch.rpr" as branch_contract
+import "../src/cli/relate.rpr" as relate_contract
 import "../src/cli/timeline.rpr" as timeline
+import "../src/cli/evolve.rpr" as evolve_contract
 import "../src/cli/export.rpr" as export_contract
 
 assert(emotions["emotion_valid"]("focus"), "focus emotion rejected")
@@ -16,8 +20,16 @@ assert(snapshot["snapshot_validate"](["s1", "idea", "author", "project", 10, 10,
 assert(not snapshot["snapshot_validate"](["s1", "idea", "author", "project", 20, 10, 1]), "invalid timestamp order accepted")
 assert(graph["graph_relation_valid"]("extends", 20, 10, true, false, false), "valid graph edge rejected")
 assert(not graph["graph_relation_valid"]("extends", 20, 10, true, false, true), "cyclic graph edge accepted")
+assert(capture_contract["capture_valid"]("idea", "project", "focus"), "valid capture rejected")
+assert(not capture_contract["capture_valid"]("idea", "project", "unknown"), "invalid capture emotion accepted")
+assert(branch_contract["branch_valid"]("s1", "alternative", "not selected"), "valid rejected branch rejected")
+assert(not branch_contract["branch_valid"]("s1", "alternative", ""), "empty branch reason accepted")
+assert(relate_contract["relate_valid"]("s2", "s1", "extends", 20, 10), "valid relation command rejected")
+assert(not relate_contract["relate_valid"]("s1", "s2", "extends", 10, 20), "invalid relation time accepted")
 assert(timeline["timeline_format_valid"]("tree"), "tree format rejected")
 assert(not timeline["timeline_format_valid"]("xml"), "unknown timeline format accepted")
+assert(evolve_contract["evolve_valid"]("s1", "revised idea"), "valid evolve rejected")
+assert(not evolve_contract["evolve_valid"]("s1", ""), "empty evolved content accepted")
 assert(export_contract["export_format_valid"]("graphml"), "GraphML format rejected")
 assert(not export_contract["export_format_valid"]("csv"), "unknown export format accepted")
 emit "YNIFED_REAPER_CONTRACTS:PASS"
