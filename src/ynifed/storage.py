@@ -14,8 +14,8 @@ from typing import Iterator
 
 from .domain import (
     ACYCLIC_RELATION_TYPES, Branch, ConflictError, NotFoundError, Relation, ValidationError,
-    Snapshot, YnifedError, new_id, relation_time_valid, require_text,
-    validate_emotion, validate_relation_type,
+    Snapshot, YnifedError, lifecycle_transition_valid, new_id, relation_time_valid,
+    require_text, validate_emotion, validate_lifecycle_status, validate_relation_type,
 )
 
 _SCHEMA = """
@@ -174,6 +174,7 @@ class Storage:
         metadata.setdefault("lifecycle_status", "proposed")
         if not all(isinstance(k, str) and isinstance(v, str) for k, v in metadata.items()):
             raise ValueError("metadata must contain string keys and values")
+        validate_lifecycle_status(metadata["lifecycle_status"])
         now = timestamp_us()
         snapshot_id = new_id()
         with self._transaction() as conn:
@@ -515,16 +516,7 @@ class Storage:
     def set_lifecycle_status(self, snapshot_id: str, new_status: str,
                              reason: str = "") -> str:
         """Record a validated decision lifecycle transition."""
-        allowed = {"proposed", "active", "accepted", "abandoned", "superseded"}
-        transitions = {
-            "proposed": {"active", "abandoned"},
-            "active": {"accepted", "abandoned", "superseded"},
-            "accepted": {"superseded"},
-            "abandoned": {"active", "superseded"},
-            "superseded": set(),
-        }
-        if new_status not in allowed:
-            raise ValidationError(f"invalid lifecycle status: {new_status!r}")
+        validate_lifecycle_status(new_status)
         if not isinstance(reason, str):
             raise ValidationError("status reason must be text")
         with self._transaction() as conn:
@@ -538,7 +530,7 @@ class Storage:
             previous = metadata.get("lifecycle_status", "active")
             if new_status == previous:
                 return previous
-            if new_status not in transitions.get(previous, set()):
+            if not lifecycle_transition_valid(previous, new_status):
                 raise ValidationError(
                     f"invalid lifecycle transition: {previous!r} -> {new_status!r}"
                 )
