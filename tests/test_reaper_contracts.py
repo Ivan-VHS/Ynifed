@@ -5,9 +5,17 @@ import unittest
 from pathlib import Path
 
 try:
+    import reaper.runtime as reaper_runtime
     from reaper import Interpreter
+
+    # The pinned upstream runtime currently references capsule_root as an
+    # optional module global without declaring a constructor default. Ynifed's
+    # contract suite does not exercise capsule persistence, so keep it disabled.
+    if not hasattr(reaper_runtime, "capsule_root"):
+        reaper_runtime.capsule_root = None
 except ImportError:
     Interpreter = None
+    reaper_runtime = None
 
 ROOT = Path(__file__).resolve().parents[1]
 
