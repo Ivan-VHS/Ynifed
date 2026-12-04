@@ -131,6 +131,10 @@ class Storage:
             "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(1, ?)",
             (timestamp_us(),),
         )
+        self._connection.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(2, ?)",
+            (timestamp_us(),),
+        )
 
     def __enter__(self) -> "Storage":
         return self
