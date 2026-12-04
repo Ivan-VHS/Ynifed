@@ -770,13 +770,13 @@ class Storage:
                     "signature_armored": existing["signature_armored"],
                     "created_at": existing["created_at"], "already_signed": True}
         signed_payload = (
-            "YNIFED-AUDIT-V1\\n"
-            f"sequence={row['sequence']}\\n"
-            f"snapshot_id={row['snapshot_id']}\\n"
-            f"snapshot_version={row['snapshot_version']}\\n"
-            f"payload_sha256={row['payload_sha256']}\\n"
-            f"previous_hash={row['previous_hash']}\\n"
-            f"entry_hash={row['entry_hash']}\\n"
+            "YNIFED-AUDIT-V1\n"
+            f"sequence={row['sequence']}\n"
+            f"snapshot_id={row['snapshot_id']}\n"
+            f"snapshot_version={row['snapshot_version']}\n"
+            f"payload_sha256={row['payload_sha256']}\n"
+            f"previous_hash={row['previous_hash']}\n"
+            f"entry_hash={row['entry_hash']}\n"
         ).encode("utf-8")
         try:
             result = subprocess.run(
@@ -826,13 +826,13 @@ class Storage:
         failed: list[dict[str, object]] = []
         for row in rows:
             signed_payload = (
-                "YNIFED-AUDIT-V1\\n"
-                f"sequence={row['sequence']}\\n"
-                f"snapshot_id={row['snapshot_id']}\\n"
-                f"snapshot_version={row['snapshot_version']}\\n"
-                f"payload_sha256={row['payload_sha256']}\\n"
-                f"previous_hash={row['previous_hash']}\\n"
-                f"entry_hash={row['entry_hash']}\\n"
+                "YNIFED-AUDIT-V1\n"
+                f"sequence={row['sequence']}\n"
+                f"snapshot_id={row['snapshot_id']}\n"
+                f"snapshot_version={row['snapshot_version']}\n"
+                f"payload_sha256={row['payload_sha256']}\n"
+                f"previous_hash={row['previous_hash']}\n"
+                f"entry_hash={row['entry_hash']}\n"
             ).encode("utf-8")
             try:
                 with tempfile.TemporaryDirectory(prefix="ynifed-gpg-") as directory:
