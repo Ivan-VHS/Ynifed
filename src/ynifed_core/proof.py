@@ -179,6 +179,8 @@ class ProofEngine:
                     raise ProofError(f"operator {expression.operator} requires boolean operands")
                 return "bool"
             if expression.operator in {"==", "!=", "<", "<=", ">", ">="}:
+                if "bool" in {left_type, right_type} and left_type != right_type:
+                    raise ProofError("boolean and integer comparison operands are incompatible")
                 if left_type != right_type and "int_literal" not in {left_type, right_type}:
                     raise ProofError("comparison operands have incompatible types")
                 if (left_type == "bool" or right_type == "bool") and expression.operator not in {"==", "!="}:
