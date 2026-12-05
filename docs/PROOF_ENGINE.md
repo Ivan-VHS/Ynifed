@@ -100,7 +100,7 @@ A missing proof is never converted to a warning in release mode. Interactive too
 
 ## 10. Proof evidence and reproducibility
 
-The current prototype emits a structured report bound to the SHA-256 hash of the exact source text and records the Z3 version. This is an audit record, not yet a portable proof certificate.
+The current prototype emits a structured report bound to the SHA-256 hash of the exact source text and records the compiler version, Z3 version, target pointer width and solver timeout. This is an audit record, not yet a portable proof certificate.
 
 The next trust milestone is a canonical proof-certificate format and a small independent checker. The compiler must not trust a cached result unless source, target, compiler, solver, axioms, IR and resource settings all match the cache key exactly.
 

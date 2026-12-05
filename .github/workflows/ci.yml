@@ -3,7 +3,7 @@ name: CI
 # Native backends and self-hosting are not claimed by this workflow.
 
 concurrency:
-  group: ynifed-ci
+  group: ynifed-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 on:
