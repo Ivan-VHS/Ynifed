@@ -1,40 +1,38 @@
 # Ynifed repository engineering agreement
 
-Ynifed is a decision-context archive. Its source of truth is the versioned decision snapshot and temporal relationship model, together with preserved provenance and the durable archive/storage records.
+## Product identity
 
-## Scope and ownership
+Ynifed-Core is an independent contract-first systems programming language and AOT compiler project. Its canonical language specification is `docs/YNIFED_CORE_SPEC_V0_1.md`. The proof and verification policy is defined in `docs/PROOF_ENGINE.md`.
 
-- Keep the product focused on decision snapshots, alternatives, lifecycle, temporal relations, context bindings, audit history and reproducible export.
-- Reaper owns domain contracts and workflow semantics; the existing host adapter remains responsible for SQLite, filesystem and Git I/O within the documented compatibility boundary.
-- Do not claim that temporal diff, covenant checks or architecture-risk indices are semantic proofs or calibrated probabilities.
+The repository also retains the earlier decision archive and its Python host-I/O compatibility package under `src/ynifed/`. That package is a separate compatibility subsystem, not the Ynifed language runtime.
 
-## VHS three-workstream routing (mandatory)
+## Ownership and boundaries
 
-Use the [VHS Language Work Router v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/LANGUAGE_WORK_ROUTER_V1.md) and its [machine-readable registry](https://github.com/Ivan-VHS/Reaper/blob/main/.vhs/language-work-router.v1.json) before every non-trivial cross-repository task.
-Read this repository's local `.vhs/workstream-map.v1.json` and validate it with the mirrored `.vhs/workstream-map.v1.schema.json`; local scope refines the central route but never overrides canonical language ownership.
+- Ynifed owns its grammar, lexer, parser, AST, semantic analysis, type/effect system, proof engine, IR, code generation and language toolchain.
+- Target-specific native operations must use explicit, versioned ABI and platform contracts. Hardware access, privileged operations, MMIO, DMA and firmware mutation are not implicit compiler capabilities.
+- The language has no mandatory VM, JIT or garbage collector. Do not claim a complete native backend, bootstrap compiler or self-hosting implementation until target execution evidence exists.
+- Imported axioms, SMT solver assumptions, foreign code and target ABI are trust boundaries. Record them explicitly.
+- The retained archive subsystem owns its existing SQLite, filesystem, Git, WAL, EVSP and audit compatibility behavior. Do not mix its data schema with compiler IR or proof artifacts.
 
-- Classify work as Language Engineering, Hardware & Native Engineering, or Domain & Integration Engineering. Ynifed's primary stream is Domain & Integration Engineering.
-- Ynifed is a decision-context archive, not a fifth executable language and not a hardware implementation target. Reaper owns domain/workflow semantics; keep the existing Python adapter limited to documented SQLite, filesystem and Git host I/O.
-- Route broad “улучшить железо” implementation work to Pytyliki. Use OPlague only for read-only hardware/driver evidence; use VentuSample only for offline audio/DSP; use Ynifed to preserve decisions, alternatives, provenance and audit context.
-- Reaper contract changes must remain within the documented Reaper source modules and be checked against the actual Reaper parser/runtime maturity. Do not infer native execution from static contract tests.
-- Preserve snapshot identity, lifecycle, temporal relation constraints, WAL/backup behavior, archive versions and audit-chain continuity. Do not mass-move source files to mirror the three workstream labels.
+## Proof and safety invariants
 
-## Data integrity and lifecycle
+- `PROVEN` is the only result accepted by strict compilation.
+- `REFUTED`, `UNKNOWN`, solver timeout, missing solver, unsupported syntax and incomplete reports must fail closed.
+- Every proof report is bound to the exact source hash and target/solver configuration.
+- Do not describe a solver result as an absolute proof of the compiler, solver, foreign code, hardware or unmodeled properties.
+- Fixed-width arithmetic must not silently wrap. Overflow, division by zero, invalid pointer use, ownership and state transitions require explicit semantics and proof obligations.
+- Linear resources must have explicit creation, transfer, consumption and region-exit behavior before code generation is enabled.
+- Untrusted FFI is never assumed correct solely from a declaration or wrapper signature.
 
-- Validate snapshot IDs, relation kinds, lifecycle transitions, timestamps, temporal order and graph-cycle policy before mutation.
-- Rejected transitions must not partially alter snapshots or relationships.
-- Preserve transaction/WAL behavior, consistent backups, archive versioning and audit-chain continuity. Test interruption/reopen/recovery, malformed archives, tampered records and repeated exports.
-- EVSP imports must validate magic/version, lengths, CRC, bounds and trailing-data policy before publishing any restored state.
-- Keep hashes, optional signatures and trusted timestamps distinct. Do not imply external timestamp authority unless one is configured and verified.
+## Engineering workflow
 
-## Engineering and verification
+- Perform an audit-first inventory before broad changes: repository tree, entry points, build configuration, dependencies, tests, docs, public API and compatibility surfaces.
+- Define normative API signatures, types, ownership rules, effects, lifecycle transitions and failure modes before implementing cross-module features.
+- Keep source grammar, AST, semantic rules, IR and backend contracts aligned; add positive, negative, malformed-input, boundary and deterministic replay tests.
+- Preserve existing archive identifiers, SQLite schema, WAL/backup behavior, EVSP format and audit-chain continuity unless a separately versioned migration is justified.
+- Record exact verification commands and results. A lexer test is not parser proof; a source test is not runtime proof; a solver report is not a native backend test.
+- Keep changes scoped, reviewable and reversible. Do not add a language feature by documenting it alone.
 
-- Preserve serialized formats and IDs; migrations require versioned compatibility and round-trip fixtures.
-- Add positive, negative, boundary, corruption and deterministic replay tests for changed behavior.
-- Keep Python/host I/O as the documented compatibility adapter; do not add new third-language product logic or runtime dependencies.
-- Record exact commands and results. A successful metadata check is not evidence that the Reaper parser/runtime executed a contract.
-- Keep changes focused and reviewable; do not mass-rename or rewrite the archive schema without migration evidence.
+## Current acceptance baseline
 
-## AutoForge ecosystem hardening
-
-Use the [VHS AutoForge Ecosystem Hardening Standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/AUTOFORGE_ECOSYSTEM_HARDENING_V1.md) as the cross-repository adoption map. Apply the Ynifed section only. Treat its criteria as acceptance gates, not feature claims.
+The Alpha compiler slice is limited to pure scalar straight-line functions with explicit contracts. Native code emission must remain disabled until semantic checking, proof evidence and target lowering have their own acceptance gates.

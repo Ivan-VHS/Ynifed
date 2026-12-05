@@ -1,6 +1,6 @@
 name: CI
-# This repository uses SHA-256 Git objects; keep checkout on a SHA-256-capable major.
-# Reaper contracts are source-checked; the Python application and package builds run end to end.
+# Ynifed-Core Alpha: proof reports are checked with the pinned build environment.
+# Native backends and self-hosting are not claimed by this workflow.
 
 concurrency:
   group: ynifed-ci
@@ -8,7 +8,7 @@ concurrency:
 
 on:
   push:
-    branches: [main]
+    branches: [main, Ynifed-Core]
   pull_request:
     branches: [main]
 
@@ -18,7 +18,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -26,8 +26,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Install Ynifed
-        run: python -m pip install --upgrade pip && python -m pip install -e .
+      - name: Install Ynifed-Core
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[proof]"
       - name: Run complete verification
         run: bash scripts/build.sh
       - name: Build package distributions
@@ -37,6 +37,6 @@ jobs:
       - name: Upload package build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ynifed-v0.2.0
+          name: ynifed-core-0.3.0-alpha
           path: dist/*
           if-no-files-found: error

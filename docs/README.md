@@ -1,16 +1,20 @@
 # Documentation index
 
-## Product and usage
+## Language and compiler
 
-- [README](../README.md) — product overview, install, fast path and supported commands.
-- [User guide](user_guide.md) — reproducible workflows.
-- [Advanced capabilities](advanced_capabilities.md) — lifecycle, covenant, temporal diff, Git candidates, project signals, audit chain, IDE context, EVSP archive and contract boundaries.
+- [Ynifed-Core language specification v0.1](YNIFED_CORE_SPEC_V0_1.md) — lexical rules, grammar, contracts, types, effects, memory, concurrency, FFI, compiler pipeline and target policy.
+- [Proof Engine](PROOF_ENGINE.md) — verification conditions, solver protocol, soundness boundary and trusted computing base.
+- [Implementation roadmap](BOOTSTRAP_ROADMAP.md) — stages from the Alpha proof slice to native AOT and self-hosting.
 
-## Engineering contracts
+## Retained decision archive
 
-- [Architecture](architecture.md) — ownership, data flow, persistence and Reaper boundary.
-- [Contract-first architecture](contract_architecture.md) — Pact model, preconditions, invariants, effects, resource bounds and evidence levels.
-- [API reference](api_reference.md) — Python host adapter API.
-- [Reaper language design](reaper_language_design.md) — implemented-v1 source contract integration and parser/runtime limitations.
+- [Decision archive guide](user_guide.md) — snapshots, relations, lifecycle, context bindings, audit and exports.
+- [Advanced archive capabilities](advanced_capabilities.md) — archive, audit, backup, context and report boundaries.
+- [Archive API reference](api_reference.md) — retained Python compatibility package.
 
-The Python package owns the host-side CLI, SQLite, filesystem, Git, GPG and LSP adapters. Reaper .rpr sources carry source-level domain contracts with static CI checks; Python tests execute the host adapter. Reaper sources are not currently parsed or executed by the Reaper runtime. Do not infer a native Reaper backend, a capability sandbox or formal proof from the presence of a contract file.
+## Engineering
+
+- [Architecture](architecture.md) — compiler/application boundaries and data flow.
+- [Contract architecture](contract_architecture.md) — formal contracts and proof evidence policy.
+
+The compiler source lives in `src/ynifed_core/`. The retained decision archive lives in `src/ynifed/`; it is not the language runtime. The Alpha compiler currently proves only the documented pure scalar subset. Native code generation, self-hosting and kernel execution are roadmap items.

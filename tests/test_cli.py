@@ -98,12 +98,12 @@ class CliTests(unittest.TestCase):
                     "--db", db
                 ]), 0)
                 self.assertEqual(main([
-                    "context-bind", snapshot_id, "src/allocator.rpr", "4", "16", "--db", db
+                    "context-bind", snapshot_id, "src/allocator.ynf", "4", "16", "--db", db
                 ]), 0)
             output = io.StringIO()
             with redirect_stdout(output):
                 self.assertEqual(main([
-                    "context-at", "src/allocator.rpr", "8", "--db", db
+                    "context-at", "src/allocator.ynf", "8", "--db", db
                 ]), 0)
             self.assertIn(snapshot_id, output.getvalue())
 

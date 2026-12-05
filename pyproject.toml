@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ynifed"
-version = "0.2.0"
-description = "Decision context archive with temporal graph, audit chain and Reaper contracts"
+version = "0.3.0a1"
+description = "Ynifed-Core contract-first systems language and proof compiler, with a retained decision archive"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Ivan-VHS" }]
-keywords = ["decision-history", "context-archive", "temporal-graph", "audit", "sqlite", "reaper"]
+keywords = ["systems-language", "formal-verification", "contracts", "smt", "aot-compiler", "decision-archive"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
@@ -21,15 +21,20 @@ classifiers = [
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
-  "Topic :: Database",
-  "Topic :: Software Development",
+  "Topic :: Software Development :: Compilers",
+  "Topic :: Software Development :: Code Generators",
 ]
+
+[project.optional-dependencies]
+proof = ["z3-solver>=4.13,<5"]
 
 [project.scripts]
 ynifed = "ynifed.cli:main"
+ynifedc = "ynifed_core.cli:main"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["ynifed*", "ynifed_core*"]

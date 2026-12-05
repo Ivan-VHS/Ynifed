@@ -1,0 +1,10 @@
+module arithmetic {
+    fn safe_increment(value: u8) -> u8 pure
+    requires value < 255;
+    ensures result == old(value) + 1;
+    {
+        prove {
+            return value + 1;
+        }
+    }
+}
