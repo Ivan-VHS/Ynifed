@@ -17,9 +17,10 @@ Ynifed сохраняет не только результат работы, н�
 - прозрачный rule-based architecture risk index;
 - SHA-256 append-only audit chain с проверкой целостности и опциональными GPG detached signatures;
 - LSP stdio endpoint с textDocument/hover по привязкам file/line к Snapshot;
-- статически проверяемые Reaper-контракты для ядра и новых доменных правил.
+- централизованный Reaper Pact catalog: предусловия, инварианты, переходы версий и lifecycle, ограничения архива и декларации host effects;
+- строгая Python-проверка доменных записей на runtime-границе и регрессионные тесты соответствия с исходными контрактами.
 
-Точные ограничения перечислены в [advanced capabilities](docs/advanced_capabilities.md).
+Точные ограничения перечислены в [advanced capabilities](docs/advanced_capabilities.md) и [contract-first architecture](docs/contract_architecture.md).
 
 ## Быстрый запуск
 
@@ -50,14 +51,20 @@ Ynifed сохраняет не только результат работы, н�
 
 По умолчанию используется база ynifed.db в текущем каталоге. Путь можно задать через --db у каждой команды или переменную окружения YNIFED_DB.
 
+## Contract-first модель
+
+Каждая доменная граница Ynifed описывается как Pact: предусловия вызывающей стороны, инварианты состояния, допустимые эффекты и ресурсные пределы. Нормативный каталог находится в `src/core/pacts.rpr`; предметные правила остаются в профильных Reaper-модулях. Python/SQLite adapter выполняет реальные runtime-проверки, поскольку Reaper parser/runtime пока не подтверждены для исполнения этих файлов.
+
+Это не обещание формального доказательства и не новый native Reaper backend. Точные уровни гарантий и ограничения записаны в [contract architecture](docs/contract_architecture.md).
+
 ## Архитектура и границы реализации
 
 - src/ynifed/ — host-side CLI, предметные insight-алгоритмы и SQLite adapter;
-- src/core/, src/analysis/, src/analytics/, src/integrations/, src/maintenance/ и src/security/ — Reaper-контракты для доменной валидации;
+- src/core/, src/analysis/, src/analytics/, src/integrations/, src/maintenance/ и src/security/ — Reaper source contracts для доменной валидации;
 - src/ynifed/archive.py — EVSP binary format;
 - tests/ — unit, integration, binary-format, Git adapter и Reaper contract tests.
 
-Текущая нормативная грамматика Reaper — .rpr и профиль implemented-v1. Она не поддерживает псевдосинтаксис module/struct/fn/let, а SQLite не является встроенным API языка. Поэтому Python остаётся адаптером host I/O (SQLite, файловая система и Git), а Reaper содержит source-level контракты предметной области. Это не полноценный native Reaper backend.
+Текущая нормативная грамматика Reaper — .rpr и профиль implemented-v1. Она не поддерживает псевдосинтаксис module/struct/fn/let или новый блок `pact { ... }`, а SQLite не является встроенным API языка. Поэтому Python остаётся адаптером host I/O (SQLite, файловая система, Git и GPG), а Reaper содержит source-level контракты предметной области. Это не полноценный native Reaper backend.
 
 Covenant и temporal diff — эвристики, не semantic proof. Ghost-branch scan не удаляет refs. Project signals — только агрегированные маркеры, не диагностика выгорания. Architecture risk — rule-based index, не ML probability. Audit chain использует SHA-256 и опциональные GPG signatures; внешнего timestamp authority нет. IDE context предоставляет LSP server для hover, но отдельного marketplace extension package пока нет.
 
@@ -84,7 +91,7 @@ Covenant и temporal diff — эвристики, не semantic proof. Ghost-bra
 
 ## Документация
 
-Начните с [индекса документации](docs/README.md), [архитектуры](docs/architecture.md), [руководства](docs/user_guide.md) и [расширенных возможностей](docs/advanced_capabilities.md).
+Начните с [индекса документации](docs/README.md), [архитектуры](docs/architecture.md), [руководства](docs/user_guide.md), [контрактной архитектуры](docs/contract_architecture.md) и [расширенных возможностей](docs/advanced_capabilities.md).
 
 ## Лицензия
 

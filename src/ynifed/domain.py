@@ -52,6 +52,13 @@ def require_text(value: str, field_name: str) -> str:
     return value
 
 
+def validate_timestamp(value: int, field_name: str) -> int:
+    """Require a non-negative integer timestamp; bool is deliberately rejected."""
+    if type(value) is not int or value < 0:
+        raise ValidationError(f"{field_name} must be a non-negative integer")
+    return value
+
+
 def validate_emotion(emotion: str) -> str:
     emotion = require_text(emotion, "emotion")
     if emotion not in VALID_EMOTIONS:
@@ -69,7 +76,9 @@ def validate_relation_type(relation_type: str) -> str:
 
 
 def relation_time_valid(source_timestamp: int, target_timestamp: int, relation_type: str) -> bool:
-    """Validate chronological constraints for relations with an earlier dependency."""
+    """Validate timestamp inputs and chronological constraints for dependent relations."""
+    source_timestamp = validate_timestamp(source_timestamp, "source_timestamp")
+    target_timestamp = validate_timestamp(target_timestamp, "target_timestamp")
     relation_type = validate_relation_type(relation_type)
     if relation_type in ACYCLIC_RELATION_TYPES:
         return target_timestamp <= source_timestamp
@@ -97,6 +106,12 @@ class Branch:
     rejection_reason: str
     timestamp: int
 
+    def __post_init__(self) -> None:
+        require_text(self.branch_id, "branch_id")
+        require_text(self.content, "branch_content")
+        require_text(self.rejection_reason, "rejection_reason")
+        validate_timestamp(self.timestamp, "branch_timestamp")
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "branch_id": self.branch_id,
@@ -111,6 +126,12 @@ class Relation:
     target_id: str
     relation_type: str
     context_note: str = ""
+
+    def __post_init__(self) -> None:
+        require_text(self.target_id, "target_id")
+        validate_relation_type(self.relation_type)
+        if not isinstance(self.context_note, str):
+            raise ValidationError("context_note must be text")
 
     def to_dict(self) -> dict[str, str]:
         return {
@@ -139,14 +160,37 @@ class Snapshot:
         require_text(self.content, "content")
         require_text(self.author, "author")
         require_text(self.project_context, "project_context")
-        if self.timestamp_created < 0 or self.timestamp_modified < self.timestamp_created:
+
+        created = validate_timestamp(self.timestamp_created, "timestamp_created")
+        modified = validate_timestamp(self.timestamp_modified, "timestamp_modified")
+        if modified < created:
             raise ValidationError("snapshot timestamps are invalid")
-        if self.version < 1:
-            raise ValidationError("snapshot version must be at least 1")
+        if type(self.version) is not int or self.version < 1:
+            raise ValidationError("snapshot version must be a positive integer")
+
+        if not isinstance(self.branches, tuple) or any(
+            not isinstance(item, Branch) for item in self.branches
+        ):
+            raise ValidationError("snapshot branches must be a tuple of Branch records")
+        for branch in self.branches:
+            if branch.timestamp < created or branch.timestamp > modified:
+                raise ValidationError("branch timestamp must fall within the snapshot lifetime")
+
+        if not isinstance(self.relations, tuple) or any(
+            not isinstance(item, Relation) for item in self.relations
+        ):
+            raise ValidationError("snapshot relations must be a tuple of Relation records")
+
+        if not isinstance(self.emotional_markers, (set, frozenset)):
+            raise ValidationError("emotional_markers must be a set of valid markers")
         for emotion in self.emotional_markers:
             validate_emotion(emotion)
-        for relation in self.relations:
-            validate_relation_type(relation.relation_type)
+
+        if not isinstance(self.metadata, dict) or not all(
+            isinstance(key, str) and isinstance(value, str)
+            for key, value in self.metadata.items()
+        ):
+            raise ValidationError("metadata must contain string keys and values")
         if "lifecycle_status" in self.metadata:
             validate_lifecycle_status(self.metadata["lifecycle_status"])
 

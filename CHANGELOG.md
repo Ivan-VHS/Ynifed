@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — Contract-first architecture
+
+- Added a central Reaper Pact catalog for snapshot preconditions, state/revision invariants, lifecycle and graph transitions, archive bounds, resource budgets and declared host effects.
+- Strengthened Python domain records with strict timestamp/version types, nested Branch/Relation validation, metadata validation and branch lifetime invariants.
+- Added negative and boundary tests for runtime pact enforcement and Reaper source-level pact coverage.
+- Documented the distinction between source-level Reaper contracts, executable Python host checks and SQLite/archive integrity barriers.
+- Preserved SQLite schema v3, EVSP v1, existing identifiers and the Python host-adapter boundary.
+
 ## 0.2.0 — 2026-12-05
 
 - Added decision lifecycle states and transition history.
@@ -19,5 +27,4 @@
 
 - Initial Ynifed repository implementation.
 - Added SQLite storage, CLI commands, revision history, relation validation and exports.
-- Added Reaper .rpr domain contracts and contract tests.
-- Added unit/integration tests, build scripts, documentation and CI/release workflows.
+- Added Reaper .rpr domain contracts, contract tests, build scripts, documentation and CI/release workflows.

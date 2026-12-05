@@ -83,7 +83,7 @@ ynifed archive <snapshot_id> --output decision.evs
 - битовую маску эмоциональных маркеров;
 - CRC32 полезной нагрузки.
 
-Полезная нагрузка содержит UTF-8 content и канонический JSON оставшихся полей. Ограничения v1: до 256 MiB для каждой части; ID — до 32 ASCII-байт. CRC32 предназначен для обнаружения случайного повреждения, а не для аутентификации. Поле ID не допускает NUL. Запись файла выполняется через уникальный временный файл и атомарную замену.
+Полезная нагрузка содержит UTF-8 content и канонический JSON оставшихся полей. Ограничения v1: до 256 MiB для каждой части; ID — до 32 ASCII-байт. CRC32 предназначен для обнаружения случайного повреждения, а не для аутентификации. Поле ID не допускает NUL. Запись файла выполняется через уникальный временный файл и атомарную замену. Декодер отвергает неполную или избыточную длину, неверные counts/mask и повреждённые данные до возврата Snapshot.
 
 Исходная запись `0xEV504150` не является корректной hex-константой; фактическая сигнатура формата — четыре ASCII-байта `EVSP`.
 
@@ -119,3 +119,13 @@ scripts/build.sh
 ```
 
 CI статически проверяет Reaper source contracts; он не утверждает выполнение Reaper parser/runtime. Детали — в `docs/reaper_language_design.md`.
+
+## 8. Contract-first boundary guarantees
+
+Центральный каталог `src/core/pacts.rpr` группирует входные предусловия, инварианты Snapshot, обязательный шаг ревизии, lifecycle/graph transitions, resource budgets, EVSP bounds и допустимые host effects. Профильные Reaper-модули остаются владельцами своих канонических enum и доменных правил.
+
+Python host adapter выполняет реальные проверки вложенных Branch/Relation/Snapshot records, целочисленных timestamp/version, metadata shape и временных границ Branch. SQLite schema и транзакции остаются последним persistence barrier; EVSP decoder проверяет целостность до возврата восстановленного объекта.
+
+Каталог эффектов перечисляет только используемые возможности: SQLite read/write, filesystem read/write, Git read-only, GPG sign/verify. Это документируемая capability boundary, а не песочница, блокирующая произвольный Python или сторонние библиотеки. Для Git по-прежнему разрешён только read-only inventory.
+
+**Статус доказательности:** Python поведение покрывается исполняемыми тестами. Reaper Pacts покрываются source/inventory/import/export checks и fixture, но пока не исполняются upstream runtime. Ни один такой source-level check не является математическим доказательством или native Reaper execution.
