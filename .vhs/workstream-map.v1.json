@@ -1,85 +1,94 @@
 {
   "schema": "vhs.repository-workstream-map.v1",
   "version": "1.0.0",
-  "authority": "https://github.com/Ivan-VHS/Reaper/blob/main/docs/LANGUAGE_WORK_ROUTER_V1.md",
+  "authority": "https://github.com/Ivan-VHS/Ynifed/blob/main/docs/YNIFED_CORE_SPEC_V0_1.md",
   "repository": "Ivan-VHS/Ynifed",
-  "primary_workstream": "domain-integration-engineering",
+  "primary_workstream": "language-engineering",
   "language_surfaces": [
     {
-      "id": "reaper-contracts",
-      "artifact": "Reaper source-level domain contracts",
-      "status": "Contracts are statically checked; this does not prove a native Reaper parser/runtime."
+      "id": "ynifed-core",
+      "artifact": "Independent Ynifed contract-first systems language and AOT compiler",
+      "status": "Alpha specification with lexer, predictive parser and SMT proof slice; native backend and self-hosting are not yet implemented"
     },
     {
-      "id": "python-host-adapter",
-      "artifact": "Python host I/O compatibility adapter",
-      "status": "Existing adapter for SQLite, filesystem and Git within the documented boundary; not a new general product language."
+      "id": "decision-archive",
+      "artifact": "Retained Python decision archive compatibility subsystem",
+      "status": "Separate application package; not the language runtime or compiler"
     }
   ],
   "workstreams": {
     "language-engineering": {
-      "role": "supporting",
-      "owner": "Reaper owns language and workflow semantics; Ynifed owns only its Reaper-contract integration points",
+      "role": "primary",
+      "owner": "Ynifed-Core",
       "scope": [
-        "Reaper domain contract modules used by Ynifed",
-        "Compatibility and static contract tests"
+        "Normative .ynf grammar and lexical structure",
+        "Lexer, parser, AST, diagnostics and symbol resolution",
+        "Refinement types, state types, ownership and effects",
+        "Contract checker, SMT proof engine and proof evidence",
+        "HIR, MIR, LIR, AOT backends, LSP and conformance"
       ],
       "path_anchors": [
-        "src/core/",
-        "src/analysis/",
-        "docs/reaper_language_design.md"
+        "src/ynifed_core/",
+        "compiler/",
+        "language/",
+        "examples/",
+        "tests/test_ynifed_core.py",
+        "docs/YNIFED_CORE_SPEC_V0_1.md",
+        "docs/PROOF_ENGINE.md"
       ],
       "delegates": [
-        "Ivan-VHS/Reaper for grammar, semantics and runtime ownership"
+        "Target ABI and hardware-specific mechanisms only through explicit versioned platform contracts"
       ]
     },
     "hardware-native-engineering": {
-      "role": "not-applicable",
-      "owner": "No hardware implementation ownership",
+      "role": "supporting",
+      "owner": "Ynifed target backends with platform-specific ABI contracts",
       "scope": [
-        "Record hardware-related decisions and evidence as data only; do not access or mutate hardware"
+        "x86_64 and AArch64 data layouts, ABI profiles and instruction selection",
+        "Register allocation, stack alignment and target conformance",
+        "Bare-metal entry and minimal platform support"
       ],
-      "path_anchors": [],
+      "path_anchors": [
+        "backend/",
+        "targets/",
+        "runtime/"
+      ],
       "delegates": [
-        "Ivan-VHS/Pytyliki for native hardware implementation",
-        "Ivan-VHS/OPlague for read-only device/driver evidence"
+        "Platform-specific hardware mechanisms require explicit delegated ownership and versioned ABI evidence"
       ]
     },
     "domain-integration-engineering": {
-      "role": "primary",
-      "owner": "Ynifed",
+      "role": "supporting",
+      "owner": "Ynifed application and compatibility subsystems",
       "scope": [
-        "Decision snapshots, alternatives, lifecycle and temporal relations",
-        "Context bindings, audit chain, archives, backups and reproducible export"
+        "Retained decision archive, audit history and reproducible exports",
+        "Standard library integrations and platform API contracts",
+        "Build orchestration, documentation and developer workflow"
       ],
       "path_anchors": [
         "src/ynifed/",
-        "src/analysis/",
-        "src/analytics/",
-        "src/integrations/",
-        "src/maintenance/",
-        "src/security/",
         "tests/",
-        "docs/"
+        "docs/",
+        ".github/"
       ],
       "delegates": [
-        "Ivan-VHS/Reaper for source-level domain/workflow contracts"
+        "The archive package remains separate from the compiler and language runtime"
       ]
     }
   },
   "hardware_intent_route": {
     "default_primary_repository": "Ivan-VHS/Pytyliki",
     "default_primary_language": "pytyliki",
-    "local_role": "Ynifed is never selected to implement a hardware change; use it only to persist rationale, alternatives, evidence and approval history.",
+    "local_role": "Ynifed owns language-level backend policy and ABI specifications; it does not silently perform privileged hardware operations.",
     "handoff_conditions": [
-      "Send implementation to Pytyliki and OS-target integration to DAK when applicable.",
-      "Send read-only device/driver inventory to OPlague.",
-      "Preserve durable records and provenance without claiming Ynifed executes hardware operations."
+      "Use explicit ABI contracts and conformance evidence for any target-specific native mechanism.",
+      "Keep privileged access, MMIO, DMA and firmware operations behind separately authorized platform capabilities."
     ]
   },
   "guardrails": [
-    "Ynifed is a decision-context archive, not a fifth executable language.",
-    "Keep Python limited to documented host I/O compatibility; do not expand it into new canonical product logic.",
-    "Preserve snapshot IDs, temporal relations, lifecycle, WAL, backups, archive compatibility and audit-chain continuity."
+    "Ynifed-Core is the independent language project and owns its grammar, semantics, proof engine and compiler roadmap.",
+    "A specified feature, source-level test or solver report is not automatically a shipped native backend or formal proof certificate.",
+    "Preserve the earlier decision archive as a separate compatibility subsystem; never treat it as the language runtime.",
+    "Keep unknown proof outcomes fail-closed and bind every accepted result to source, target, solver and axiom inputs."
   ]
 }

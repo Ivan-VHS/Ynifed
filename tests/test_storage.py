@@ -119,12 +119,12 @@ class StorageTests(unittest.TestCase):
 
     def test_ide_context_bindings_are_relative_and_queryable(self) -> None:
         snap = self.db.capture_snapshot("Parser decision", "tester")
-        binding = self.db.bind_context(snap.snapshot_id, "src/parser.rpr", 10, 20)
-        self.assertEqual(binding["file_path"], "src/parser.rpr")
-        matches = self.db.contexts_for_line("src/parser.rpr", 15)
+        binding = self.db.bind_context(snap.snapshot_id, "src/parser.ynf", 10, 20)
+        self.assertEqual(binding["file_path"], "src/parser.ynf")
+        matches = self.db.contexts_for_line("src/parser.ynf", 15)
         self.assertEqual(len(matches), 1)
         self.assertEqual(matches[0]["snapshot"].snapshot_id, snap.snapshot_id)
-        self.assertEqual(self.db.contexts_for_line("src/parser.rpr", 21), [])
+        self.assertEqual(self.db.contexts_for_line("src/parser.ynf", 21), [])
         with self.assertRaises(ValidationError):
             self.db.bind_context(snap.snapshot_id, "../secret.txt", 1, 2)
         with self.assertRaises(ValidationError):

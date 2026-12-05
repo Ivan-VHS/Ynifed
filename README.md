@@ -1,98 +1,103 @@
-# Ynifed — Decision Context Archive
+# YNIFED — Yield-Native Interface for Formal Execution & Design
 
-Ynifed сохраняет не только результат работы, но и контекст инженерных решений: версии идей, отвергнутые альтернативы, причины отказа, связи между решениями, маркеры состояния и привязки к исходному коду. Цель — сделать историю решений воспроизводимой и доступной рядом с кодом.
+**Ynifed-Core 0.1.0-Alpha**  
+**Paradigm:** Contract-First · Proof-Carrying Code · Zero-Trust  
+**Target direction:** Native AOT, bare-metal and YnifedOS kernel
 
-## Возможности v0.2.0
+Ynifed is an independent systems language built around explicit truth conditions. A function is not accepted because it appears plausible: its preconditions, state transitions, effects, arithmetic safety and postconditions must be proven against the language semantics and declared assumptions.
 
-- Context Snapshot с автором, проектом, временными отметками, ревизиями, альтернативами, отношениями и metadata;
-- управляемый lifecycle: proposed, active, accepted, abandoned, superseded;
-- Temporal Graph с проверкой типа/временного порядка связей и защитой от циклов;
-- временная шкала, JSON и GraphML экспорт; SVG-карта эволюции логики;
-- EVSP v1 — атомарный бинарный архив с CRC32;
-- SQLite schema v3, WAL, synchronous=FULL и согласованные резервные копии;
-- Covenant review — проверка связи diff с Snapshot ID и лексические advisory-подсказки;
-- Temporal diff — воспроизводимый лексический и marker-based анализ эволюции идеи;
-- read-only Git ghost-branch inventory;
-- агрегированные project signals, недельный uncertainty trend и автономный HTML dashboard;
-- прозрачный rule-based architecture risk index;
-- SHA-256 append-only audit chain с проверкой целостности и опциональными GPG detached signatures;
-- LSP stdio endpoint с textDocument/hover по привязкам file/line к Snapshot;
-- централизованный Reaper Pact catalog: предусловия, инварианты, переходы версий и lifecycle, ограничения архива и декларации host effects;
-- строгая Python-проверка доменных записей на runtime-границе и регрессионные тесты соответствия с исходными контрактами.
+> If it is not proven, it is not emitted.
 
-Точные ограничения перечислены в [advanced capabilities](docs/advanced_capabilities.md) и [contract-first architecture](docs/contract_architecture.md).
+## What exists now
 
-## Быстрый запуск
+The first executable compiler slice includes:
+- a lexer with source spans and explicit operator tokens;
+- a predictive parser for modules and pure scalar functions;
+- an AST for contracts, expressions and straight-line proof bodies;
+- a Z3-backed Proof Engine for `requires`, `ensures`, `old`, `assert`, scalar bounds and arithmetic safety;
+- counterexample reports and a strict fail-closed compilation gate.
 
-Требуется Python 3.10 или новее.
+Install and run:
 
-    python -m venv .venv
-    . .venv/bin/activate
-    python -m pip install -e .
-    ynifed --help
+```bash
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install -e ".[proof]"
+ynifedc prove examples/safe_increment.ynf
+```
 
-На Windows активируйте окружение командой .venv\Scripts\activate.
+The CLI exits successfully only when every function in the input module is proven.
 
-## Основной сценарий
+## Example
 
-    ynifed capture "Use a bounded allocator" --project DAK --emotion uncertainty
-    ynifed timeline --project DAK
-    ynifed branch --id <snapshot_id> --content "Alternative allocator" --reason "Exceeds boot memory budget"
-    ynifed capture "Use a fixed-size arena" --project DAK --emotion breakthrough
-    ynifed relate <new_id> <old_id> extends --note "Reduced allocation overhead"
-    ynifed evolve <snapshot_id> "Refined arena design" --emotion confidence
-    ynifed status <snapshot_id> active --reason "Implementation started"
-    ynifed status <snapshot_id> accepted --reason "Benchmarks and review passed"
-    ynifed context-bind <snapshot_id> src/core/allocator.rpr 40 88
-    ynifed context-at src/core/allocator.rpr 52
-    ynifed archive <snapshot_id> --output decision.evs
-    ynifed audit seal-all --project DAK
-    ynifed audit verify
+```ynifed
+module arithmetic {
+    fn safe_increment(value: u8) -> u8 pure
+    requires value < 255;
+    ensures result == old(value) + 1;
+    {
+        prove {
+            return value + 1;
+        }
+    }
+}
+```
 
-По умолчанию используется база ynifed.db в текущем каталоге. Путь можно задать через --db у каждой команды или переменную окружения YNIFED_DB.
+The prover checks the input range, the precondition, checked arithmetic, return range and postcondition. Removing the precondition exposes a counterexample at the maximum `u8` value.
 
-## Contract-first модель
+## Architecture
 
-Каждая доменная граница Ynifed описывается как Pact: предусловия вызывающей стороны, инварианты состояния, допустимые эффекты и ресурсные пределы. Нормативный каталог находится в `src/core/pacts.rpr`; предметные правила остаются в профильных Reaper-модулях. Python/SQLite adapter выполняет реальные runtime-проверки, поскольку Reaper parser/runtime пока не подтверждены для исполнения этих файлов.
+```text
+.ynf source
+   │
+   ▼
+Lexer ──► Predictive Parser ──► AST
+                                  │
+                                  ▼
+                          Contract Checker
+                                  │
+                                  ▼
+                             Proof Engine
+                            (SMT / Z3)
+                                  │
+                         PROVEN only gate
+                                  │
+                                  ▼
+                         HIR → MIR → LIR
+                                  │
+                                  ▼
+                       x86_64 / AArch64 AOT
+```
 
-Это не обещание формального доказательства и не новый native Reaper backend. Точные уровни гарантий и ограничения записаны в [contract architecture](docs/contract_architecture.md).
+The lower native pipeline is the target architecture, not a shipped feature yet. See [the proof engine design](docs/PROOF_ENGINE.md) and [implementation roadmap](docs/BOOTSTRAP_ROADMAP.md).
 
-## Архитектура и границы реализации
+## Language guarantees and limitations
 
-- src/ynifed/ — host-side CLI, предметные insight-алгоритмы и SQLite adapter;
-- src/core/, src/analysis/, src/analytics/, src/integrations/, src/maintenance/ и src/security/ — Reaper source contracts для доменной валидации;
-- src/ynifed/archive.py — EVSP binary format;
-- tests/ — unit, integration, binary-format, Git adapter и Reaper contract tests.
+Ynifed uses checked fixed-width arithmetic in its current specification: operations must prove that results remain in the declared type range. Unknown solver results, timeouts, unsupported syntax and unsupported effects block the proof gate.
 
-Текущая нормативная грамматика Reaper — .rpr и профиль implemented-v1. Она не поддерживает псевдосинтаксис module/struct/fn/let или новый блок `pact { ... }`, а SQLite не является встроенным API языка. Поэтому Python остаётся адаптером host I/O (SQLite, файловая система, Git и GPG), а Reaper содержит source-level контракты предметной области. Это не полноценный native Reaper backend.
+A successful SMT check proves only the encoded obligations under the exact semantics, solver, axioms and target assumptions. It does not independently prove the solver, compiler, linker, foreign code, hardware or every possible property of a program. The current report is source-hash-bound evidence, not yet an independently checkable proof certificate.
 
-Covenant и temporal diff — эвристики, не semantic proof. Ghost-branch scan не удаляет refs. Project signals — только агрегированные маркеры, не диагностика выгорания. Architecture risk — rule-based index, не ML probability. Audit chain использует SHA-256 и опциональные GPG signatures; внешнего timestamp authority нет. IDE context предоставляет LSP server для hover, но отдельного marketplace extension package пока нет.
+There is no mandatory VM, JIT or garbage collector in the target design. Bare-metal targets may still need minimal entry, ABI, stack and panic-report support.
 
-## Проверка и сборка
+## Existing decision archive
 
-    scripts/build.sh
+The repository's earlier Python decision-history and archive functionality is retained as a compatibility subsystem under `src/ynifed/`. It is not the Ynifed language runtime or compiler. Its SQLite schema, WAL behavior, EVSP archives and audit records are kept separate from Ynifed-Core.
 
-Скрипт запускает компиляцию Python-файлов, unit/integration tests, статические проверки Reaper-контрактов и CLI smoke test. CI проверяет наличие .rpr модулей, относительные импорты, vocabulary и набор экспортируемых контрактов. Parser/interpreter execution пока не заявляется: в закреплённом upstream Reaper обнаружены ошибки parser/runtime, описанные в docs/reaper_language_design.md. Утверждение verified делается только после успешной проверки на конкретной revision.
+## Build and verification
 
-## Команды
+```bash
+python -m pip install -e ".[proof]"
+scripts/build.sh
+```
 
-| Команда | Назначение |
-|---|---|
-| capture, branch, relate, evolve | управление слепками, альтернативами и связями |
-| status | lifecycle переход решения |
-| timeline, show, export | чтение временной оси и экспорт графа |
-| logic-diff, covenant-check | анализ идеи, SVG-карта эволюции и связь с diff |
-| ghost-branches | read-only список кандидатов на очистку |
-| signals, risk | JSON/HTML агрегированные сигналы, недельный тренд и эвристика риска |
-| context-bind, context-at, ide-server | связь диапазона с решением и LSP hover |
-| audit | SHA-256 chain, optional GPG signing and verification |
-| archive | экспорт отдельного слепка в EVSP |
-| backup | согласованная резервная копия SQLite |
+The build runs the Python package tests, compiler lexer/parser/proof tests, CLI smoke checks and the sample proof. It does not claim native code generation, self-hosting or kernel execution.
 
-## Документация
+## Documentation
 
-Начните с [индекса документации](docs/README.md), [архитектуры](docs/architecture.md), [руководства](docs/user_guide.md), [контрактной архитектуры](docs/contract_architecture.md) и [расширенных возможностей](docs/advanced_capabilities.md).
+- [Language specification v0.1](docs/YNIFED_CORE_SPEC_V0_1.md)
+- [Proof Engine](docs/PROOF_ENGINE.md)
+- [Implementation roadmap](docs/BOOTSTRAP_ROADMAP.md)
+- [API reference](docs/api_reference.md)
+- [User guide](docs/user_guide.md)
 
-## Лицензия
-
-MIT. См. LICENSE.
+License: MIT.
