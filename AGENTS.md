@@ -11,6 +11,7 @@ Ynifed is a decision-context archive. Its source of truth is the versioned decis
 ## VHS three-workstream routing (mandatory)
 
 Use the [VHS Language Work Router v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/LANGUAGE_WORK_ROUTER_V1.md) and its [machine-readable registry](https://github.com/Ivan-VHS/Reaper/blob/main/.vhs/language-work-router.v1.json) before every non-trivial cross-repository task.
+Read this repository's local `.vhs/workstream-map.v1.json` and validate it with the mirrored `.vhs/workstream-map.v1.schema.json`; local scope refines the central route but never overrides canonical language ownership.
 
 - Classify work as Language Engineering, Hardware & Native Engineering, or Domain & Integration Engineering. Ynifed's primary stream is Domain & Integration Engineering.
 - Ynifed is a decision-context archive, not a fifth executable language and not a hardware implementation target. Reaper owns domain/workflow semantics; keep the existing Python adapter limited to documented SQLite, filesystem and Git host I/O.
