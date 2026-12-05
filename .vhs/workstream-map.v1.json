@@ -1,6 +1,6 @@
 {
   "schema": "vhs.repository-workstream-map.v1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "authority": "https://github.com/Ivan-VHS/Reaper/blob/main/docs/LANGUAGE_WORK_ROUTER_V1.md",
   "repository": "Ivan-VHS/Ynifed",
   "primary_workstream": "domain-integration-engineering",
@@ -81,5 +81,22 @@
     "Ynifed is a decision-context archive, not a fifth executable language.",
     "Keep Python limited to documented host I/O compatibility; do not expand it into new canonical product logic.",
     "Preserve snapshot IDs, temporal relations, lifecycle, WAL, backups, archive compatibility and audit-chain continuity."
-  ]
+  ],
+  "primary_language_track": "ynifed",
+  "language_track": {
+    "id": "ynifed",
+    "display_name": "Ynifed",
+    "intended_identity": "decision_context_language",
+    "source_surfaces": [
+      "Decision-context model and host CLI (no independent source extension yet)",
+      "Reaper .rpr domain contracts hosted in the repository; Reaper remains the language owner"
+    ],
+    "current_status": "Decision snapshots, temporal relations, archive, audit and host I/O are implemented in the existing project; an independent Ynifed grammar, parser and runtime are not shipped. Python remains the documented SQLite/filesystem/Git host adapter.",
+    "next_gap": "If the independent language track is to become executable, specify a minimal grammar and temporal/decision semantics first, then implement parser, typed model and conformance without replacing the durable archive.",
+    "not_claimed": [
+      "Reaper .rpr files in this repository are not a Ynifed parser/runtime.",
+      "Ynifed records native/hardware decisions but does not implement hardware access."
+    ]
+  },
+  "language_task_policy": "For language work, inspect the owned source profile and tests, then choose the earliest unimplemented stage that blocks the requested capability. Do not infer execution maturity from a specification, parser, static check or manifest alone; preserve single ownership and versioned interfaces."
 }
