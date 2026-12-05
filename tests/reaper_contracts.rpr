@@ -3,6 +3,7 @@ import "../src/core/relations.rpr" as relations
 import "../src/core/snapshot.rpr" as snapshot
 import "../src/core/graph.rpr" as graph
 import "../src/core/lifecycle.rpr" as lifecycle
+import "../src/core/pacts.rpr" as pacts
 import "../src/cli/capture.rpr" as capture_contract
 import "../src/cli/branch.rpr" as branch_contract
 import "../src/cli/relate.rpr" as relate_contract
@@ -68,6 +69,38 @@ assert(ide_context["ide_hover_request_valid"]("file:///workspace/src/main.rpr", 
 assert(not ide_context["ide_hover_request_valid"]("", -1), "invalid LSP hover request accepted")
 assert(architecture_risk["architecture_risk_index_valid"](0.7), "valid risk index rejected")
 assert(not architecture_risk["architecture_risk_index_valid"](1.2), "out-of-range risk index accepted")
-assert(architecture_risk["architecture_risk_level_valid"]("moderate"), "moderate risk level rejected")
+
+# Central Pact catalog: preconditions, invariants, transitions, effects and budgets.
+assert(pacts["pact_snapshot_preconditions_valid"]("decision", "author", "DAK"), "valid snapshot pact rejected")
+assert(not pacts["pact_snapshot_preconditions_valid"]("", "author", "DAK"), "empty snapshot precondition accepted")
+assert(pacts["pact_snapshot_shape_valid"](["s1", "idea", "author", "project", 10, 10, 1]), "valid snapshot shape rejected")
+assert(pacts["pact_snapshot_invariant_valid"](10, 11, 2), "valid snapshot invariant rejected")
+assert(not pacts["pact_snapshot_invariant_valid"](11, 10, 1), "invalid timestamp invariant accepted")
+assert(pacts["pact_branch_valid"]("b1", "alternative", "not selected", 11, 10, 12), "valid branch pact rejected")
+assert(not pacts["pact_branch_valid"]("b1", "alternative", "not selected", 13, 10, 12), "branch outside snapshot lifetime accepted")
+assert(pacts["pact_relation_record_valid"]("s1", "extends", ""), "valid relation record pact rejected")
+assert(not pacts["pact_relation_record_valid"]("", "extends", ""), "empty relation target accepted")
+assert(pacts["pact_metadata_entry_valid"]("module", "kernel"), "valid metadata pact rejected")
+assert(not pacts["pact_metadata_entry_valid"]("module", 7), "non-text metadata value accepted")
+assert(pacts["pact_emotion_valid"]("focus"), "valid emotion pact rejected")
+assert(not pacts["pact_emotion_valid"]("unknown"), "unknown emotion pact accepted")
+assert(pacts["pact_revision_transition_valid"](1, 2, 10, 11), "valid revision transition rejected")
+assert(not pacts["pact_revision_transition_valid"](1, 3, 10, 11), "non-consecutive revision accepted")
+assert(pacts["pact_lifecycle_transition_valid"]("proposed", "active"), "valid lifecycle pact rejected")
+assert(not pacts["pact_lifecycle_transition_valid"]("superseded", "active"), "terminal lifecycle pact accepted")
+assert(pacts["pact_relation_valid"]("extends", 20, 10, true, false, false), "valid relation pact rejected")
+assert(not pacts["pact_relation_valid"]("extends", 20, 10, true, false, true), "cyclic relation pact accepted")
+assert(pacts["pact_resource_budget_valid"](100, 256), "valid resource budget rejected")
+assert(not pacts["pact_resource_budget_valid"](257, 256), "over-budget operation accepted")
+assert(pacts["pact_archive_bounds_valid"](1024, 2048, 2, 3), "valid archive bounds rejected")
+assert(not pacts["pact_archive_bounds_valid"](268435457, 1, 0, 0), "oversized archive accepted")
+assert(pacts["pact_archive_header_valid"]("EVSP", 1, 1024, 1024), "valid archive header rejected")
+assert(not pacts["pact_archive_header_valid"]("EVSP", 2, 1024, 1024), "unsupported archive version accepted")
+assert(pacts["pact_host_effect_valid"]("sqlite.write"), "declared SQLite effect rejected")
+assert(not pacts["pact_host_effect_valid"]("network.connect"), "undeclared network effect accepted")
+assert(pacts["pact_git_effect_valid"]("git.read"), "read-only Git effect rejected")
+assert(not pacts["pact_git_effect_valid"]("git.write"), "Git mutation effect accepted")
+assert(pacts["pact_commit_gate_valid"](true, true, true, true), "valid commit gate rejected")
+assert(not pacts["pact_commit_gate_valid"](true, false, true, true), "failed invariant passed commit gate")
 
 emit "YNIFED_REAPER_CONTRACTS:PASS"

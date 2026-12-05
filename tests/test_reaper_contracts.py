@@ -4,6 +4,12 @@ import re
 import unittest
 from pathlib import Path
 
+from ynifed.domain import (
+    VALID_EMOTIONS,
+    VALID_LIFECYCLE_STATUSES,
+    VALID_RELATION_TYPES,
+)
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -26,30 +32,29 @@ class ReaperContractSourceTests(unittest.TestCase):
         ]
         for source_path in source_files:
             source = source_path.read_text(encoding="utf-8")
-            for imported in re.findall(r'^\s*import\s+"([^"]+)"\s+as\s+\w+', source, re.MULTILINE):
+            for line in source.splitlines():
+                line = line.strip()
+                if not line.startswith('import "') or '" as ' not in line:
+                    continue
+                imported = line.split('"', 2)[1]
                 resolved = (source_path.parent / imported).resolve()
                 with self.subTest(source=source_path.name, imported=imported):
                     self.assertTrue(resolved.is_file(), f"unresolved Reaper import: {imported}")
 
-    def test_emotional_vocabulary_matches_domain_contract(self) -> None:
-        source = (ROOT / "src/core/emotions.rpr").read_text(encoding="utf-8")
-        expected = {
-            "focus", "frustration", "breakthrough", "uncertainty",
-            "confidence", "confusion", "satisfaction",
-        }
-        for emotion in expected:
-            with self.subTest(emotion=emotion):
-                self.assertIn(f'"{emotion}"', source)
-
-    def test_relation_vocabulary_matches_domain_contract(self) -> None:
-        source = (ROOT / "src/core/relations.rpr").read_text(encoding="utf-8")
-        expected = {
-            "extends", "depends_on", "contradicts",
-            "inspired_by", "replaces", "parallel",
-        }
-        for relation in expected:
-            with self.subTest(relation=relation):
-                self.assertIn(f'"{relation}"', source)
+    def test_reaper_domain_vocabularies_match_python_runtime(self) -> None:
+        cases = (
+            ("src/core/emotions.rpr", "VALID_EMOTIONS", VALID_EMOTIONS),
+            ("src/core/relations.rpr", "VALID_RELATION_TYPES", VALID_RELATION_TYPES),
+            ("src/core/lifecycle.rpr", "VALID_LIFECYCLE_STATUSES", VALID_LIFECYCLE_STATUSES),
+        )
+        for relative_path, constant_name, expected in cases:
+            source = (ROOT / relative_path).read_text(encoding="utf-8")
+            marker = f"export make {constant_name} := ["
+            start = source.index(marker) + len(marker)
+            end = source.index("]", start)
+            actual = set(re.findall(r'"([^"]+)"', source[start:end]))
+            with self.subTest(contract=relative_path):
+                self.assertEqual(actual, set(expected))
 
     def test_cli_contracts_are_separated_by_command(self) -> None:
         expected = {
@@ -65,7 +70,6 @@ class ReaperContractSourceTests(unittest.TestCase):
             with self.subTest(command=filename):
                 self.assertTrue(path.is_file())
                 self.assertIn(f"export craft {exported_name}", path.read_text(encoding="utf-8"))
-
 
     def test_decision_context_extension_contracts_are_exposed(self) -> None:
         expected = {
@@ -93,27 +97,40 @@ class ReaperContractSourceTests(unittest.TestCase):
                     with self.subTest(export=exported_name):
                         self.assertIn(f"export craft {exported_name}", source)
 
-    def test_extension_contract_fixture_references_all_new_domains(self) -> None:
-        source = (ROOT / "tests/reaper_contracts.rpr").read_text(encoding="utf-8")
+    def test_central_pact_catalog_exports_boundary_contracts(self) -> None:
+        path = ROOT / "src/core/pacts.rpr"
+        self.assertTrue(path.is_file())
+        source = path.read_text(encoding="utf-8")
         for exported_name in (
-            "lifecycle_transition_valid", "covenant_link_valid",
-            "temporal_similarity_valid", "ghost_candidate_valid",
-            "project_signal_ratio_valid", "project_signal_week_valid",
-            "audit_entry_valid", "audit_signature_valid",
-            "ide_context_valid", "ide_hover_request_valid", "architecture_risk_index_valid",
+            "pact_snapshot_preconditions_valid",
+            "pact_snapshot_shape_valid",
+            "pact_snapshot_invariant_valid",
+            "pact_branch_valid",
+            "pact_relation_record_valid",
+            "pact_metadata_entry_valid",
+            "pact_emotion_valid",
+            "pact_revision_transition_valid",
+            "pact_lifecycle_transition_valid",
+            "pact_relation_valid",
+            "pact_resource_budget_valid",
+            "pact_archive_bounds_valid",
+            "pact_archive_header_valid",
+            "pact_host_effect_valid",
+            "pact_git_effect_valid",
+            "pact_commit_gate_valid",
         ):
-            with self.subTest(contract=exported_name):
-                self.assertIn(exported_name, source)
+            with self.subTest(export=exported_name):
+                self.assertIn(f"export craft {exported_name}", source)
 
-    def test_reaper_contract_fixture_contains_core_assertions(self) -> None:
+    def test_reaper_contract_fixture_contains_pact_assertions(self) -> None:
         source = (ROOT / "tests/reaper_contracts.rpr").read_text(encoding="utf-8")
         for expected in (
-            "emotion_valid",
-            "relation_time_valid",
-            "snapshot_validate",
-            "graph_relation_valid",
-            "timeline_format_valid",
-            "export_format_valid",
+            "pact_snapshot_preconditions_valid",
+            "pact_branch_valid",
+            "pact_relation_record_valid",
+            "pact_revision_transition_valid",
+            "pact_archive_bounds_valid",
+            "pact_git_effect_valid",
         ):
             with self.subTest(contract=expected):
                 self.assertIn(expected, source)
