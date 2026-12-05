@@ -1,6 +1,6 @@
 # Ynifed — Decision Context Archive
 
-Ynifed сохраняет не только результат работы, но и контекст инженерных решений: версии идей, отвергнутые альтернативы, причины отказа, связи между решениями, маркеры состояния и привязки к исходному коду. Цель — сделать историю решений воспроизводимой и доступной рядом с кодом.
+Ynifed is the decision-context language track and archive of the Ivan-VHS ecosystem. It preserves engineering decisions: versions of ideas, rejected alternatives, reasons for rejection, temporal relationships, lifecycle state and source-code context. The current product implements the archive and host CLI; a dedicated Ynifed grammar, parser and runtime are not yet shipped.
 
 ## Возможности v0.2.0
 

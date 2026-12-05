@@ -10,15 +10,15 @@ Ynifed is a decision-context archive. Its source of truth is the versioned decis
 
 ## VHS three-workstream routing (mandatory)
 
-Use the [VHS Language Work Router v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/LANGUAGE_WORK_ROUTER_V1.md) and its [machine-readable registry](https://github.com/Ivan-VHS/Reaper/blob/main/.vhs/language-work-router.v1.json) before every non-trivial cross-repository task.
-Read this repository's local `.vhs/workstream-map.v1.json` and validate it with the mirrored `.vhs/workstream-map.v1.schema.json`; local scope refines the central route but never overrides canonical language ownership.
+Use the [VHS Language Work Router v1.1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/LANGUAGE_WORK_ROUTER_V1.md), its machine-readable registry and this repository's `.vhs/workstream-map.v1.json` before every non-trivial cross-repository task. Validate the local map with `.vhs/workstream-map.v1.schema.json`.
 
-- Classify work as Language Engineering, Hardware & Native Engineering, or Domain & Integration Engineering. Ynifed's primary stream is Domain & Integration Engineering.
-- Ynifed is a decision-context archive, not a fifth executable language and not a hardware implementation target. Reaper owns domain/workflow semantics; keep the existing Python adapter limited to documented SQLite, filesystem and Git host I/O.
-- Route broad “улучшить железо” implementation work to Pytyliki. Use OPlague only for read-only hardware/driver evidence; use VentuSample only for offline audio/DSP; use Ynifed to preserve decisions, alternatives, provenance and audit context.
-- Reaper contract changes must remain within the documented Reaper source modules and be checked against the actual Reaper parser/runtime maturity. Do not infer native execution from static contract tests.
-- Preserve snapshot identity, lifecycle, temporal relation constraints, WAL/backup behavior, archive versions and audit-chain continuity. Do not mass-move source files to mirror the three workstream labels.
-
+- The three workstreams are Language Engineering, Hardware & Native Engineering, and Domain & Integration Engineering. Ynifed's primary implementation ownership remains Domain & Integration Engineering.
+- **Ynifed is the decision-context language track** for snapshots, alternatives, lifecycle, temporal relations, context bindings, provenance and audit history. Its current repository implements the decision archive and host CLI; a dedicated Ynifed grammar/parser/runtime is not yet shipped.
+- The `.rpr` source contracts in this repository are Reaper language artifacts statically checked against Reaper conventions. Reaper remains their language owner; they are not evidence of Ynifed or Reaper runtime execution.
+- Keep Python limited to the documented SQLite, filesystem and Git host-I/O compatibility adapter. Do not expand it into a new canonical language runtime.
+- Route broad “улучшить железо” implementation work to Pytyliki. Use OPlague/OPL only for read-only hardware/driver evidence, Oplag for cloud-oriented declarative resource modelling, and Ventu for syntax/audio-domain work. Ynifed records the decision and evidence; it does not implement hardware access.
+- When asked to improve the Ynifed language, first specify a minimal decision-context grammar, temporal semantics and lifecycle rules; then add parser, typed model and conformance only as separately verifiable stages.
+- Preserve snapshot identity, lifecycle, temporal relation constraints, WAL/backup behavior, archive versions, provenance and audit-chain continuity. Do not mass-move source files to mirror workstream labels.
 ## Data integrity and lifecycle
 
 - Validate snapshot IDs, relation kinds, lifecycle transitions, timestamps, temporal order and graph-cycle policy before mutation.
