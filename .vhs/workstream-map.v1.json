@@ -1,0 +1,85 @@
+{
+  "schema": "vhs.repository-workstream-map.v1",
+  "version": "1.0.0",
+  "authority": "https://github.com/Ivan-VHS/Reaper/blob/main/docs/LANGUAGE_WORK_ROUTER_V1.md",
+  "repository": "Ivan-VHS/Ynifed",
+  "primary_workstream": "domain-integration-engineering",
+  "language_surfaces": [
+    {
+      "id": "reaper-contracts",
+      "artifact": "Reaper source-level domain contracts",
+      "status": "Contracts are statically checked; this does not prove a native Reaper parser/runtime."
+    },
+    {
+      "id": "python-host-adapter",
+      "artifact": "Python host I/O compatibility adapter",
+      "status": "Existing adapter for SQLite, filesystem and Git within the documented boundary; not a new general product language."
+    }
+  ],
+  "workstreams": {
+    "language-engineering": {
+      "role": "supporting",
+      "owner": "Reaper owns language and workflow semantics; Ynifed owns only its Reaper-contract integration points",
+      "scope": [
+        "Reaper domain contract modules used by Ynifed",
+        "Compatibility and static contract tests"
+      ],
+      "path_anchors": [
+        "src/core/",
+        "src/analysis/",
+        "docs/reaper_language_design.md"
+      ],
+      "delegates": [
+        "Ivan-VHS/Reaper for grammar, semantics and runtime ownership"
+      ]
+    },
+    "hardware-native-engineering": {
+      "role": "not-applicable",
+      "owner": "No hardware implementation ownership",
+      "scope": [
+        "Record hardware-related decisions and evidence as data only; do not access or mutate hardware"
+      ],
+      "path_anchors": [],
+      "delegates": [
+        "Ivan-VHS/Pytyliki for native hardware implementation",
+        "Ivan-VHS/OPlague for read-only device/driver evidence"
+      ]
+    },
+    "domain-integration-engineering": {
+      "role": "primary",
+      "owner": "Ynifed",
+      "scope": [
+        "Decision snapshots, alternatives, lifecycle and temporal relations",
+        "Context bindings, audit chain, archives, backups and reproducible export"
+      ],
+      "path_anchors": [
+        "src/ynifed/",
+        "src/analysis/",
+        "src/analytics/",
+        "src/integrations/",
+        "src/maintenance/",
+        "src/security/",
+        "tests/",
+        "docs/"
+      ],
+      "delegates": [
+        "Ivan-VHS/Reaper for source-level domain/workflow contracts"
+      ]
+    }
+  },
+  "hardware_intent_route": {
+    "default_primary_repository": "Ivan-VHS/Pytyliki",
+    "default_primary_language": "pytyliki",
+    "local_role": "Ynifed is never selected to implement a hardware change; use it only to persist rationale, alternatives, evidence and approval history.",
+    "handoff_conditions": [
+      "Send implementation to Pytyliki and OS-target integration to DAK when applicable.",
+      "Send read-only device/driver inventory to OPlague.",
+      "Preserve durable records and provenance without claiming Ynifed executes hardware operations."
+    ]
+  },
+  "guardrails": [
+    "Ynifed is a decision-context archive, not a fifth executable language.",
+    "Keep Python limited to documented host I/O compatibility; do not expand it into new canonical product logic.",
+    "Preserve snapshot IDs, temporal relations, lifecycle, WAL, backups, archive compatibility and audit-chain continuity."
+  ]
+}
