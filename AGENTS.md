@@ -8,6 +8,16 @@ Ynifed is a decision-context archive. Its source of truth is the versioned decis
 - Reaper owns domain contracts and workflow semantics; the existing host adapter remains responsible for SQLite, filesystem and Git I/O within the documented compatibility boundary.
 - Do not claim that temporal diff, covenant checks or architecture-risk indices are semantic proofs or calibrated probabilities.
 
+## VHS three-workstream routing (mandatory)
+
+Use the [VHS Language Work Router v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/LANGUAGE_WORK_ROUTER_V1.md) and its [machine-readable registry](https://github.com/Ivan-VHS/Reaper/blob/main/.vhs/language-work-router.v1.json) before every non-trivial cross-repository task.
+
+- Classify work as Language Engineering, Hardware & Native Engineering, or Domain & Integration Engineering. Ynifed's primary stream is Domain & Integration Engineering.
+- Ynifed is a decision-context archive, not a fifth executable language and not a hardware implementation target. Reaper owns domain/workflow semantics; keep the existing Python adapter limited to documented SQLite, filesystem and Git host I/O.
+- Route broad “улучшить железо” implementation work to Pytyliki. Use OPlague only for read-only hardware/driver evidence; use VentuSample only for offline audio/DSP; use Ynifed to preserve decisions, alternatives, provenance and audit context.
+- Reaper contract changes must remain within the documented Reaper source modules and be checked against the actual Reaper parser/runtime maturity. Do not infer native execution from static contract tests.
+- Preserve snapshot identity, lifecycle, temporal relation constraints, WAL/backup behavior, archive versions and audit-chain continuity. Do not mass-move source files to mirror the three workstream labels.
+
 ## Data integrity and lifecycle
 
 - Validate snapshot IDs, relation kinds, lifecycle transitions, timestamps, temporal order and graph-cycle policy before mutation.
