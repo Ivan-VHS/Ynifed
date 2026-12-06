@@ -28,7 +28,7 @@ assert(relations["relation_time_valid"](10, 20, "parallel"), "parallel relation 
 assert(not relations["relation_time_valid"](-1, 0, "parallel"), "negative parallel timestamp accepted")
 assert(not relations["relation_time_valid"](10.5, 10, "parallel"), "fractional parallel timestamp accepted")
 assert(not relations["relation_time_valid"](20, 10.5, "extends"), "fractional target timestamp accepted")
-assert(not relations["relation_time_valid"](10, 20, "depends_on") == false, "valid depends_on time order rejected")
+assert(relations["relation_time_valid"](20, 10, "depends_on"), "valid depends_on time order rejected")
 assert(snapshot["snapshot_validate"](["s1", "idea", "author", "project", 10, 10, 1]), "valid snapshot rejected")
 assert(not snapshot["snapshot_validate"](["s1", "idea", "author", "project", 20, 10, 1]), "invalid timestamp order accepted")
 assert(graph["graph_relation_valid"]("extends", 20, 10, true, false, false), "valid graph edge rejected")
