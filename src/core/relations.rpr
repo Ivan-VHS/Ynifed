@@ -28,6 +28,15 @@ export craft relation_time_valid(source_timestamp, target_timestamp, relation_ty
     when kind(source_timestamp) != "number" or kind(target_timestamp) != "number" {
         yield false
     }
+    when not is_finite(source_timestamp) or not is_finite(target_timestamp) {
+        yield false
+    }
+    when source_timestamp < 0 or target_timestamp < 0 {
+        yield false
+    }
+    when to_int(source_timestamp) != source_timestamp or to_int(target_timestamp) != target_timestamp {
+        yield false
+    }
     when relation_type == "extends" or relation_type == "depends_on" {
         yield target_timestamp <= source_timestamp
     }
