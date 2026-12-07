@@ -32,3 +32,6 @@ The panel inherits the shared `MORA_THEME_MODE` semantic tokens and supports red
 - [Advanced capabilities](../../docs/advanced_capabilities.md)
 
 The current implementation and its documented host-adapter boundaries remain authoritative. A future Mora UI must not imply a native Reaper runtime, formal proof or remote service that the project has not verified.
+## Visual reference
+
+The future panel follows the warm boutique/editorial target: linen and ivory work surfaces, espresso and cocoa structure, sand/champagne raised surfaces, and restrained burgundy/clay signals. Use soft diffuse lighting, matte materials and low visual noise. Lifecycle and audit meaning must remain explicit in text and icons; colour alone is never the status. This is a design target, not a claim that a rendered panel has passed contrast or accessibility validation.
