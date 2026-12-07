@@ -36,8 +36,8 @@ static void set_error(char *out, size_t capacity, const char *message) {
 }
 
 static int ascii_space(unsigned char c) {
-    return c == (unsigned char)' ' || c == (unsigned char)'\\t' || c == (unsigned char)'\\n' ||
-           c == (unsigned char)'\\r' || c == (unsigned char)'\\v' || c == (unsigned char)'\\f';
+    return c == (unsigned char)' ' || c == (unsigned char)'\t' || c == (unsigned char)'\n' ||
+           c == (unsigned char)'\r' || c == (unsigned char)'\v' || c == (unsigned char)'\f';
 }
 
 static int ascii_digit(unsigned char c) { return c >= (unsigned char)'0' && c <= (unsigned char)'9'; }
