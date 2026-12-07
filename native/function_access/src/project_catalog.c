@@ -11,7 +11,12 @@ const fa_item fa_project_items[] = {
     {"audit-chain", "SHA-256 audit and optional GPG", "Security", FA_STATUS_HOST_ONLY, FA_ROUTE_CLI, "ynifed audit seal/verify", "SHA-256 alone does not authenticate the author."},
     {"evsp-archive", "EVSP binary archive", "Archive", FA_STATUS_HOST_ONLY, FA_ROUTE_CLI, "ynifed archive", "CRC32 detects accidental corruption, not malicious tampering."},
     {"ide-context", "IDE context and LSP hover", "Integration", FA_STATUS_HOST_ONLY, FA_ROUTE_CLI, "ynifed context-bind/context-at/ide-server", "Current implementation is LSP hover primitive, not full IDE extension."},
-    {"decision-native-c", "Ynifed native C11 decision core", "Archive", FA_STATUS_C_NATIVE, FA_ROUTE_C_API, "native/decision/include/ynifed/decision.h", "Bounded in-memory snapshot, branch/relation, lifecycle and revision contracts; SQLite, EVSP, filesystem, Git and GPG adapters remain separate."},
-    {"function-access-c", "Native C function access registry", "Developer tools", FA_STATUS_C_NATIVE, FA_ROUTE_C_API, "native/function_access", "Searchable C11 inventory; no domain handler is fabricated."},
+    {"decision-native-c", "Ynifed native C11 decision core", "Archive", FA_STATUS_C_NATIVE, FA_ROUTE_C_API, "native/decision/include/ynifed/decision.h", "Bounded in-memory snapshot, branch/relation, evolve and lifecycle operations are callable from the C action panel; SQLite, EVSP, filesystem, Git and GPG adapters remain separate."},
+    {"decision-create", "Create an in-memory decision snapshot", "Archive", FA_STATUS_PARTIAL, FA_ROUTE_C_API, "Function Access → decision-create", "C session memory only; no SQLite persistence in this native action host."},
+    {"decision-evolve", "Evolve a decision snapshot", "Archive", FA_STATUS_PARTIAL, FA_ROUTE_C_API, "Function Access → decision-evolve", "Expected-version checks apply; changes are volatile until a native durable store is ported."},
+    {"decision-branch", "Create an alternative branch", "Archive", FA_STATUS_PARTIAL, FA_ROUTE_C_API, "Function Access → decision-branch", "Branch is attached to an in-memory snapshot."},
+    {"decision-relate", "Create a typed decision relation", "Graph", FA_STATUS_PARTIAL, FA_ROUTE_C_API, "Function Access → decision-relate", "Typed relation validation is available; no graph file is persisted."},
+    {"decision-transition", "Change decision lifecycle state", "Lifecycle", FA_STATUS_PARTIAL, FA_ROUTE_C_API, "Function Access → decision-transition", "Lifecycle event is retained only in the in-memory C workspace."},
+    {"function-access-c", "Native C function access registry", "Developer tools", FA_STATUS_C_NATIVE, FA_ROUTE_C_API, "native/function_access", "Searchable C11 inventory with direct dispatch into the bounded decision core; durable host adapters remain separate."},
 };
 const size_t fa_project_item_count = sizeof(fa_project_items) / sizeof(fa_project_items[0]);
