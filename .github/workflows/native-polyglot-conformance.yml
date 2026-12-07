@@ -23,10 +23,15 @@ jobs:
     env:
       IVHS_C_STANDARD: "11"
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
+      - name: Download exact source commit without SHA-1 Git checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/ynifed-source.tar.gz"
+          curl --fail --location --retry 3 \
+            "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${GITHUB_SHA}" \
+            --output "$archive"
+          tar -xzf "$archive" --strip-components=1 -C "$GITHUB_WORKSPACE"
 
       - name: Install native toolchain
         run: |
@@ -62,10 +67,15 @@ jobs:
     name: Swift 6, SwiftPM and C ABI interoperability
     runs-on: macos-latest
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
+      - name: Download exact source commit without SHA-1 Git checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/ynifed-source.tar.gz"
+          curl --fail --location --retry 3 \
+            "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${GITHUB_SHA}" \
+            --output "$archive"
+          tar -xzf "$archive" --strip-components=1 -C "$GITHUB_WORKSPACE"
 
       - name: Report Swift toolchain
         run: swift --version
