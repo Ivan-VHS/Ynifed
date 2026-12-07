@@ -13,7 +13,7 @@ int main(void)
     size_t count = 0u;
     const fa_item *items = fa_registry_items(&count);
     const fa_item *matches[8];
-    char output[512];
+    char output[8192];
 
     assert(fa_registry_validate());
     assert(items != NULL);
