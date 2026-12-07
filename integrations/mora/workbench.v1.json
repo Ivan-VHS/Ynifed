@@ -17,7 +17,9 @@
     "theme_environment": "MORA_THEME_MODE",
     "themes": ["dark", "light"],
     "inherits_shell_tokens": true,
-    "supports_reduced_motion": true
+    "supports_reduced_motion": true,
+    "visual_reference": "warm_boutique_editorial",
+    "visual_reference_status": "design_target_only"
   },
   "policy": {
     "local_only": true,
