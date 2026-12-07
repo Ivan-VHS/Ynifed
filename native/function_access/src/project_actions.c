@@ -3,7 +3,6 @@
 
 #include <inttypes.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 static yn_workspace g_workspace;
@@ -36,12 +35,19 @@ static size_t split_fields(char *text, char **fields, size_t capacity)
 
 static int parse_u64(const char *text, uint64_t *value)
 {
-    char *end = NULL;
-    unsigned long long parsed;
-    if (text == NULL || text[0] == '\0' || value == NULL) return 0;
-    parsed = strtoull(text, &end, 10);
-    if (end == text || *end != '\0') return 0;
-    *value = (uint64_t)parsed;
+    const unsigned char *cursor = (const unsigned char *)text;
+    uint64_t parsed = 0u;
+
+    if (text == NULL || value == NULL || *cursor == '\0') return 0;
+    while (*cursor != '\0') {
+        uint64_t digit;
+        if (*cursor < (unsigned char)'0' || *cursor > (unsigned char)'9') return 0;
+        digit = (uint64_t)(*cursor - (unsigned char)'0');
+        if (parsed > (UINT64_MAX - digit) / 10u) return 0;
+        parsed = parsed * 10u + digit;
+        ++cursor;
+    }
+    *value = parsed;
     return 1;
 }
 
