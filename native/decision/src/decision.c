@@ -1,5 +1,6 @@
 #include "ynifed/decision.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -15,6 +16,16 @@ static int text_valid(const char *text, size_t capacity, int allow_empty)
 {
     const size_t length = text_length(text, capacity);
     return length < capacity && (allow_empty || length > 0u);
+}
+
+static int valid_snapshot_id(const char *value)
+{
+    size_t index;
+    if (text_length(value, YN_ID_CAP) != 32u) return 0;
+    for (index = 0u; index < 32u; ++index) {
+        if (!isxdigit((unsigned char)value[index])) return 0;
+    }
+    return 1;
 }
 
 static size_t snapshot_index(const yn_workspace *workspace,
@@ -48,7 +59,7 @@ void yn_workspace_init(yn_workspace *workspace)
 yn_result yn_snapshot_validate(const yn_snapshot *snapshot)
 {
     if (snapshot == NULL) return YN_INVALID_ARGUMENT;
-    if (!text_valid(snapshot->id, sizeof(snapshot->id), 0) ||
+    if (!valid_snapshot_id(snapshot->id) ||
         !text_valid(snapshot->content, sizeof(snapshot->content), 0) ||
         !text_valid(snapshot->author, sizeof(snapshot->author), 0) ||
         !text_valid(snapshot->project, sizeof(snapshot->project), 0) ||
@@ -277,7 +288,7 @@ yn_result yn_workspace_transition(yn_workspace *workspace,
 
     if (workspace == NULL || snapshot_id == NULL ||
         target < YN_STATUS_PROPOSED || target > YN_STATUS_SUPERSEDED ||
-        !text_valid(reason, YN_NOTE_CAP, 1)) return YN_INVALID_ARGUMENT;
+        !text_valid(reason, YN_NOTE_CAP, 0)) return YN_INVALID_ARGUMENT;
     index = snapshot_index(workspace, snapshot_id);
     if (index == YN_MAX_SNAPSHOTS) return YN_NOT_FOUND;
     snapshot = &workspace->snapshots[index];
