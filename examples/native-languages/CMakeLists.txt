@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(IVHSNativeLanguageSupport VERSION 1.0.0 LANGUAGES C ASM)
+project(IVHSNativeLanguageSupport VERSION 1.0.0 LANGUAGES C)
 
 include(CTest)
 
@@ -17,6 +17,7 @@ add_library(ivhs_native STATIC embedded-c/ivhs_native.c)
 target_include_directories(ivhs_native PUBLIC embedded-c/include)
 
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$" AND UNIX)
+    enable_language(ASM)
     target_sources(ivhs_native PRIVATE assembly/x86_64/add_gas.S)
     target_compile_definitions(ivhs_native PUBLIC IVHS_HAVE_X86_64_GAS=1)
 
@@ -33,7 +34,14 @@ endif()
 if(BUILD_TESTING)
     add_executable(ivhs_native_tests tests/native_language_tests.c)
     target_link_libraries(ivhs_native_tests PRIVATE ivhs_native)
-    if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
+    if(MSVC)
+        target_compile_options(ivhs_native PRIVATE
+            $<$<COMPILE_LANGUAGE:C>:/W4>
+            $<$<COMPILE_LANGUAGE:C>:/WX>)
+        target_compile_options(ivhs_native_tests PRIVATE /W4 /WX)
+        target_compile_definitions(ivhs_native PRIVATE _CRT_SECURE_NO_WARNINGS)
+        target_compile_definitions(ivhs_native_tests PRIVATE _CRT_SECURE_NO_WARNINGS)
+    elseif(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
         target_compile_options(ivhs_native PRIVATE
             $<$<COMPILE_LANGUAGE:C>:-Wall>
             $<$<COMPILE_LANGUAGE:C>:-Wextra>
