@@ -9,7 +9,7 @@ int main(void)
     size_t count = 0u;
     const fa_item *items = fa_registry_items(&count);
     const fa_item *matches[8];
-    char output[128];
+    char output[512];
 
     assert(fa_registry_validate());
     assert(items != NULL);
@@ -26,5 +26,22 @@ int main(void)
     assert(fa_registry_execute("ivh-id-that-does-not-exist", "", output,
                                sizeof(output)) == FA_ACTION_NOT_FOUND);
     assert(strstr(output, "Unknown function ID") != NULL);
+
+    assert(fa_registry_execute("decision-create",
+        "snapshot-1|Native C validation|tester|Ynifed|100",
+        output, sizeof(output)) == FA_ACTION_OK);
+    assert(strstr(output, "decision-create: ok") != NULL);
+    assert(fa_registry_execute("decision-evolve",
+        "snapshot-1|1|Updated decision|-1",
+        output, sizeof(output)) == FA_ACTION_INVALID_ARGUMENT);
+    assert(fa_registry_execute("decision-evolve",
+        "snapshot-1|1|Updated decision|18446744073709551616",
+        output, sizeof(output)) == FA_ACTION_INVALID_ARGUMENT);
+    assert(fa_registry_execute("decision-evolve",
+        "snapshot-1|1|Updated decision|200",
+        output, sizeof(output)) == FA_ACTION_OK);
+    assert(fa_registry_execute("decision-list", "", output,
+        sizeof(output)) == FA_ACTION_OK);
+    assert(strstr(output, "Updated decision") != NULL);
     return 0;
 }
