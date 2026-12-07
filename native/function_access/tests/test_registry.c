@@ -5,6 +5,7 @@
 #include "ivh/function_access.h"
 
 #include <assert.h>
+#include <stdio.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -62,8 +63,15 @@ int main(void)
     assert(fa_registry_execute("decision-transition",
         "0123456789abcdef0123456789abcdef|accepted|accept test decision|250",
         output, sizeof(output)) == FA_ACTION_OK);
-    assert(fa_registry_execute("decision-list", "", output,
-        sizeof(output)) == FA_ACTION_OK);
+    {
+        const fa_action_result result = fa_registry_execute(
+            "decision-list", "", output, sizeof(output));
+        if (result != FA_ACTION_OK) {
+            (void)fprintf(stderr, "decision-list returned %s: %s\\n",
+                fa_action_result_name(result), output);
+        }
+        assert(result == FA_ACTION_OK);
+    }
     assert(strstr(output, "Updated decision") != NULL);
     assert(strstr(output, "Second decision") != NULL);
     return 0;
