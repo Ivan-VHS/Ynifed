@@ -1,0 +1,9 @@
+id	state	implementation	verification	evidence	next_action_or_blocker
+realization-gate	IMPLEMENTED	tools/realization_gate.c	tools/realization_gate.c	.github/workflows/realization-audit.yml	Await green audit CI on this branch before promoting to VERIFIED
+repo-inventory-completeness	BLOCKED	-	-	README.md	Reconcile every CLI command domain module Reaper source contract adapter integration schema public API and test
+reaper-pact-native-execution	PARTIAL	-	-	README.md	Make the Reaper Pact contracts execute on a supported exact Reaper runtime; current checks inventory source contracts but do not prove runtime execution
+native-reaper-backend	BLOCKED	-	-	README.md	Resolve the upstream parser/runtime execution boundary and add a native Reaper execution test before claiming a complete backend
+host-io-native-adapter-port	BLOCKED	-	-	docs/advanced_capabilities.md	Replace remaining Python host I/O adapters only after a C and supported Reaper implementation preserves SQLite Git filesystem archive and signing semantics with parity tests
+covenant-semantic-analysis	PARTIAL	-	-	README.md	Keep lexical Covenant and temporal diff heuristics labelled as advisory; implement semantic analysis only with defined fixtures and a trusted parser
+ide-extension-package	BLOCKED	-	-	README.md	Ship and test a distributable IDE extension package; LSP hover support alone is not a marketplace or editor installation
+decision-history-acceptance-evidence	PARTIAL	-	-	docs/advanced_capabilities.md	Tie each accepted lifecycle transition to exact diff test output revision and review evidence
