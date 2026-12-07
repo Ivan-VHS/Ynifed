@@ -17,6 +17,7 @@ const fa_item fa_project_items[] = {
     {"decision-branch", "Create an alternative branch", "Archive", FA_STATUS_PARTIAL, FA_ROUTE_C_API, "Function Access → decision-branch", "Branch is attached to an in-memory snapshot."},
     {"decision-relate", "Create a typed decision relation", "Graph", FA_STATUS_PARTIAL, FA_ROUTE_C_API, "Function Access → decision-relate", "Typed relation validation is available; no graph file is persisted."},
     {"decision-transition", "Change decision lifecycle state", "Lifecycle", FA_STATUS_PARTIAL, FA_ROUTE_C_API, "Function Access → decision-transition", "Lifecycle event is retained only in the in-memory C workspace."},
+    {"decision-list", "List current decision snapshots", "Archive", FA_STATUS_C_NATIVE, FA_ROUTE_C_API, "Function Access → decision-list", "Lists current in-memory snapshots and current workspace counters; no SQLite persistence is implied."},
     {"function-access-c", "Native C function access registry", "Developer tools", FA_STATUS_C_NATIVE, FA_ROUTE_C_API, "native/function_access", "Searchable C11 inventory with direct dispatch into the bounded decision core; durable host adapters remain separate."},
 };
 const size_t fa_project_item_count = sizeof(fa_project_items) / sizeof(fa_project_items[0]);
