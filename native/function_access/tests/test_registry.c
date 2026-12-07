@@ -1,4 +1,30 @@
 #include "ivh/function_access.h"
+
 #include <assert.h>
 #include <stddef.h>
-int main(void){size_t n=0u;const fa_item*a=fa_registry_items(&n);const fa_item*m[8];assert(fa_registry_validate());assert(a&&n>0u);assert(fa_registry_find(a[0].id)==a);assert(fa_registry_find_matches("",m,8u)==n);assert(fa_registry_find_matches("missing-capability-id",m,8u)==0u);return 0;}
+#include <string.h>
+
+int main(void)
+{
+    size_t count = 0u;
+    const fa_item *items = fa_registry_items(&count);
+    const fa_item *matches[8];
+    char output[128];
+
+    assert(fa_registry_validate());
+    assert(items != NULL);
+    assert(count > 0u);
+    assert(fa_registry_find(items[0].id) == &items[0]);
+    assert(fa_registry_find(NULL) == NULL);
+    assert(fa_registry_find("ivh-id-that-does-not-exist") == NULL);
+    assert(fa_registry_find_matches("", matches, 8u) == count);
+    assert(fa_registry_find_matches("this-string-should-not-match", matches, 8u) == 0u);
+    assert(strcmp(fa_status_name(FA_STATUS_C_NATIVE), "c-native") == 0);
+    assert(strcmp(fa_route_name(FA_ROUTE_NONE), "none") == 0);
+    assert(fa_registry_action_available("decision-create") == 1);
+    assert(fa_registry_action_available("ivh-id-that-does-not-exist") == 0);
+    assert(fa_registry_execute("ivh-id-that-does-not-exist", "", output,
+                               sizeof(output)) == FA_ACTION_NOT_FOUND);
+    assert(strstr(output, "Unknown function ID") != NULL);
+    return 0;
+}
