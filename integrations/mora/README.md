@@ -35,3 +35,7 @@ The current implementation and its documented host-adapter boundaries remain aut
 ## Visual reference
 
 The future panel follows the warm boutique/editorial target: linen and ivory work surfaces, espresso and cocoa structure, sand/champagne raised surfaces, and restrained burgundy/clay signals. Use soft diffuse lighting, matte materials and low visual noise. Lifecycle and audit meaning must remain explicit in text and icons; colour alone is never the status. This is a design target, not a claim that a rendered panel has passed contrast or accessibility validation.
+
+## Mora window profile
+
+See [window-profile.v1.json](window-profile.v1.json). Ynifed is an embedded decision-context panel with a timeline as its main surface and snapshot, alternatives, temporal relations and audit evidence in the context area. Hiding the panel preserves the selected snapshot. Every mutation remains an explicit call to a validated Ynifed operation; audit history remains append-only and Git ghost-branch inspection remains read-only. The profile remains **specified, not activated**.
