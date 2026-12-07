@@ -1,6 +1,5 @@
 #include "ynifed.h"
 
-#include <ctype.h>
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,6 +34,18 @@ static void set_error(char *out, size_t capacity, const char *message) {
         (void)snprintf(out, capacity, "%s", message != NULL ? message : "unknown error");
     }
 }
+
+static int ascii_space(unsigned char c) {
+    return c == (unsigned char)' ' || c == (unsigned char)'\\t' || c == (unsigned char)'\\n' ||
+           c == (unsigned char)'\\r' || c == (unsigned char)'\\v' || c == (unsigned char)'\\f';
+}
+
+static int ascii_digit(unsigned char c) { return c >= (unsigned char)'0' && c <= (unsigned char)'9'; }
+static int ascii_alpha(unsigned char c) {
+    return (c >= (unsigned char)'A' && c <= (unsigned char)'Z') ||
+           (c >= (unsigned char)'a' && c <= (unsigned char)'z');
+}
+static int ascii_alnum(unsigned char c) { return ascii_alpha(c) || ascii_digit(c); }
 
 static int fixed_string(const char *value, size_t capacity) {
     return value != NULL && capacity > 0u && memchr(value, '\0', capacity) != NULL;
@@ -83,7 +94,7 @@ static int lex_next(Parser *parser) {
     for (;;) {
         c = peek_char(parser);
         if (c == '\0') break;
-        if (isspace((unsigned char)c)) {
+        if (ascii_space((unsigned char)c)) {
             (void)take_char(parser);
             continue;
         }
@@ -125,18 +136,18 @@ static int lex_next(Parser *parser) {
         if (c != '"') return parser_error(parser, "unterminated string");
         return 1;
     }
-    if (isdigit((unsigned char)c)) {
+    if (ascii_digit((unsigned char)c)) {
         parser->token.kind = TOK_NUMBER;
         if (!append_token_char(parser, &used, c)) return 0;
-        while (isdigit((unsigned char)peek_char(parser))) {
+        while (ascii_digit((unsigned char)peek_char(parser))) {
             if (!append_token_char(parser, &used, take_char(parser))) return 0;
         }
         return 1;
     }
-    if (isalpha((unsigned char)c) || c == '_') {
+    if (ascii_alpha((unsigned char)c) || c == '_') {
         parser->token.kind = TOK_WORD;
         if (!append_token_char(parser, &used, c)) return 0;
-        while (isalnum((unsigned char)peek_char(parser)) || peek_char(parser) == '_' ||
+        while (ascii_alnum((unsigned char)peek_char(parser)) || peek_char(parser) == '_' ||
                peek_char(parser) == '-' || peek_char(parser) == '.') {
             if (!append_token_char(parser, &used, take_char(parser))) return 0;
         }
@@ -175,6 +186,7 @@ static int read_number(Parser *p, uint64_t *out) {
     errno = 0;
     value = strtoull(p->token.text, &end, 10);
     if (errno != 0 || end == p->token.text || *end != '\0') return parser_error(p, "integer is out of range");
+    if (value > UINT64_MAX) return parser_error(p, "integer exceeds uint64 range");
     *out = (uint64_t)value;
     return next(p);
 }
@@ -381,7 +393,7 @@ static int valid_id(const char *s) {
     if (s == NULL || *s == '\0') return 0;
     for (i = 0u; s[i] != '\0'; ++i) {
         unsigned char c = (unsigned char)s[i];
-        if (!(isalnum(c) || c == '_' || c == '-' || c == '.')) return 0;
+        if (!(ascii_alnum(c) || c == '_' || c == '-' || c == '.')) return 0;
     }
     return 1;
 }
@@ -424,7 +436,7 @@ int ynifed_trace(const YnifedDocument *d, const char *source_id, const char *tar
     *route_length = 0u;
     if (d == NULL || route == NULL || source_id == NULL || target_id == NULL ||
         d->repository_count == 0u || d->repository_count > YNIFED_MAX_REPOSITORIES ||
-        d->link_count > YNIFED_MAX_LINKS || max_depth >= YNIFED_PATH_CAP) return 0;
+        d->link_count > YNIFED_MAX_LINKS || max_depth > YNIFED_MAX_TRACE_DEPTH) return 0;
     for (i = 0u; i < d->repository_count; ++i)
         if (!fixed_string(d->repositories[i].id, sizeof(d->repositories[i].id))) return 0;
     for (i = 0u; i < d->link_count; ++i)
@@ -474,7 +486,7 @@ int ynifed_validate(const YnifedDocument *d, char *error, size_t error_capacity)
         d->limits.max_repositories == 0u || d->limits.max_repositories > YNIFED_MAX_REPOSITORIES ||
         d->limits.max_links == 0u || d->limits.max_links > YNIFED_MAX_LINKS ||
         d->limits.max_contracts > YNIFED_MAX_CONTRACTS || d->limits.max_depth == 0u ||
-        d->limits.max_depth >= YNIFED_PATH_CAP) {
+        d->limits.max_depth > YNIFED_MAX_TRACE_DEPTH) {
         set_error(error, error_capacity, "resource limits are invalid or exceed native hard bounds"); return 0;
     }
     if (d->repository_count == 0u || d->repository_count > d->limits.max_repositories ||
