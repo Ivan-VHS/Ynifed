@@ -3,7 +3,11 @@ project(YnifedNative VERSION 0.3.0 LANGUAGES C)
 
 include(CTest)
 
-set(CMAKE_C_STANDARD 11)
+set(YNIFED_C_STANDARD "11" CACHE STRING "Native frontend C standard (11 or 17)")
+if(NOT YNIFED_C_STANDARD MATCHES "^(11|17)$")
+    message(FATAL_ERROR "YNIFED_C_STANDARD must be 11 or 17")
+endif()
+set(CMAKE_C_STANDARD ${YNIFED_C_STANDARD})
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
