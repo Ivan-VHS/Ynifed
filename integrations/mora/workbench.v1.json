@@ -1,0 +1,49 @@
+{
+  "$schema": "https://github.com/Ivan-VHS/DAK/blob/main/schemas/mora-workbench.v1.schema.json",
+  "schema": "mora.workbench.v1",
+  "version": 1,
+  "id": "ynifed",
+  "project": "Ivan-VHS/Ynifed",
+  "repository": "https://github.com/Ivan-VHS/Ynifed",
+  "display_name": "Ynifed Decision Archive",
+  "summary": "Local decision-history workspace for snapshots, alternatives, temporal links, source context and audit review.",
+  "kind": "decision_archive",
+  "surface": {
+    "mode": "panel_only",
+    "entrypoint": null,
+    "default_view": "decision_timeline"
+  },
+  "theme": {
+    "theme_environment": "MORA_THEME_MODE",
+    "themes": ["dark", "light"],
+    "inherits_shell_tokens": true,
+    "supports_reduced_motion": true
+  },
+  "policy": {
+    "local_only": true,
+    "network_access": false,
+    "external_process_launch": false,
+    "auto_execute": false,
+    "writes": "explicit_user_action"
+  },
+  "capabilities": [
+    "decision-snapshot-browsing",
+    "decision-timeline",
+    "alternative-comparison",
+    "temporal-relationship-navigation",
+    "source-context-navigation",
+    "audit-chain-review",
+    "archive-metadata-review"
+  ],
+  "constraints": [
+    "Ynifed remains authoritative for snapshot data, lifecycle transitions, archive records and audit verification.",
+    "Mora must not silently capture, mutate, abandon, supersede or delete decisions.",
+    "Every state-changing action requires an explicit user gesture and a Ynifed-owned validated operation.",
+    "Git ghost-branch inventory remains read-only; the panel must not create, move or delete Git references.",
+    "No remote synchronization, background polling or shell-command execution is introduced."
+  ],
+  "maturity": {
+    "status": "specified",
+    "verification_status": "not_run"
+  }
+}
