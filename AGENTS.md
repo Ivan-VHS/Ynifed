@@ -1,23 +1,42 @@
 # Ynifed repository engineering agreement
 
-Ynifed is a decision-context archive. Its source of truth is the versioned decision snapshot and temporal relationship model, together with preserved provenance and the durable archive/storage records.
+Ynifed owns durable decision context and a bounded declarative language for recording the Ivan-VHS inter-repository topology, typed contracts, evidence maturity and read-only impact paths. It does not merge peer source trees or replace the independent ownership of their languages and products.
 
 ## Scope and ownership
 
-- Keep the product focused on decision snapshots, alternatives, lifecycle, temporal relations, context bindings, audit history and reproducible export.
-- Reaper owns domain contracts and workflow semantics; the existing host adapter remains responsible for SQLite, filesystem and Git I/O within the documented compatibility boundary.
-- Do not claim that temporal diff, covenant checks or architecture-risk indices are semantic proofs or calibrated probabilities.
+- Preserve decision snapshots, alternatives, lifecycle, temporal relations, source bindings, audit history, durable archives and reproducible exports.
+- YNI (\`.yni\`) owns declarative federation manifests, directed peer links, interface IDs, contract clauses, effect declarations and read-only penetration/reachability traces.
+- The YNI native front end is implemented in C11. It validates declarations and computes paths over local manifest data; it does not execute arbitrary code or perform network, GitHub, credential, device, driver or filesystem-write operations.
+- A \`penetration\` is a read-only reachability/change-impact trace, never an access attempt or security exploit.
+- Reaper remains the federation policy and general-purpose language authority. Its \`.rpr\` contracts remain source-level unless the pinned Reaper parser/runtime actually executes them.
+- Keep existing archive/storage compatibility adapters within their documented scope. Do not add new Python product logic or expand the compatibility adapter into a general product language.
 
 ## VHS three-workstream routing (mandatory)
 
-Use the [VHS Language Work Router v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/LANGUAGE_WORK_ROUTER_V1.md) and its [machine-readable registry](https://github.com/Ivan-VHS/Reaper/blob/main/.vhs/language-work-router.v1.json) before every non-trivial cross-repository task.
-Read this repository's local `.vhs/workstream-map.v1.json` and validate it with the mirrored `.vhs/workstream-map.v1.schema.json`; local scope refines the central route but never overrides canonical language ownership.
+Use the [VHS Language Work Router v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/LANGUAGE_WORK_ROUTER_V1.md) and its [machine-readable registry](https://github.com/Ivan-VHS/Reaper/blob/main/.vhs/language-work-router.v1.json) before every non-trivial cross-repository task. Read this repository's local \`.vhs/workstream-map.v1.json\` and validate it with the mirrored \`.vhs/workstream-map.v1.schema.json\`; local scope refines the central route but never overrides canonical language ownership.
 
-- Classify work as Language Engineering, Hardware & Native Engineering, or Domain & Integration Engineering. Ynifed's primary stream is Domain & Integration Engineering.
-- Ynifed is a decision-context archive, not a fifth executable language and not a hardware implementation target. Reaper owns domain/workflow semantics; keep the existing Python adapter limited to documented SQLite, filesystem and Git host I/O.
-- Route broad “улучшить железо” implementation work to Pytyliki. Use OPlague only for read-only hardware/driver evidence; use VentuSample only for offline audio/DSP; use Ynifed to preserve decisions, alternatives, provenance and audit context.
-- Reaper contract changes must remain within the documented Reaper source modules and be checked against the actual Reaper parser/runtime maturity. Do not infer native execution from static contract tests.
-- Preserve snapshot identity, lifecycle, temporal relation constraints, WAL/backup behavior, archive versions and audit-chain continuity. Do not mass-move source files to mirror the three workstream labels.
+- Classify work as Language Engineering, Hardware & Native Engineering, or Domain & Integration Engineering. Ynifed's primary stream remains Domain & Integration Engineering; the YNI grammar/front end is a bounded supporting surface, not a general-purpose language-federation member.
+- Reaper owns its language semantics and federation policy; Ynifed owns YNI manifest semantics and archive/domain integration.
+- Pytyliki owns native hardware/system mechanisms. Use OPlague only for read-only device/driver evidence. VentuSample retains audio-domain ownership. DAK remains the OS/kernel/boot target. Kaskad relationships remain mathematical artifacts only.
+- Do not move code between repositories merely to mirror workstream labels.
+
+## Federation and contract integrity
+
+- Keep repository IDs, directed link IDs, interface IDs, versions, transport, maturity and ownership explicit.
+- An edge marked \`planned\`, \`specified_only\` or \`source_pinned_only\` is never treated as an installed runtime dependency.
+- Every non-empty link has an explicit contract with preconditions, postconditions and an effect from the YNI v1 allowlist.
+- Every absent relationship is explicit as \`none / not-applicable.v1 / not_applicable\` when the matrix declares completeness.
+- Preserve the six-repository federation boundary and its 30 directed non-self pairs unless the canonical Reaper policy is versioned and updated first.
+- Kaskad may exchange mathematical artifacts with Reaper only. No native ABI, runtime, build or hardware dependency is allowed.
+- Validate duplicate IDs, duplicate ordered pairs, missing endpoints, maturity/transport mismatches, contract coverage and path bounds before accepting a manifest.
+
+## Resource and security boundaries
+
+- The v1 bundle metadata ceiling is 524,288,000 bytes (500 MiB); the \`.yni\` source manifest ceiling is 8 MiB.
+- Apply checked count/depth/token bounds before publishing a parsed document. The native front end must fail closed on malformed or over-budget data.
+- YNI v1 effects are limited to \`read_only\`, \`bounded_json\`, \`native_ffi_opt_in\`, \`git_pin_read_only\` and \`artifact_only\`, with transport/effect parity checks.
+- No v1 effect grants network access, credential access, repository writes, firmware/device mutation, driver load or arbitrary command execution.
+- A 500 MiB declared budget is not evidence of a built binary packer, streaming import/export or successful 500 MiB round-trip. Mark these as planned until actually implemented and tested.
 
 ## Data integrity and lifecycle
 
@@ -25,16 +44,17 @@ Read this repository's local `.vhs/workstream-map.v1.json` and validate it with 
 - Rejected transitions must not partially alter snapshots or relationships.
 - Preserve transaction/WAL behavior, consistent backups, archive versioning and audit-chain continuity. Test interruption/reopen/recovery, malformed archives, tampered records and repeated exports.
 - EVSP imports must validate magic/version, lengths, CRC, bounds and trailing-data policy before publishing any restored state.
-- Keep hashes, optional signatures and trusted timestamps distinct. Do not imply external timestamp authority unless one is configured and verified.
+- Keep hashes, optional signatures and trusted timestamps distinct.
 
 ## Engineering and verification
 
-- Preserve serialized formats and IDs; migrations require versioned compatibility and round-trip fixtures.
-- Add positive, negative, boundary, corruption and deterministic replay tests for changed behavior.
-- Keep Python/host I/O as the documented compatibility adapter; do not add new third-language product logic or runtime dependencies.
-- Record exact commands and results. A successful metadata check is not evidence that the Reaper parser/runtime executed a contract.
-- Keep changes focused and reviewable; do not mass-rename or rewrite the archive schema without migration evidence.
+- Public C APIs define ownership, capacities, bounds, error behavior and deterministic output.
+- Add positive, negative, malformed-input, boundary, duplicate, graph-reachability and failure-path tests for changed behavior.
+- Compile the YNI front end as C11 with \`-Wall -Wextra -Wpedantic -Werror\` and run \`make -C native test\`.
+- Keep Reaper source checks, YNI native tests and existing archive adapter tests as separate evidence classes.
+- Record exact commands and results. A successful native manifest check does not prove remote peer behavior or a peer runtime integration.
+- Preserve snapshot identity, lifecycle, temporal relation constraints, WAL/backup behavior, archive versions and audit-chain continuity.
 
-## AutoForge ecosystem hardening
+## Change control
 
-Use the [VHS AutoForge Ecosystem Hardening Standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/AUTOFORGE_ECOSYSTEM_HARDENING_V1.md) as the cross-repository adoption map. Apply the Ynifed section only. Treat its criteria as acceptance gates, not feature claims.
+Use focused feature branches and pull requests. Do not merge, publish releases, change branch protection or perform risky hardware/firmware actions without the applicable authorization. No source tree is copied or flattened to simulate integration.

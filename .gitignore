@@ -11,6 +11,7 @@ venv/
 htmlcov/
 build/
 dist/
+native/build/
 *.db
 *.db-shm
 *.db-wal

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Native inter-repository language preview
+
+- Added YNI v1, a bounded declarative \`.yni\` language for repository topology, directed links, typed contracts, evidence maturity and read-only impact traces.
+- Added a C11 lexer/parser, semantic validator, resource-bound enforcement and shortest-path tracer.
+- Added the canonical six-repository, 30-edge fixture with 15 explicit non-empty-link contracts and three read-only penetration traces.
+- Added positive/negative tests for matrix completeness, duplicate edges, 500 MiB resource cap, maturity/transport parity, effect allowlists and read-only trace policy.
+- Added native C11 CI validation without changing the existing archive IDs, SQLite schema, WAL, EVSP format or audit history.
+- Documented that binary bundle packing, streaming transfer and a full 500 MiB round-trip remain unimplemented.
+
 ## Unreleased — Contract-first architecture
 
 - Added a central Reaper Pact catalog for snapshot preconditions, state/revision invariants, lifecycle and graph transitions, archive bounds, resource budgets and declared host effects.

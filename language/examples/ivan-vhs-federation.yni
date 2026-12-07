@@ -1,0 +1,144 @@
+# Canonical six-repository topology, imported from the Reaper federation v1 model.
+# This manifest is descriptive: it never connects to GitHub or executes peer code.
+federation "ivan-vhs" version "1.0.0" {
+    matrix directed_complete;
+
+    limits {
+        bundle_bytes 524288000;
+        max_repositories 16;
+        max_links 128;
+        max_contracts 64;
+        max_depth 8;
+    }
+
+    repository "dak" url "https://github.com/Ivan-VHS/DAK" role "operating-system";
+    repository "reaper" url "https://github.com/Ivan-VHS/Reaper" role "language-and-policy";
+    repository "pytyliki" url "https://github.com/Ivan-VHS/Pytyliki" role "native-mechanisms";
+    repository "oplague" url "https://github.com/Ivan-VHS/OPlague" role "read-only-inspection";
+    repository "ventusample" url "https://github.com/Ivan-VHS/VentuSample" role "offline-audio";
+    repository "kaskad" url "https://github.com/Ivan-VHS/Kaskad" role "mathematical-research";
+
+    # DAK outgoing relationships
+    link "dak" -> "reaper" transport "bounded-json" interface "dak.hardware-inventory.v1" maturity "partial";
+    link "dak" -> "pytyliki" transport "none" interface "not-applicable.v1" maturity "not_applicable";
+    link "dak" -> "oplague" transport "none" interface "not-applicable.v1" maturity "not_applicable";
+    link "dak" -> "ventusample" transport "none" interface "not-applicable.v1" maturity "not_applicable";
+    link "dak" -> "kaskad" transport "none" interface "not-applicable.v1" maturity "not_applicable";
+
+    # Reaper outgoing relationships
+    link "reaper" -> "dak" transport "reaper-language-contract" interface "reaper.dak-toolchain.v1" maturity "planned";
+    link "reaper" -> "pytyliki" transport "native-ffi" interface "pytyliki.c-abi.v1" maturity "implemented";
+    link "reaper" -> "oplague" transport "bounded-json" interface "reaper.oplage-comparison.v1" maturity "implemented";
+    link "reaper" -> "ventusample" transport "bounded-json" interface "ventusample.render-request.v1" maturity "planned";
+    link "reaper" -> "kaskad" transport "mathematical-artifact" interface "reaper.kaskad.math-input.v1" maturity "planned";
+
+    # Pytyliki outgoing relationships
+    link "pytyliki" -> "dak" transport "git-submodule-pin" interface "pytyliki.source-pin.v1" maturity "source_pinned_only";
+    link "pytyliki" -> "reaper" transport "native-ffi" interface "pytyliki.c-abi.v1" maturity "implemented";
+    link "pytyliki" -> "oplague" transport "native-ffi" interface "pytyliki.c-abi.v1" maturity "implemented";
+    link "pytyliki" -> "ventusample" transport "none" interface "not-applicable.v1" maturity "not_applicable";
+    link "pytyliki" -> "kaskad" transport "none" interface "not-applicable.v1" maturity "not_applicable";
+
+    # OPlague outgoing relationships
+    link "oplague" -> "dak" transport "bounded-json" interface "oplage.gpu-telemetry.v1" maturity "partial";
+    link "oplague" -> "reaper" transport "bounded-json" interface "oplage.device-snapshot.v1" maturity "implemented";
+    link "oplague" -> "pytyliki" transport "native-ffi" interface "pytyliki.c-abi.v1" maturity "implemented";
+    link "oplague" -> "ventusample" transport "none" interface "not-applicable.v1" maturity "not_applicable";
+    link "oplague" -> "kaskad" transport "none" interface "not-applicable.v1" maturity "not_applicable";
+
+    # VentuSample outgoing relationships
+    link "ventusample" -> "dak" transport "git-submodule-pin" interface "ventusample.source-pin.v1" maturity "source_pinned_only";
+    link "ventusample" -> "reaper" transport "bounded-json" interface "ventusample.pack.v1" maturity "specified_only";
+    link "ventusample" -> "pytyliki" transport "none" interface "not-applicable.v1" maturity "not_applicable";
+    link "ventusample" -> "oplague" transport "none" interface "not-applicable.v1" maturity "not_applicable";
+    link "ventusample" -> "kaskad" transport "none" interface "not-applicable.v1" maturity "not_applicable";
+
+    # Kaskad remains mathematics-only
+    link "kaskad" -> "dak" transport "none" interface "not-applicable.v1" maturity "not_applicable";
+    link "kaskad" -> "reaper" transport "mathematical-artifact" interface "kaskad.reaper.math-evidence.v1" maturity "planned";
+    link "kaskad" -> "pytyliki" transport "none" interface "not-applicable.v1" maturity "not_applicable";
+    link "kaskad" -> "oplague" transport "none" interface "not-applicable.v1" maturity "not_applicable";
+    link "kaskad" -> "ventusample" transport "none" interface "not-applicable.v1" maturity "not_applicable";
+
+    # Typed contracts: each non-empty edge has preconditions, postconditions and a bounded effect.
+    contract "dak-reaper-inventory" from "dak" to "reaper" version "1.0.0" status "partial" {
+        requires "inventory-export-is-explicit";
+        ensures "snapshot-retains-source-provenance";
+        effect "bounded_json";
+    }
+    contract "reaper-dak-toolchain" from "reaper" to "dak" version "1.0.0" status "planned" {
+        requires "toolchain-contract-is-versioned";
+        ensures "no-kernel-code-is-loaded-by-peer";
+        effect "read_only";
+    }
+    contract "reaper-pytyliki-abi" from "reaper" to "pytyliki" version "1.0.0" status "implemented" {
+        requires "trusted-library-path-is-explicit";
+        ensures "fixed-width-abi-and-caller-owned-buffers";
+        effect "native_ffi_opt_in";
+    }
+    contract "reaper-oplage-comparison" from "reaper" to "oplague" version "1.0.0" status "implemented" {
+        requires "device-evidence-is-versioned";
+        ensures "comparison-preserves-read-only-provenance";
+        effect "bounded_json";
+    }
+    contract "reaper-ventu-render-request" from "reaper" to "ventusample" version "1.0.0" status "planned" {
+        requires "render-request-is-bounded";
+        ensures "no-live-device-or-DAW-effect-is-implied";
+        effect "bounded_json";
+    }
+    contract "reaper-kaskad-math-input" from "reaper" to "kaskad" version "1.0.0" status "planned" {
+        requires "mathematical-artifact-has-provenance";
+        ensures "computation-is-not-labelled-as-proof";
+        effect "artifact_only";
+    }
+    contract "pytyliki-dak-source-pin" from "pytyliki" to "dak" version "1.0.0" status "source_pinned_only" {
+        requires "exact-source-commit-is-recorded";
+        ensures "pin-is-not-misreported-as-runtime-integration";
+        effect "git_pin_read_only";
+    }
+    contract "pytyliki-reaper-abi" from "pytyliki" to "reaper" version "1.0.0" status "implemented" {
+        requires "abi-version-is-checked";
+        ensures "native-call-is-explicit-and-bounded";
+        effect "native_ffi_opt_in";
+    }
+    contract "pytyliki-oplage-abi" from "pytyliki" to "oplague" version "1.0.0" status "implemented" {
+        requires "trusted-c-abi-is-pinned";
+        ensures "inspection-remains-read-only";
+        effect "native_ffi_opt_in";
+    }
+    contract "oplage-dak-telemetry" from "oplague" to "dak" version "1.0.0" status "partial" {
+        requires "telemetry-is-read-only";
+        ensures "unknown-values-remain-unknown";
+        effect "bounded_json";
+    }
+    contract "oplage-reaper-snapshot" from "oplague" to "reaper" version "1.0.0" status "implemented" {
+        requires "snapshot-schema-and-size-are-validated";
+        ensures "source-and-fingerprint-are-preserved";
+        effect "bounded_json";
+    }
+    contract "oplage-pytyliki-abi" from "oplague" to "pytyliki" version "1.0.0" status "implemented" {
+        requires "native-library-is-explicitly-selected";
+        ensures "no-driver-or-device-mutation";
+        effect "native_ffi_opt_in";
+    }
+    contract "ventu-dak-source-pin" from "ventusample" to "dak" version "1.0.0" status "source_pinned_only" {
+        requires "source-revision-is-exact";
+        ensures "source-pin-is-not-runtime-dependency";
+        effect "git_pin_read_only";
+    }
+    contract "ventu-reaper-pack" from "ventusample" to "reaper" version "1.0.0" status "specified_only" {
+        requires "pack-manifest-is-versioned";
+        ensures "no-renderer-execution-is-implied";
+        effect "bounded_json";
+    }
+    contract "kaskad-reaper-evidence" from "kaskad" to "reaper" version "1.0.0" status "planned" {
+        requires "evidence-retains-mathematical-context";
+        ensures "artifacts-do-not-replace-proof";
+        effect "artifact_only";
+    }
+
+    # A penetration is a read-only impact/reachability trace across declared links.
+    penetration "dak-to-pytyliki-impact" from "dak" to "pytyliki" max_depth 2 mode "read_only";
+    penetration "oplague-to-dak-impact" from "oplague" to "dak" max_depth 1 mode "read_only";
+    penetration "kaskad-to-reaper-math" from "kaskad" to "reaper" max_depth 1 mode "read_only";
+}
