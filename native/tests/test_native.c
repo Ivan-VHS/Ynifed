@@ -1,13 +1,19 @@
 #include "ynifed.h"
 
-#include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#define CHECK(condition) do { \
+    if (!(condition)) { \
+        (void)fprintf(stderr, "CHECK failed at %s:%d: %s\\n", __FILE__, __LINE__, #condition); \
+        exit(EXIT_FAILURE); \
+    } \
+} while (0)
+
 static void write_fixture(const char *path, const void *data, size_t size) {
     FILE *file = fopen(path, "wb");
-    assert(file != NULL);
+    CHECK(file != NULL);
     assert(fwrite(data, 1u, size, file) == size);
     assert(fclose(file) == 0);
 }
@@ -21,6 +27,22 @@ int main(void) {
     size_t i;
     assert(ynifed_parse_file("../language/examples/ivan-vhs-federation.yni", document, error, sizeof(error)));
     assert(ynifed_validate(document, error, sizeof(error)));
+    /* Public validation rejects hostile counters before indexing fixed arrays. */
+    {
+        YnifedDocument *invalid = (YnifedDocument *)malloc(sizeof(*invalid));
+        CHECK(invalid != NULL); *invalid = *document;
+        invalid->contracts[0].effect_count = YNIFED_MAX_CONTRACT_ITEMS + 1u;
+        CHECK(!ynifed_validate(invalid, error, sizeof(error))); free(invalid);
+    }
+    {
+        YnifedDocument *invalid = (YnifedDocument *)malloc(sizeof(*invalid));
+        CHECK(invalid != NULL); *invalid = *document;
+        memset(invalid->repositories[0].id, 'X', sizeof(invalid->repositories[0].id));
+        CHECK(!ynifed_validate(invalid, error, sizeof(error))); free(invalid);
+    }
+    CHECK(!ynifed_trace(document, NULL, "dak", 1u, route, YNIFED_PATH_CAP, &route_length));
+    CHECK(!ynifed_trace(document, "dak", "pytyliki", YNIFED_PATH_CAP, route, YNIFED_PATH_CAP, &route_length));
+    CHECK(route_length == 0u);
     assert(document->repository_count == 6u);
     assert(document->link_count == 30u);
     assert(document->contract_count == 15u);
@@ -84,7 +106,7 @@ int main(void) {
     {
         static const char nul_source[] =
             "federation \"nul\" version \"1\" { }\0ignored";
-        write_fixture("build/embedded-nul.yni", nul_source, sizeof(nul_source) - 1u);
+        write_fixture("native-embedded-nul.yni", nul_source, sizeof(nul_source) - 1u);
         assert(!ynifed_parse_file("build/embedded-nul.yni", document, error, sizeof(error)));
         (void)remove("build/embedded-nul.yni");
     }
@@ -95,7 +117,7 @@ int main(void) {
             "limits { bundle_bytes 100; max_repositories 1; max_links 1; max_contracts 1; max_depth 1; }"
             "limits { bundle_bytes 100; max_repositories 1; max_links 1; max_contracts 1; max_depth 1; }"
             "}";
-        write_fixture("build/duplicate-limits.yni", duplicate_limits, sizeof(duplicate_limits) - 1u);
+        write_fixture("native-duplicate-limits.yni", duplicate_limits, sizeof(duplicate_limits) - 1u);
         assert(!ynifed_parse_file("build/duplicate-limits.yni", document, error, sizeof(error)));
         (void)remove("build/duplicate-limits.yni");
     }
