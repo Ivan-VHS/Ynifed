@@ -102,3 +102,7 @@ MIT. См. LICENSE.
 Ynifed now publishes a specified, panel-only integration contract for the Mora desktop. The planned panel presents decision snapshots, alternatives, temporal relationships, source context and audit evidence. State-changing actions remain Ynifed-owned and require explicit user confirmation; Git inventory remains read-only.
 
 See [Mora integration](integrations/mora/README.md) and the [machine-readable workbench contract](integrations/mora/workbench.v1.json).
+
+## Ecosystem mesh
+
+This repository participates in the reciprocal [Ivan-VHS eight-repository mesh](docs/IVAN_VHS_EIGHT_REPOSITORY_MESH_V1.md). The local peer profile defines its exports, imports and boundaries; runtime integration is claimed only after pair-level verification.
