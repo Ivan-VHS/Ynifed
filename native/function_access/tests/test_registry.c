@@ -51,10 +51,10 @@ int main(void)
         "1123456789abcdef0123456789abcdef|Second decision|tester|Ynifed|220",
         output, sizeof(output)) == FA_ACTION_OK);
     assert(fa_registry_execute("decision-branch",
-        "branch-1|0123456789abcdef0123456789abcdef|Alternative path|test branch|230",
+        "branch-1|0123456789abcdef0123456789abcdef|Alternative path|test branch|180",
         output, sizeof(output)) == FA_ACTION_OK);
     assert(fa_registry_execute("decision-relate",
-        "0123456789abcdef0123456789abcdef|1123456789abcdef0123456789abcdef|extends|contract test relation",
+        "1123456789abcdef0123456789abcdef|0123456789abcdef0123456789abcdef|extends|contract test relation",
         output, sizeof(output)) == FA_ACTION_OK);
     assert(fa_registry_execute("decision-transition",
         "0123456789abcdef0123456789abcdef|active|activate for test|240",
