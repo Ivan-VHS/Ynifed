@@ -16,6 +16,7 @@
 #define YNIFED_TEXT_CAP 256u
 #define YNIFED_EFFECT_CAP 64u
 #define YNIFED_PATH_CAP 64u
+#define YNIFED_MAX_TRACE_DEPTH (YNIFED_PATH_CAP - 1u)
 
 typedef struct {
     char id[YNIFED_ID_CAP];
@@ -76,13 +77,22 @@ typedef struct {
     size_t penetration_count;
 } YnifedDocument;
 
-/* Parse and validate are deterministic and perform no host/network side effects. */
+/*
+ * File parsing is a host-I/O boundary. It owns a bounded temporary allocation
+ * (at most YNIFED_MAX_SOURCE_BYTES + 1 bytes) and frees it before returning.
+ * The caller owns document and error storage. On failure document is zeroed.
+ * error may be NULL when error_capacity is zero.
+ */
 int ynifed_parse_file(const char *path, YnifedDocument *document,
                       char *error, size_t error_capacity);
 int ynifed_validate(const YnifedDocument *document,
                     char *error, size_t error_capacity);
 
-/* Returns the shortest directed route. The route is an array of repository indices. */
+/*
+ * Returns a shortest directed route as repository indices. max_depth is the
+ * maximum number of edges and must be <= YNIFED_MAX_TRACE_DEPTH. route and
+ * route_length are caller-owned; route_length is set to zero on failure.
+ */
 int ynifed_trace(const YnifedDocument *document,
                  const char *source_id, const char *target_id,
                  size_t max_depth, size_t *route, size_t route_capacity,
