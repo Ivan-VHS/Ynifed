@@ -68,6 +68,9 @@ jobs:
           tar -xzf source.tar.gz --strip-components=1
       - name: Configure strict C11
         run: cmake -S native -B build/native -DYNIFED_ENABLE_SANITIZERS=${{ matrix.sanitizers }} -DYNIFED_C_STANDARD=${{ matrix.c_standard }} -DCMAKE_C_COMPILER=${{ matrix.cc }} -DCMAKE_BUILD_TYPE=Debug
+      - name: Static analysis (Clang)
+        if: matrix.compiler == 'clang'
+        run: clang --analyze -std=c11 -Wall -Wextra -Wpedantic -I native/include native/src/ynifed.c native/src/main.c native/tests/test_native.c
       - name: Build
         run: cmake --build build/native --config Debug --parallel 2
       - name: Test
