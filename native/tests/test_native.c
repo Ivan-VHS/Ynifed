@@ -42,6 +42,7 @@ int main(void) {
     }
     CHECK(!ynifed_trace(document, NULL, "dak", 1u, route, YNIFED_PATH_CAP, &route_length));
     CHECK(!ynifed_trace(document, "dak", "pytyliki", YNIFED_PATH_CAP, route, YNIFED_PATH_CAP, &route_length));
+    CHECK(!ynifed_trace(document, "dak", "pytyliki", 2u, route, 0u, &route_length));
     CHECK(route_length == 0u);
     CHECK(document->repository_count == 6u);
     CHECK(document->link_count == 30u);
