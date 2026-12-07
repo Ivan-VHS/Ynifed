@@ -1,6 +1,109 @@
 #include "ivh/function_access.h"
+
 #include <stdio.h>
 #include <string.h>
-static void row(const fa_item*x){printf("%-22s %-12s %-8s %s\n",x->id,fa_status_name(x->status),fa_route_name(x->route),x->name);}
-static void usage(const char*p){printf("Native C Function Access\n%s list | search <text> | show <id> | check\n",p);}
-int main(int argc,char**argv){size_t n,i;const fa_item*a=fa_registry_items(&n);if(!fa_registry_validate()){fputs("invalid registry\n",stderr);return 2;}if(argc<2){usage(argv[0]);return 0;}if(!strcmp(argv[1],"check")){printf("valid: %zu entries\n",n);return 0;}if(!strcmp(argv[1],"list")){for(i=0u;i<n;++i)row(&a[i]);return 0;}if(!strcmp(argv[1],"search")&&argc>2){const fa_item*m[256];size_t h=fa_registry_find_matches(argv[2],m,256u),s=h<256u?h:256u;for(i=0u;i<s;++i)row(m[i]);printf("%zu matches\n",h);return h?0:1;}if(!strcmp(argv[1],"show")&&argc==3){const fa_item*x=fa_registry_find(argv[2]);if(!x)return 1;printf("%s\n%s\n%s\n%s\n%s\n%s\n",x->name,x->area,fa_status_name(x->status),fa_route_name(x->route),x->entry_point,x->boundary);return 0;}usage(argv[0]);return 2;}
+
+#define FA_OUTPUT_CAPACITY 16384u
+#define FA_REQUEST_CAPACITY 4096u
+#define FA_MATCH_CAPACITY 512u
+
+static void print_item(const fa_item *item)
+{
+    printf("%-24s %-12s %-8s %-8s %s\n",
+           item->id, fa_status_name(item->status), fa_route_name(item->route),
+           fa_registry_action_available(item->id) ? "RUN" : "INFO", item->name);
+}
+
+static void print_usage(const char *program)
+{
+    printf("Function Access // Native C11\n");
+    printf("Usage:\n  %s list\n  %s search <text>\n", program, program);
+    printf("  %s show <id>\n  %s run <id> [request]\n  %s check\n",
+           program, program, program);
+    printf("\nRUN invokes a connected C backend only. INFO entries remain visible\n");
+    printf("but are not represented as executable actions.\n");
+}
+
+static int join_request(int argc, char **argv, int first, char *output, size_t capacity)
+{
+    int index;
+    size_t used = 0u;
+    if (capacity == 0u) return 0;
+    output[0] = '\0';
+    for (index = first; index < argc; ++index) {
+        const size_t length = strlen(argv[index]);
+        const size_t separator = used == 0u ? 0u : 1u;
+        if (used >= capacity || length > capacity - used - 1u ||
+            separator > capacity - used - 1u - length) return 0;
+        if (separator != 0u) output[used++] = ' ';
+        memcpy(output + used, argv[index], length);
+        used += length;
+        output[used] = '\0';
+    }
+    return 1;
+}
+
+int main(int argc, char **argv)
+{
+    size_t count;
+    size_t index;
+    const fa_item *items = fa_registry_items(&count);
+    if (!fa_registry_validate()) {
+        fputs("Function registry is invalid.\n", stderr);
+        return 2;
+    }
+    if (argc < 2) {
+        print_usage(argv[0]);
+        return 0;
+    }
+    if (strcmp(argv[1], "check") == 0) {
+        printf("registry: valid; entries: %zu\n", count);
+        for (index = 0u; index < count; ++index) {
+            if (fa_registry_action_available(items[index].id))
+                printf("action: %s\n", items[index].id);
+        }
+        return 0;
+    }
+    if (strcmp(argv[1], "list") == 0) {
+        printf("%-24s %-12s %-8s %-8s %s\n", "ID", "STATUS", "ROUTE", "ACTION", "NAME");
+        for (index = 0u; index < count; ++index) print_item(&items[index]);
+        printf("\n%zu entries\n", count);
+        return 0;
+    }
+    if (strcmp(argv[1], "search") == 0 && argc >= 3) {
+        const fa_item *matches[FA_MATCH_CAPACITY];
+        const size_t found = fa_registry_find_matches(argv[2], matches, FA_MATCH_CAPACITY);
+        const size_t shown = found < FA_MATCH_CAPACITY ? found : FA_MATCH_CAPACITY;
+        for (index = 0u; index < shown; ++index) print_item(matches[index]);
+        printf("%zu match(es)\n", found);
+        return found == 0u ? 1 : 0;
+    }
+    if (strcmp(argv[1], "show") == 0 && argc == 3) {
+        const fa_item *item = fa_registry_find(argv[2]);
+        if (item == NULL) {
+            fprintf(stderr, "Unknown function ID: %s\n", argv[2]);
+            return 1;
+        }
+        printf("ID: %s\nName: %s\nArea: %s\nStatus: %s\nRoute: %s\n",
+            item->id, item->name, item->area, fa_status_name(item->status),
+            fa_route_name(item->route));
+        printf("Action: %s\nEntry: %s\nBoundary: %s\n",
+            fa_registry_action_available(item->id) ? "connected" : "not connected",
+            item->entry_point, item->boundary);
+        return 0;
+    }
+    if (strcmp(argv[1], "run") == 0 && argc >= 3) {
+        char request[FA_REQUEST_CAPACITY];
+        char output[FA_OUTPUT_CAPACITY];
+        fa_action_result result;
+        if (!join_request(argc, argv, 3, request, sizeof(request))) {
+            fputs("Request exceeds the native action input limit.\n", stderr);
+            return 2;
+        }
+        result = fa_registry_execute(argv[2], request, output, sizeof(output));
+        printf("[%s] %s\n", fa_action_result_name(result), output);
+        return result == FA_ACTION_OK ? 0 : 1;
+    }
+    print_usage(argv[0]);
+    return 2;
+}
