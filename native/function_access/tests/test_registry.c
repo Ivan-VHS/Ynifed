@@ -32,35 +32,35 @@ int main(void)
     assert(strstr(output, "Unknown function ID") != NULL);
 
     assert(fa_registry_execute("decision-create",
-        "snapshot-1|Native C validation|tester|Ynifed|100",
+        "0123456789abcdef0123456789abcdef|Native C validation|tester|Ynifed|100",
         output, sizeof(output)) == FA_ACTION_OK);
     assert(strstr(output, "decision-create: ok") != NULL);
     assert(fa_registry_execute("decision-evolve",
-        "snapshot-1|1|Updated decision|-1",
+        "0123456789abcdef0123456789abcdef|1|Updated decision|-1",
         output, sizeof(output)) == FA_ACTION_INVALID_ARGUMENT);
     assert(fa_registry_execute("decision-evolve",
-        "snapshot-1|1|Updated decision|18446744073709551616",
+        "0123456789abcdef0123456789abcdef|1|Updated decision|18446744073709551616",
         output, sizeof(output)) == FA_ACTION_INVALID_ARGUMENT);
     assert(fa_registry_execute("decision-evolve",
-        "snapshot-1|1|Updated decision|200",
+        "0123456789abcdef0123456789abcdef|1|Updated decision|200",
         output, sizeof(output)) == FA_ACTION_OK);
     assert(fa_registry_execute("decision-evolve",
-        "snapshot-1|1|Stale update|210",
+        "0123456789abcdef0123456789abcdef|1|Stale update|210",
         output, sizeof(output)) == FA_ACTION_FAILED);
     assert(fa_registry_execute("decision-create",
-        "snapshot-2|Second decision|tester|Ynifed|220",
+        "1123456789abcdef0123456789abcdef|Second decision|tester|Ynifed|220",
         output, sizeof(output)) == FA_ACTION_OK);
     assert(fa_registry_execute("decision-branch",
-        "branch-1|snapshot-1|Alternative path|test branch|230",
+        "branch-1|0123456789abcdef0123456789abcdef|Alternative path|test branch|230",
         output, sizeof(output)) == FA_ACTION_OK);
     assert(fa_registry_execute("decision-relate",
-        "snapshot-1|snapshot-2|extends|contract test relation",
+        "0123456789abcdef0123456789abcdef|1123456789abcdef0123456789abcdef|extends|contract test relation",
         output, sizeof(output)) == FA_ACTION_OK);
     assert(fa_registry_execute("decision-transition",
-        "snapshot-1|active|activate for test|240",
+        "0123456789abcdef0123456789abcdef|active|activate for test|240",
         output, sizeof(output)) == FA_ACTION_OK);
     assert(fa_registry_execute("decision-transition",
-        "snapshot-1|accepted|accept test decision|250",
+        "0123456789abcdef0123456789abcdef|accepted|accept test decision|250",
         output, sizeof(output)) == FA_ACTION_OK);
     assert(fa_registry_execute("decision-list", "", output,
         sizeof(output)) == FA_ACTION_OK);
