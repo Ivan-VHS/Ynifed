@@ -8,7 +8,7 @@ Ynifed is a decision-context archive with a CLI, durable local storage and revie
 
 - The current product provides local CLI operations, SQLite-backed records, EVSP archives, JSON/GraphML exports and an HTML dashboard.
 - No Android/iOS project or mobile package is present.
-- Regular CI has passed on a recent main commit, but the latest native polyglot jobs failed at checkout because the run attempted to fetch a commit SHA that GitHub could not resolve as a remote ref.
+- Regular CI has passed on a recent main commit. Native polyglot CI exposed a Git object-format incompatibility: the repository uses SHA-256 objects while the hosted checkout client attempted SHA-1; the mobile-readiness branch now downloads the exact source archive instead of relying on Git checkout.
 - No release is published yet.
 
 ## Strengthening priorities
