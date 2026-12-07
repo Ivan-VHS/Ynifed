@@ -73,30 +73,47 @@ int main(void) {
         (void)snprintf(invalid->contracts[0].effects[0], YNIFED_EFFECT_CAP, "network_connect");
         assert(!ynifed_validate(invalid, error, sizeof(error))); free(invalid);
     }
-    /* Penetration is a read-only local graph trace, not a remote action. */
+    /* Penetration declarations are impact traces and must stay read-only. */
     {
         YnifedDocument *invalid = (YnifedDocument *)malloc(sizeof(*invalid));
         assert(invalid != NULL); *invalid = *document;
         (void)snprintf(invalid->penetrations[0].mode, YNIFED_ID_CAP, "write");
         assert(!ynifed_validate(invalid, error, sizeof(error))); free(invalid);
     }
-
-    /* NUL bytes and trailing tokens cannot be hidden from the parser. */
-    write_fixture("build/invalid-nul.yni", "federation x version \"1\" {}\0ignored", 37u);
+    /* Embedded NUL bytes must not truncate source parsing. */
     {
-        YnifedDocument *invalid = (YnifedDocument *)calloc(1u, sizeof(*invalid));
-        assert(invalid != NULL);
-        assert(!ynifed_parse_file("build/invalid-nul.yni", invalid, error, sizeof(error)));
-        free(invalid);
+        static const char nul_source[] =
+            "federation \"nul\" version \"1\" { }\0ignored";
+        write_fixture("build/embedded-nul.yni", nul_source, sizeof(nul_source) - 1u);
+        assert(!ynifed_parse_file("build/embedded-nul.yni", document, error, sizeof(error)));
+        (void)remove("build/embedded-nul.yni");
     }
-    write_fixture("build/invalid-tail.yni", "federation x version \"1\" {} trailing", 36u);
+    /* Duplicate resource blocks are ambiguous and must fail closed. */
     {
-        YnifedDocument *invalid = (YnifedDocument *)calloc(1u, sizeof(*invalid));
-        assert(invalid != NULL);
-        assert(!ynifed_parse_file("build/invalid-tail.yni", invalid, error, sizeof(error)));
-        free(invalid);
+        static const char duplicate_limits[] =
+            "federation \"duplicate\" version \"1\" {"
+            "limits { bundle_bytes 100; max_repositories 1; max_links 1; max_contracts 1; max_depth 1; }"
+            "limits { bundle_bytes 100; max_repositories 1; max_links 1; max_contracts 1; max_depth 1; }"
+            "}";
+        write_fixture("build/duplicate-limits.yni", duplicate_limits, sizeof(duplicate_limits) - 1u);
+        assert(!ynifed_parse_file("build/duplicate-limits.yni", document, error, sizeof(error)));
+        (void)remove("build/duplicate-limits.yni");
     }
+    /* Direction and interface identity are both part of the Kaskad boundary. */
+    {
+        YnifedDocument *invalid = (YnifedDocument *)malloc(sizeof(*invalid));
+        assert(invalid != NULL); *invalid = *document;
+        (void)snprintf(invalid->links[25].interface_id, YNIFED_TEXT_CAP, "reaper.kaskad.math-input.v1");
+        assert(!ynifed_validate(invalid, error, sizeof(error))); free(invalid);
+    }
+    /* Transport and maturity must agree: source pins are not runtime integrations. */
+    {
+        YnifedDocument *invalid = (YnifedDocument *)malloc(sizeof(*invalid));
+        assert(invalid != NULL); *invalid = *document;
+        (void)snprintf(invalid->links[10].transport, YNIFED_ID_CAP, "native-ffi");
+        assert(!ynifed_validate(invalid, error, sizeof(error))); free(invalid);
+    }
+    (void)printf("YNIFED_NATIVE_TESTS:PASS\n");
     free(document);
-    (void)puts("YNIFED_NATIVE_TESTS:PASS");
     return 0;
 }

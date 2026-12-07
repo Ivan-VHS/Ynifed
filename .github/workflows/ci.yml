@@ -1,4 +1,5 @@
 name: CI
+# This repository uses SHA-256 Git objects; keep checkout on a SHA-256-capable major.
 # Reaper contracts are statically checked; the Python archive adapter and native YNI front end are verified separately.
 
 concurrency:

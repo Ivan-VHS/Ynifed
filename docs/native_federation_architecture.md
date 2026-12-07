@@ -1,13 +1,8 @@
 # Ynifed native federation architecture
 
-**Profile:** YNI native preview 0.3.0
-**Primary workstream:** Domain & Integration Engineering
-**Native implementation language:** C11
-**Source format:** YNI v1 (`.yni`)
+## Product role
 
-## Purpose
-
-Ynifed gains a native, declarative inter-repository contract surface for repository identity, directed links, interface maturity, bounded impact traces and durable decision provenance. It does not become a universal runtime or absorb repository-owned implementations.
+Ynifed adds a first-class declarative control surface for recording the six-repository Ivan-VHS federation. It owns the normalized topology manifest, peer contract metadata, maturity ledger, read-only impact traces and durable decision provenance. It does not become a universal runtime or absorb repository-owned implementations.
 
 ## Layers
 
