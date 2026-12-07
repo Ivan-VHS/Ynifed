@@ -25,6 +25,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
 
       - name: Install native toolchain
         run: |
@@ -62,6 +64,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
 
       - name: Report Swift toolchain
         run: swift --version
