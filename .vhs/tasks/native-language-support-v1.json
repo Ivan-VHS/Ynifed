@@ -1,0 +1,10 @@
+{
+  "schema": "vhs.task-language-plan.v1",
+  "task_id": "native-language-support-v1",
+  "repository": "Ivan-VHS/Ynifed",
+  "task_kind": "code",
+  "primary_workstream": "domain-integration-engineering",
+  "primary_language": "reaper",
+  "selected_languages": ["c", "assembly", "swift", "reaper"],
+  "rationale": "Reaper remains the decision-contract owner; this bridge validates bounded snapshot IDs only and leaves Python host I/O and archive persistence unchanged."
+}
