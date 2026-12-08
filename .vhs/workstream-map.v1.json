@@ -5,82 +5,46 @@
   "repository": "Ivan-VHS/Ynifed",
   "primary_workstream": "domain-integration-engineering",
   "language_surfaces": [
-    {
-      "id": "reaper-contracts",
-      "artifact": "Reaper source-level domain contracts",
-      "status": "Contracts are statically checked; this does not prove a native Reaper parser/runtime."
-    },
-    {
-      "id": "python-host-adapter",
-      "artifact": "Python host I/O compatibility adapter",
-      "status": "Existing adapter for SQLite, filesystem and Git within the documented boundary; not a new general product language."
-    }
+    {"id": "reaper-contracts", "artifact": "Reaper source-level contracts for the decision archive domain", "status": "Source-level checks only; native Reaper parser/runtime execution is not claimed."},
+    {"id": "ynifed-native-federation-language", "artifact": "Ynifed Inter-Repository Contract Language (YNI) declarative .yni manifests", "status": "Bounded domain-specific DSL for topology, typed contracts, evidence maturity and read-only impact traces; not a general-purpose language."},
+    {"id": "ynifed-c11-frontend", "artifact": "C11 native lexer, parser, validator and graph tracer for YNI", "status": "Compiles and executes local validation and graph traversal; no network, peer-code execution or privileged effects."},
+    {"id": "archive-compatibility-adapter", "artifact": "Existing decision archive, SQLite and filesystem/Git compatibility adapters", "status": "Existing adapter behavior and persistence compatibility remain separately tested; this phase does not claim a complete C migration."}
   ],
   "workstreams": {
     "language-engineering": {
       "role": "supporting",
-      "owner": "Reaper owns language and workflow semantics; Ynifed owns only its Reaper-contract integration points",
-      "scope": [
-        "Reaper domain contract modules used by Ynifed",
-        "Compatibility and static contract tests"
-      ],
-      "path_anchors": [
-        "src/core/",
-        "src/analysis/",
-        "docs/reaper_language_design.md"
-      ],
-      "delegates": [
-        "Ivan-VHS/Reaper for grammar, semantics and runtime ownership"
-      ]
+      "owner": "Reaper owns the general language federation and policy; Ynifed owns only the bounded YNI manifest grammar and semantics.",
+      "scope": ["YNI v1 grammar, tokenizer, parser and diagnostics", "typed inter-repository declarations and effect restrictions", "native parser conformance and positive/negative language fixtures", "Reaper source-level domain contract compatibility"],
+      "path_anchors": ["language/", "native/", "docs/yni_language_v1.md", "docs/reaper_language_design.md"],
+      "delegates": ["Ivan-VHS/Reaper for general language semantics and federation policy"]
     },
     "hardware-native-engineering": {
       "role": "not-applicable",
-      "owner": "No hardware implementation ownership",
-      "scope": [
-        "Record hardware-related decisions and evidence as data only; do not access or mutate hardware"
-      ],
+      "owner": "No hardware, firmware, driver or OS implementation ownership",
+      "scope": ["Record peer ownership and read-only evidence as declarations; do not access or mutate hardware"],
       "path_anchors": [],
-      "delegates": [
-        "Ivan-VHS/Pytyliki for native hardware implementation",
-        "Ivan-VHS/OPlague for read-only device/driver evidence"
-      ]
+      "delegates": ["Ivan-VHS/Pytyliki for native hardware implementation", "Ivan-VHS/OPlague for read-only device and driver evidence", "Ivan-VHS/DAK for OS, kernel, boot and device integration"]
     },
     "domain-integration-engineering": {
       "role": "primary",
       "owner": "Ynifed",
-      "scope": [
-        "Decision snapshots, alternatives, lifecycle and temporal relations",
-        "Context bindings, audit chain, archives, backups and reproducible export"
-      ],
-      "path_anchors": [
-        "src/ynifed/",
-        "src/analysis/",
-        "src/analytics/",
-        "src/integrations/",
-        "src/maintenance/",
-        "src/security/",
-        "tests/",
-        "docs/"
-      ],
-      "delegates": [
-        "Ivan-VHS/Reaper for source-level domain/workflow contracts"
-      ]
+      "scope": ["Decision snapshots, alternatives, lifecycle and temporal relations", "Context bindings, audit chain, archives, backups and reproducible export", "Six-repository topology with 30 directed non-self relationships", "Typed peer contracts, transport/effect rules and evidence maturity ledger", "Read-only impact/reachability traces across declared links"],
+      "path_anchors": ["src/ynifed/", "src/analysis/", "src/analytics/", "src/integrations/", "src/maintenance/", "src/security/", "language/", "tests/", "docs/"],
+      "delegates": ["Ivan-VHS/Reaper for federation policy and Reaper source-level workflow contracts", "Peer repositories remain owners of their own implementations and interface evidence"]
     }
   },
   "hardware_intent_route": {
     "default_primary_repository": "Ivan-VHS/Pytyliki",
     "default_primary_language": "pytyliki",
-    "local_role": "Ynifed is never selected to implement a hardware change; use it only to persist rationale, alternatives, evidence and approval history.",
-    "handoff_conditions": [
-      "Send implementation to Pytyliki and OS-target integration to DAK when applicable.",
-      "Send read-only device/driver inventory to OPlague.",
-      "Preserve durable records and provenance without claiming Ynifed executes hardware operations."
-    ]
+    "local_role": "Ynifed records the decision, relationship and evidence; it never implements hardware changes or initiates device operations.",
+    "handoff_conditions": ["Send implementation to Pytyliki and OS-target integration to DAK when applicable.", "Send read-only device/driver inventory to OPlague.", "Keep VentuSample's audio-domain algorithms in VentuSample and Kaskad's cross-repository scope mathematical only.", "Preserve durable records and provenance without claiming Ynifed executes hardware operations."]
   },
   "guardrails": [
-    "Ynifed is a decision-context archive, not a fifth executable language.",
-    "Keep Python limited to documented host I/O compatibility; do not expand it into new canonical product logic.",
-    "Preserve snapshot IDs, temporal relations, lifecycle, WAL, backups, archive compatibility and audit-chain continuity."
+    "YNI is a bounded declarative DSL, not a general-purpose fifth language and not a shared peer runtime.",
+    "The C11 front end validates local manifests and computes read-only graph routes only; it performs no remote access or peer-code execution.",
+    "A penetration declaration is an auditable reachability/impact trace, never an access attempt or privilege grant.",
+    "The 500 MiB bundle limit is a declared resource ceiling; no binary packer or streaming 500 MiB round-trip is claimed.",
+    "Keep existing archive IDs, lifecycle, WAL, backups, EVSP compatibility and audit-chain continuity."
   ],
   "primary_language_track": "ynifed",
   "language_track": {

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Native inter-repository language preview
+
+- Added YNI v1, a bounded declarative `.yni` language for repository topology, directed links, typed contracts, evidence maturity and read-only impact traces.
+- Added a C11 lexer/parser, semantic validator, resource-bound enforcement and shortest-path tracer.
+- Added the canonical six-repository, 30-edge fixture with 15 explicit non-empty-link contracts and three read-only penetration traces.
+- Added positive/negative tests for matrix completeness, duplicate edges, 500 MiB resource cap, maturity/transport parity, effect allowlists and read-only trace policy.
+- Added native C11 CI validation without changing the existing archive IDs, SQLite schema, WAL, EVSP format or audit history.
+- Documented that binary bundle packing, streaming transfer and a full 500 MiB round-trip remain unimplemented.
+
 ## 0.3.0-alpha — Ynifed-Core language direction
 
 - Establish Ynifed-Core as an independent contract-first systems language and AOT compiler project.

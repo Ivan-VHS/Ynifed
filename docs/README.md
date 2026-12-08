@@ -6,15 +6,19 @@
 - [Proof Engine](PROOF_ENGINE.md) — verification conditions, solver protocol, soundness boundary and trusted computing base.
 - [Implementation roadmap](BOOTSTRAP_ROADMAP.md) — stages from the Alpha proof slice to native AOT and self-hosting.
 
-## Retained decision archive
+## Native federation language
 
-- [Decision archive guide](user_guide.md) — snapshots, relations, lifecycle, context bindings, audit and exports.
-- [Advanced archive capabilities](advanced_capabilities.md) — archive, audit, backup, context and report boundaries.
-- [Archive API reference](api_reference.md) — retained Python compatibility package.
+- [README](../README.md) — product overview, archive adapter, native YNI preview, build and commands.
+- [YNI language v1](yni_language_v1.md) — grammar, declarations, effects, resource envelope, commands and compatibility.
+- [Native federation architecture](native_federation_architecture.md) — C11 front end, ownership, federation evidence and implementation status.
 
-## Engineering
+## Retained decision archive & engineering contracts
 
-- [Architecture](architecture.md) — compiler/application boundaries and data flow.
-- [Contract architecture](contract_architecture.md) — formal contracts and proof evidence policy.
+- [User guide](user_guide.md) — reproducible decision-archive workflows.
+- [Advanced capabilities](advanced_capabilities.md) — lifecycle, covenant, temporal diff, Git candidates, project signals, audit chain, IDE context, EVSP archive and contract boundaries.
+- [API reference](api_reference.md) — existing archive host-adapter API.
+- [Architecture](architecture.md) — ownership, data flow, persistence and Reaper boundary.
+- [Contract-first architecture](contract_architecture.md) — Pact model, preconditions, invariants, effects, resource bounds and evidence levels.
+- [Reaper language design](reaper_language_design.md) — source contract integration and parser/runtime limitations.
 
-The compiler source lives in `src/ynifed_core/`. The retained decision archive lives in `src/ynifed/`; it is not the language runtime. The Alpha compiler currently proves only the documented pure scalar subset. Native code generation, self-hosting and kernel execution are roadmap items.
+YNI native checks execute only the declarative language's local parser, validator and graph traversal. The compiler source lives in `src/ynifed_core/`, while the pre-existing archive adapters (`src/ynifed/`), Reaper source contracts, and the YNI front end remain distinct implementation/evidence surfaces. No native Reaper execution, live peer synchronization or 500 MiB archive round-trip is implied.
