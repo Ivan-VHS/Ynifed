@@ -1,6 +1,5 @@
 #include "ynifed.h"
 
-#include <ctype.h>
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -34,6 +33,22 @@ static void set_error(char *out, size_t capacity, const char *message) {
     if (out != NULL && capacity > 0u) {
         (void)snprintf(out, capacity, "%s", message != NULL ? message : "unknown error");
     }
+}
+
+static int ascii_space(unsigned char c) {
+    return c == (unsigned char)' ' || c == (unsigned char)'\t' || c == (unsigned char)'\n' ||
+           c == (unsigned char)'\r' || c == (unsigned char)'\v' || c == (unsigned char)'\f';
+}
+
+static int ascii_digit(unsigned char c) { return c >= (unsigned char)'0' && c <= (unsigned char)'9'; }
+static int ascii_alpha(unsigned char c) {
+    return (c >= (unsigned char)'A' && c <= (unsigned char)'Z') ||
+           (c >= (unsigned char)'a' && c <= (unsigned char)'z');
+}
+static int ascii_alnum(unsigned char c) { return ascii_alpha(c) || ascii_digit(c); }
+
+static int fixed_string(const char *value, size_t capacity) {
+    return value != NULL && capacity > 0u && memchr(value, '\0', capacity) != NULL;
 }
 
 static int parser_error(Parser *parser, const char *message) {
@@ -79,7 +94,7 @@ static int lex_next(Parser *parser) {
     for (;;) {
         c = peek_char(parser);
         if (c == '\0') break;
-        if (isspace((unsigned char)c)) {
+        if (ascii_space((unsigned char)c)) {
             (void)take_char(parser);
             continue;
         }
@@ -121,18 +136,18 @@ static int lex_next(Parser *parser) {
         if (c != '"') return parser_error(parser, "unterminated string");
         return 1;
     }
-    if (isdigit((unsigned char)c)) {
+    if (ascii_digit((unsigned char)c)) {
         parser->token.kind = TOK_NUMBER;
         if (!append_token_char(parser, &used, c)) return 0;
-        while (isdigit((unsigned char)peek_char(parser))) {
+        while (ascii_digit((unsigned char)peek_char(parser))) {
             if (!append_token_char(parser, &used, take_char(parser))) return 0;
         }
         return 1;
     }
-    if (isalpha((unsigned char)c) || c == '_') {
+    if (ascii_alpha((unsigned char)c) || c == '_') {
         parser->token.kind = TOK_WORD;
         if (!append_token_char(parser, &used, c)) return 0;
-        while (isalnum((unsigned char)peek_char(parser)) || peek_char(parser) == '_' ||
+        while (ascii_alnum((unsigned char)peek_char(parser)) || peek_char(parser) == '_' ||
                peek_char(parser) == '-' || peek_char(parser) == '.') {
             if (!append_token_char(parser, &used, take_char(parser))) return 0;
         }
@@ -156,7 +171,8 @@ static int expect_word(Parser *p, const char *word) {
 
 static int read_text(Parser *p, char *out, size_t capacity, const char *description) {
     size_t length;
-    if (p->token.kind != TOK_STRING) return parser_error(p, description);
+    if (out == NULL || capacity == 0u || p->token.kind != TOK_STRING)
+        return parser_error(p, description);
     length = strlen(p->token.text);
     if (length == 0u || length >= capacity) return parser_error(p, "string is empty or exceeds field capacity");
     (void)memcpy(out, p->token.text, length + 1u);
@@ -170,6 +186,7 @@ static int read_number(Parser *p, uint64_t *out) {
     errno = 0;
     value = strtoull(p->token.text, &end, 10);
     if (errno != 0 || end == p->token.text || *end != '\0') return parser_error(p, "integer is out of range");
+    if (value > UINT64_MAX) return parser_error(p, "integer exceeds uint64 range");
     *out = (uint64_t)value;
     return next(p);
 }
@@ -301,6 +318,8 @@ static int read_file(const char *path, char **buffer, size_t *length, char *erro
     long end;
     size_t count;
     char *data;
+    if (buffer != NULL) *buffer = NULL;
+    if (length != NULL) *length = 0u;
     if (path == NULL || buffer == NULL || length == NULL) { set_error(error, error_capacity, "invalid file arguments"); return 0; }
     file = fopen(path, "rb");
     if (file == NULL) { set_error(error, error_capacity, "cannot open source file"); return 0; }
@@ -364,6 +383,7 @@ int ynifed_parse_file(const char *path, YnifedDocument *document, char *error, s
     ok = 1;
 done:
     free(source);
+    if (!ok) (void)memset(document, 0, sizeof(*document));
     if (!ok && error != NULL && error_capacity > 0u && error[0] == '\0') set_error(error, error_capacity, "parse failed");
     return ok;
 }
@@ -373,7 +393,7 @@ static int valid_id(const char *s) {
     if (s == NULL || *s == '\0') return 0;
     for (i = 0u; s[i] != '\0'; ++i) {
         unsigned char c = (unsigned char)s[i];
-        if (!(isalnum(c) || c == '_' || c == '-' || c == '.')) return 0;
+        if (!(ascii_alnum(c) || c == '_' || c == '-' || c == '.')) return 0;
     }
     return 1;
 }
@@ -386,12 +406,14 @@ static int valid_status(const char *s) {
 
 static int repository_index(const YnifedDocument *d, const char *id) {
     size_t i;
+    if (d == NULL || id == NULL) return -1;
     for (i = 0u; i < d->repository_count; ++i) if (strcmp(d->repositories[i].id, id) == 0) return (int)i;
     return -1;
 }
 
 static int link_index(const YnifedDocument *d, const char *source, const char *target) {
     size_t i;
+    if (d == NULL || source == NULL || target == NULL) return -1;
     for (i = 0u; i < d->link_count; ++i)
         if (strcmp(d->links[i].source, source) == 0 && strcmp(d->links[i].target, target) == 0) return (int)i;
     return -1;
@@ -407,16 +429,23 @@ int ynifed_trace(const YnifedDocument *d, const char *source_id, const char *tar
                  size_t max_depth, size_t *route, size_t route_capacity, size_t *route_length) {
     size_t queue[YNIFED_MAX_REPOSITORIES];
     size_t previous[YNIFED_MAX_REPOSITORIES];
-    size_t previous_link[YNIFED_MAX_REPOSITORIES];
     size_t distance[YNIFED_MAX_REPOSITORIES];
     size_t head = 0u, tail = 0u, i;
     int source, target;
-    if (d == NULL || route == NULL || route_length == NULL ||
+    if (route_length == NULL) return 0;
+    *route_length = 0u;
+    if (d == NULL || route == NULL || source_id == NULL || target_id == NULL ||
         d->repository_count == 0u || d->repository_count > YNIFED_MAX_REPOSITORIES ||
-        d->link_count > YNIFED_MAX_LINKS) return 0;
+        d->link_count > YNIFED_MAX_LINKS || max_depth > YNIFED_MAX_TRACE_DEPTH) return 0;
+    for (i = 0u; i < d->repository_count; ++i)
+        if (!fixed_string(d->repositories[i].id, sizeof(d->repositories[i].id))) return 0;
+    for (i = 0u; i < d->link_count; ++i)
+        if (!fixed_string(d->links[i].source, sizeof(d->links[i].source)) ||
+            !fixed_string(d->links[i].target, sizeof(d->links[i].target)) ||
+            !fixed_string(d->links[i].transport, sizeof(d->links[i].transport))) return 0;
     source = repository_index(d, source_id); target = repository_index(d, target_id);
-    if (source < 0 || target < 0 || max_depth > YNIFED_MAX_REPOSITORIES) return 0;
-    for (i = 0u; i < d->repository_count; ++i) { previous[i] = SIZE_MAX; previous_link[i] = SIZE_MAX; distance[i] = SIZE_MAX; }
+    if (source < 0 || target < 0) return 0;
+    for (i = 0u; i < d->repository_count; ++i) { previous[i] = SIZE_MAX; distance[i] = SIZE_MAX; }
     distance[(size_t)source] = 0u; queue[tail++] = (size_t)source;
     while (head < tail) {
         size_t current = queue[head++];
@@ -429,7 +458,7 @@ int ynifed_trace(const YnifedDocument *d, const char *source_id, const char *tar
             next_index = repository_index(d, edge->target);
             if (next_index < 0 || distance[(size_t)next_index] != SIZE_MAX) continue;
             distance[(size_t)next_index] = distance[current] + 1u;
-            previous[(size_t)next_index] = current; previous_link[(size_t)next_index] = i;
+            previous[(size_t)next_index] = current;
             queue[tail++] = (size_t)next_index;
         }
     }
@@ -445,7 +474,6 @@ int ynifed_trace(const YnifedDocument *d, const char *source_id, const char *tar
         for (i = 0u; i < count; ++i) route[i] = reverse[count - 1u - i];
         *route_length = count;
     }
-    (void)previous_link;
     return 1;
 }
 
@@ -458,13 +486,55 @@ int ynifed_validate(const YnifedDocument *d, char *error, size_t error_capacity)
         d->limits.max_repositories == 0u || d->limits.max_repositories > YNIFED_MAX_REPOSITORIES ||
         d->limits.max_links == 0u || d->limits.max_links > YNIFED_MAX_LINKS ||
         d->limits.max_contracts > YNIFED_MAX_CONTRACTS || d->limits.max_depth == 0u ||
-        d->limits.max_depth > YNIFED_PATH_CAP) {
+        d->limits.max_depth > YNIFED_MAX_TRACE_DEPTH) {
         set_error(error, error_capacity, "resource limits are invalid or exceed native hard bounds"); return 0;
     }
     if (d->repository_count == 0u || d->repository_count > d->limits.max_repositories ||
         d->link_count > d->limits.max_links || d->contract_count > d->limits.max_contracts ||
-        d->penetration_count > YNIFED_MAX_PENETRATIONS) {
-        set_error(error, error_capacity, "declared item count exceeds configured bounds"); return 0;
+        d->penetration_count > YNIFED_MAX_PENETRATIONS || d->complete_matrix < 0 || d->complete_matrix > 1) {
+        set_error(error, error_capacity, "declared counts or matrix flag exceed bounds"); return 0;
+    }
+    if (!fixed_string(d->name, sizeof(d->name)) || !fixed_string(d->version, sizeof(d->version))) {
+        set_error(error, error_capacity, "federation strings are not terminated"); return 0;
+    }
+    for (i = 0u; i < d->repository_count; ++i) {
+        const YnifedRepository *r = &d->repositories[i];
+        if (!fixed_string(r->id, sizeof(r->id)) || !fixed_string(r->url, sizeof(r->url)) || !fixed_string(r->role, sizeof(r->role))) {
+            set_error(error, error_capacity, "repository string is not terminated"); return 0;
+        }
+    }
+    for (i = 0u; i < d->link_count; ++i) {
+        const YnifedLink *e = &d->links[i];
+        if (!fixed_string(e->source, sizeof(e->source)) || !fixed_string(e->target, sizeof(e->target)) ||
+            !fixed_string(e->transport, sizeof(e->transport)) || !fixed_string(e->interface_id, sizeof(e->interface_id)) ||
+            !fixed_string(e->maturity, sizeof(e->maturity))) {
+            set_error(error, error_capacity, "link string is not terminated"); return 0;
+        }
+    }
+    for (i = 0u; i < d->contract_count; ++i) {
+        const YnifedContract *c = &d->contracts[i];
+        if (c->require_count > YNIFED_MAX_CONTRACT_ITEMS || c->ensure_count > YNIFED_MAX_CONTRACT_ITEMS ||
+            c->effect_count > YNIFED_MAX_CONTRACT_ITEMS || !fixed_string(c->id, sizeof(c->id)) ||
+            !fixed_string(c->source, sizeof(c->source)) || !fixed_string(c->target, sizeof(c->target)) ||
+            !fixed_string(c->version, sizeof(c->version)) || !fixed_string(c->status, sizeof(c->status))) {
+            set_error(error, error_capacity, "contract counts or strings exceed bounds"); return 0;
+        }
+        for (j = 0u; j < c->require_count; ++j) if (!fixed_string(c->requires[j], sizeof(c->requires[j]))) {
+            set_error(error, error_capacity, "requires string is not terminated"); return 0;
+        }
+        for (j = 0u; j < c->ensure_count; ++j) if (!fixed_string(c->ensures[j], sizeof(c->ensures[j]))) {
+            set_error(error, error_capacity, "ensures string is not terminated"); return 0;
+        }
+        for (j = 0u; j < c->effect_count; ++j) if (!fixed_string(c->effects[j], sizeof(c->effects[j]))) {
+            set_error(error, error_capacity, "effect string is not terminated"); return 0;
+        }
+    }
+    for (i = 0u; i < d->penetration_count; ++i) {
+        const YnifedPenetration *p = &d->penetrations[i];
+        if (!fixed_string(p->id, sizeof(p->id)) || !fixed_string(p->source, sizeof(p->source)) ||
+            !fixed_string(p->target, sizeof(p->target)) || !fixed_string(p->mode, sizeof(p->mode))) {
+            set_error(error, error_capacity, "penetration string is not terminated"); return 0;
+        }
     }
     for (i = 0u; i < d->repository_count; ++i) {
         const YnifedRepository *r = &d->repositories[i];

@@ -4,7 +4,7 @@ CPPFLAGS ?= -Iinclude
 BUILD := build
 CORE := $(BUILD)/ynifed.o
 
-.PHONY: all test clean
+.PHONY: all test clean sanitize
 all: $(BUILD)/ynifed-native
 
 $(BUILD):
@@ -30,5 +30,9 @@ test: $(BUILD)/ynifed-native $(BUILD)/test-native
 	./$(BUILD)/ynifed-native validate ../language/examples/ivan-vhs-federation.yni
 	./$(BUILD)/ynifed-native trace ../language/examples/ivan-vhs-federation.yni dak pytyliki 2
 
+sanitize:
+	$(MAKE) clean
+	$(MAKE) test CFLAGS='-std=c11 -O1 -g -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined -fno-omit-frame-pointer'
+
 clean:
-	rm -rf $(BUILD)
+	rm -rf $(BUILD) native-embedded-nul.yni native-duplicate-limits.yni
