@@ -18,5 +18,7 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
       - name: Verify portfolio identity and public surfaces
         run: python scripts/verify_ivhs_brand.py
