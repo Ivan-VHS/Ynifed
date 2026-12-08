@@ -1,5 +1,6 @@
 # Ynifed — engineering decision archive, YNI federation language and contract proofs
 
+**Ivan-VHS** is the portfolio publisher. This repository intentionally uses a text-only identity; see the [Ivan-VHS Portfolio Brand Standard v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_BRAND_STANDARD_V1.md).
 Ynifed is a developer toolset with three distinct components: a Python decision archive for versioned engineering context, a bounded C11 YNI language for read-only repository-relationship graphs, and an alpha Ynifed-Core compiler prototype that checks contracts with an optional SMT solver. The components have separate data models and execution boundaries.
 
 [![CI](https://github.com/Ivan-VHS/Ynifed/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/Ynifed/actions/workflows/ci.yml)
