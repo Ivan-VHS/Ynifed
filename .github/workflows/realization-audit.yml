@@ -26,6 +26,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
       - name: Compile realization gate (strict C11)
         run: cc -std=c11 -Wall -Wextra -Wpedantic -Werror tools/realization_gate.c -o "$RUNNER_TEMP/realization-gate"
       - name: Run realization-gate regression tests
