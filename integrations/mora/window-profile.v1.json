@@ -1,0 +1,81 @@
+{
+  "$schema": "https://github.com/Ivan-VHS/DAK/blob/main/schemas/mora-window-profile.v1.schema.json",
+  "schema": "mora.window-profile.v1",
+  "version": 1,
+  "id": "ynifed",
+  "project": "Ivan-VHS/Ynifed",
+  "surface_mode": "panel_only",
+  "windowing": {
+    "owner": "mora_panel_host",
+    "window_title": "Ynifed Decision Archive",
+    "placement": "embedded_panel",
+    "multiple_instances": false,
+    "floating_panels": false,
+    "focus": "panel_focus",
+    "drag": "host_panel_reorder",
+    "constrain_to_work_area": true,
+    "close": "hide_panel_preserve_context",
+    "minimize": "not_applicable",
+    "restore": "restore_last_context"
+  },
+  "composition": {
+    "header_context": [
+      "project and snapshot ID",
+      "lifecycle state",
+      "revision",
+      "audit integrity"
+    ],
+    "navigation": [
+      "Decision Timeline",
+      "Snapshot Detail",
+      "Alternatives",
+      "Relationships",
+      "Source Context",
+      "Audit"
+    ],
+    "primary_view": "decision timeline with immutable snapshot identity and explicit lifecycle markers",
+    "context_panel": "alternative comparison, temporal links, file/line bindings and audit-chain evidence",
+    "footer_actions": [
+      "open source binding",
+      "compare alternatives",
+      "verify audit chain",
+      "capture or transition only through explicit Ynifed operation"
+    ],
+    "filter_chips": [
+      "project",
+      "lifecycle",
+      "date range",
+      "relationship kind",
+      "integrity"
+    ],
+    "floating_preview": "compact source-context preview with stable file and line identity",
+    "dock_actions": [
+      "Timeline",
+      "Alternatives",
+      "Relationships",
+      "Audit"
+    ]
+  },
+  "appearance": {
+    "theme_source": "MORA_THEME_MODE",
+    "inherits_shell_tokens": true,
+    "material_style": "warm_matte",
+    "canvas_reference": "#E6DFD3",
+    "text_reference": "#2B2B2B",
+    "accent_reference": "#A83232",
+    "glass_policy": "avoid_translucency"
+  },
+  "policy": {
+    "local_only": true,
+    "no_hidden_polling": true,
+    "no_auto_execution": true,
+    "privileged_operations": false,
+    "confirmation": "required_for_each_mutation",
+    "writes": "explicit_user_action",
+    "data_owner": "Ynifed snapshot, temporal graph, archive and audit contracts"
+  },
+  "maturity": {
+    "status": "specified",
+    "verification_status": "not_run"
+  }
+}
