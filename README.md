@@ -1,15 +1,17 @@
 # Ynifed — Decision Context Archive and Native Federation Contracts
 
+<p align="center"><img src="assets/ivan-vhs-brand.svg" alt="Ivan-VHS — Ynifed" width="100%"></p>
+
 Ynifed is the decision-context language track and archive of the Ivan-VHS ecosystem. It preserves engineering decisions: versions of ideas, rejected alternatives, reasons for rejection, temporal relationships, lifecycle state and source-code context. The current product implements the archive and host CLI; a dedicated Ynifed grammar, parser and runtime are not yet shipped.
 
 ## Native federation language preview — YNI v1
 
 Ynifed now includes a bounded native declarative language for the Ivan-VHS repository federation:
 
-- \`.yni\` source describes repository identities, directed links, interface IDs, maturity, typed contracts, allowed effects and read-only impact traces;
+- `.yni` source describes repository identities, directed links, interface IDs, maturity, typed contracts, allowed effects and read-only impact traces;
 - a C11 front end provides a lexer, parser, semantic validator and shortest-path graph tracer;
 - the canonical fixture models six repositories, all 30 directed non-self pairs, 15 explicit non-empty-link contracts and three read-only penetration traces;
-- \`penetration\` means graph reachability / change-impact tracing only: it does not access repositories, authenticate, load peer code or modify remote state;
+- `penetration` means graph reachability / change-impact tracing only: it does not access repositories, authenticate, load peer code or modify remote state;
 - the resource profile declares a maximum bundle envelope of 524,288,000 bytes (500 MiB); the YNI source manifest itself is capped at 8 MiB.
 
 Build and verify the native language from the repository root:
