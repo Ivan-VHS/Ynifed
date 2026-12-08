@@ -26,6 +26,12 @@ The declared 500 MiB envelope is a limit, not a claim that a 500 MiB archive was
 
 The language is deliberately domain-specific, not a general-purpose fifth language in the four-language Reaper/Pytyliki/OPLAG/Ventu federation. It records cross-repository contracts without merging project grammars, runtimes or ownership.
 
+## Визуальный макет Decision Archive
+
+<p align="center"><img src="assets/readme/screenshots/workbench-preview.jpg" alt="Ynifed decision context archive design preview showing decision timeline and temporal graph" width="100%"></p>
+
+<sub>Визуальный концепт интерфейса. Элементы временной шкалы, решения, связи и числовые значения на макете иллюстративны и не являются записями из репозитория или источником истины.</sub>
+
 ## Возможности v0.2.0
 
 - Context Snapshot с автором, проектом, временными отметками, ревизиями, альтернативами, отношениями и metadata;
