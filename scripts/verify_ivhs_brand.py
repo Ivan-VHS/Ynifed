@@ -9,7 +9,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BRAND = "Ivan-VHS"
-BRAND_ASSET = ROOT / "assets" / "ivan-vhs-brand.svg"
 README = ROOT / "README.md"
 AGENTS = ROOT / "AGENTS.md"
 PALETTE = ("#090A0C", "#FFD400", "#F5F2E9", "#A6A6A6")
@@ -24,7 +23,7 @@ EXCLUDED_PARTS = {
 
 
 def public_surfaces() -> list[Path]:
-    candidates = [README, BRAND_ASSET]
+    candidates = [README]
     for suffix in ("*.md", "*.markdown", "*.txt", "*.json", "*.yaml", "*.yml", "*.toml", "*.ini", "*.py", "*.c", "*.h", "*.cc", "*.cpp", "*.js", "*.mjs", "*.jsx", "*.ts", "*.tsx", "*.css", "*.svg", "*.html", "*.htm", "*.rpr", "*.sh"):
         candidates.extend(ROOT.rglob(suffix))
     result: list[Path] = []
@@ -43,29 +42,18 @@ def verify() -> list[str]:
     errors: list[str] = []
     if not README.is_file():
         errors.append("README.md is missing")
-    elif "assets/ivan-vhs-brand.svg" not in README.read_text(encoding="utf-8"):
-        errors.append("README.md must display assets/ivan-vhs-brand.svg")
-
-    if not BRAND_ASSET.is_file():
-        errors.append("assets/ivan-vhs-brand.svg is missing")
-        svg = ""
+        readme_text = ""
     else:
-        svg = BRAND_ASSET.read_text(encoding="utf-8")
-        if BRAND not in svg:
-            errors.append("brand SVG must contain the exact Ivan-VHS wordmark")
-        for token in PALETTE:
-            if token not in svg:
-                errors.append(f"brand SVG is missing canonical palette token {token}")
-        visible_nodes = re.findall(
-            r"<(?:title|desc|text)\b[^>]*>(.*?)</(?:title|desc|text)>",
-            svg,
-            flags=re.IGNORECASE | re.DOTALL,
-        )
-        visible_copy = " ".join(re.sub(r"<[^>]+>", "", item) for item in visible_nodes)
-        if BRAND not in visible_copy:
-            errors.append("brand SVG must expose Ivan-VHS in its visible title/description/text")
-        if "Ivan=VHS" in visible_copy or "IVAN-VHS" in visible_copy:
-            errors.append("incorrect legacy parent mark remains in visible brand artwork")
+        readme_text = README.read_text(encoding="utf-8")
+        if BRAND not in readme_text:
+            errors.append("README.md must display the exact Ivan-VHS text wordmark")
+        if "Ivan-VHS Portfolio Brand Standard v1" not in readme_text:
+            errors.append("README.md must link to Ivan-VHS Portfolio Brand Standard v1")
+        if "assets/ivan-vhs-brand.svg" in readme_text:
+            errors.append("README.md must not reference the retired graphic brand lockup")
+
+    if (ROOT / "assets" / "ivan-vhs-brand.svg").exists():
+        errors.append("retired graphic brand lockup must remain removed")
 
     if not AGENTS.is_file():
         errors.append("AGENTS.md is missing")
@@ -73,8 +61,10 @@ def verify() -> list[str]:
         guidance = AGENTS.read_text(encoding="utf-8")
         if "## Ivan-VHS portfolio identity (mandatory)" not in guidance:
             errors.append("AGENTS.md must include the mandatory Ivan-VHS identity section")
-        if "## Every user message is a repository implementation task (mandatory)" not in guidance:
-            errors.append("AGENTS.md must include the repository-first implementation rule")
+        if "text-only" not in guidance.casefold():
+            errors.append("AGENTS.md must define the text-only portfolio identity")
+        if "assets/ivan-vhs-brand.svg" in guidance:
+            errors.append("AGENTS.md must not require a retired graphic identity asset")
 
     for path in public_surfaces():
         # The verifier contains deliberately split detection tokens; never scan itself.
@@ -110,7 +100,7 @@ def main() -> int:
         for error in errors:
             print(f"FAIL: {error}", file=sys.stderr)
         return 1
-    print("Ivan-VHS brand integrity: README, parent lockup, palette and public surfaces verified.")
+    print("Ivan-VHS brand integrity: text-only wordmark, guidance and public surfaces verified.")
     return 0
 
 
