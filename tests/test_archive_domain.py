@@ -11,8 +11,8 @@ from ynifed.domain import (
 )
 
 
-class DomainPactEnforcementTests(unittest.TestCase):
-    """Runtime host-adapter checks for invariants mirrored by Reaper pacts."""
+class ArchiveDomainValidationTests(unittest.TestCase):
+    """Regression tests for the retained decision archive's domain boundary."""
 
     def make_snapshot(self, **overrides: object) -> Snapshot:
         values: dict[str, object] = {

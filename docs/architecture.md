@@ -1,61 +1,61 @@
-# Архитектура Ynifed
+# Ynifed architecture
 
-## Слои
+## Product boundaries
 
-1. Domain: строгие значения эмоций и типов связей, неизменяемые записи Branch / Relation / Snapshot и исполняемые host-side проверки их инвариантов.
-2. Reaper source contracts: нормативные правила домена, Pact catalog, входные предусловия, lifecycle/graph transitions, revision steps, archive bounds и effect declarations.
-3. Python host adapter: CLI orchestration, runtime validation, SQLite, filesystem, Git, GPG и LSP I/O в документированных границах совместимости.
-4. Persistence: SQLite schema, индексы, foreign keys, WAL, транзакции, ревизии и audit records.
-5. CLI: пользовательские команды без дублирования логики хранилища.
+Ynifed has two deliberately separated subsystems:
 
-## Contract-first mutation path
+1. **Ynifed-Core** — the independent language frontend, semantic analysis, Proof Engine, intermediate representations and future native AOT backends.
+2. **Decision Archive compatibility subsystem** — the retained Python package for decision snapshots, temporal history, SQLite persistence, audit records and reproducible exports.
 
-- На входной границе проверяются текстовые поля, enum vocabulary, идентификаторы, временные значения, типы вложенных записей и ожидаемая версия.
-- Перед изменением графа проверяются существование обеих вершин, тип отношения, временной порядок, self-edge и достижимость, которая могла бы создать цикл.
-- Lifecycle операция проверяет разрешённый переход и записывает новое состояние вместе с transition event в одной транзакции.
-- Revision операция атомарно обновляет Snapshot и добавляет соответствующую запись snapshot_revisions; optimistic version mismatch отклоняется.
-- EVSP decoder проверяет сигнатуру, версию, размеры, точное соответствие длины, CRC и структуру метаданных до возврата Snapshot.
-- Любая ошибка внутри SQLite unit-of-work приводит к rollback.
+The archive package is not the language runtime and does not participate in the compiler's proof semantics.
 
-Reaper Pact catalog находится в `src/core/pacts.rpr`. Он связывает предметные функции и задаёт канонические правила на уровне исходника. Python host adapter выполняет runtime enforcement до тех пор, пока закреплённый Reaper parser/runtime не сможет разбирать и выполнять эти модули. CI проверяет согласованность исходников и поведение Python отдельно, не смешивая эти доказательства.
+## Compiler pipeline
 
-## Модель данных
+1. Source input `.ynf` is tokenized by the single-pass lexer with source spans.
+2. The predictive parser builds an immutable AST and rejects malformed or unsupported grammar.
+3. Semantic analysis resolves names and types, enforces preconditions, effects and ownership rules, and lowers contracts to verification conditions.
+4. The Proof Engine proves every required obligation. A counterexample or an unknown result blocks further compilation.
+5. A future lowering pipeline converts typed HIR to SSA MIR and target-specific LIR.
+6. A future AOT backend emits object code for a declared target ABI only after proof and lowering gates pass.
 
-Snapshot имеет неизменяемый ID, текст, автора, проект, временные отметки, версию, альтернативы, связи, эмоции и строковые метаданные. Таблица snapshot_revisions сохраняет текст каждой версии. Изменение текста увеличивает version ровно на единицу и записывает новую ревизию в одной транзакции.
+## Current implementation slice
 
-Branch всегда содержит непустой ID, содержание и причину отказа. Её timestamp должен находиться в пределах временной жизни родительского Snapshot и сохраняется отдельно.
+The current compiler supports module declarations, pure scalar functions, integer/boolean types, `requires`, `ensures`, `old`, straight-line `prove` bodies, typed local bindings, assertions, return statements and a bounded expression grammar.
 
-Relation хранит источник, цель, тип и контекстную заметку. Типы extends и depends_on требуют, чтобы target был создан не позже source. Объединённый направленный граф этих двух типов должен оставаться ациклическим.
+The Z3 adapter uses mathematical integers together with explicit fixed-width range obligations. This makes arithmetic overflow an explicit proof failure rather than implicit wraparound. The target pointer width and solver timeout are included in the proof configuration.
 
-## Надёжность
+The current source parser is intentionally smaller than the complete language specification. Unsupported features are rejected; the implementation does not synthesize missing semantics.
 
-- Включены SQLite foreign keys, WAL и synchronous=FULL.
-- Составные операции записи выполняются через BEGIN IMMEDIATE.
-- Эволюция текста использует optimistic version check через expected_version.
-- Резервная копия создаётся штатным SQLite backup API, а не копированием активного файла базы.
-- JSON строится с UTF-8; GraphML сериализуется XML-библиотекой с экранированием значений.
-- EVSP v1 ограничивает каждую переменную часть 256 MiB, проверяет длину и CRC до декодирования и не принимает trailing data.
+## Proof gate
 
-## Effect boundary
+For every obligation, the engine checks whether the assumptions and negated goal are satisfiable:
 
-Каталог эффектов описывает реальные возможности host adapter: SQLite read/write, filesystem read/write, Git read-only, GPG sign/verify. Git inventory не модифицирует refs. Каталог не является изоляционной песочницей для произвольного Python-кода и не предоставляет сетевой capability.
+- UNSAT → `PROVEN`;
+- SAT → `REFUTED` with a counterexample;
+- UNKNOWN/timeout/unavailable solver → `UNKNOWN`.
 
-## Граница Reaper
+Only `PROVEN` is accepted by the strict gate. A structured report binds the result to source SHA-256, compiler version, solver version, target pointer width and timeout. This report is not yet an independently checkable proof certificate.
 
-Текущий Reaper v1 использует .rpr-синтаксис и не включает parser-level struct/module или встроенный SQLite. Поэтому Reaper-модули реализуют source-level доменные контракты, а Python CLI/SQLite-код является адаптером приложения. CI проверяет наличие контрактов, относительные импорты, каноническую лексику и host-side behavior. Наличие .rpr файлов не объявляется доказательством native-компиляции всего приложения.
+## Trust boundary
 
-## Расширения v0.2
+A source-level proof is conditional on parser/type-checker correctness, verification-condition generation, the SMT translation, solver behavior, imported axioms and target data layout. It does not independently prove the compiler, linker, foreign implementation, firmware or physical hardware.
 
-Дополнительные persistence tables обслуживают lifecycle событий, связи диапазонов исходников со слепками и hash-chain audit entries. Storage остаётся единственным владельцем SQLite connection/transactions. Алгоритмы сравнения, covenant hints, агрегированных сигналов, риск-эвристик и read-only Git inventory вынесены в ynifed.insights. EVSP бинарная сериализация отделена в ynifed.archive.
+The target design has no mandatory VM, JIT or garbage collector. A bare-metal target may still require minimal startup, stack, ABI and panic/report support. Such code is target support rather than a managed language runtime.
 
-CLI orchestration находится в ynifed.cli; внешние операции Git read-only и не меняют refs. IDE integration ограничивается хранением mapping и lookup по file/line.
+## Decision archive boundary
 
-См. [contract-first architecture](contract_architecture.md) и [расширенные возможности](advanced_capabilities.md) для таблицы зрелости, формата EVSP, ограничений безопасности и воспроизводимых команд.
+The retained `src/ynifed/` package continues to own:
+- SQLite connection and transactions;
+- WAL, backups and schema migrations;
+- snapshot, revision, branch and temporal relation records;
+- EVSP v1 archive serialization;
+- SHA-256 audit chain and optional GPG signatures;
+- historical context lookup and deterministic reports.
 
-## Расширенные адаптеры v0.2
+The archive retains its compatibility guarantees and identifiers. Its records may document compiler decisions, assumptions and proof report hashes, but the archive schema is not the compiler IR or a source of proof axioms.
 
-- `ynifed.lsp` реализует stdio JSON-RPC LSP `initialize/shutdown/exit` и `textDocument/hover`. Разрешены только file URI внутри workspace root; контент Markdown экранируется для безопасного отображения.
-- `ynifed.insights` формирует UTC-недельный uncertainty trend, self-contained HTML dashboard и SVG-карту наблюдаемых logic changes. Текстовые и marker-based результаты остаются эвристическими.
-- `Storage.sign_audit_entry` подписывает canonical SHA-256 audit entry через локальный GnuPG secret key; `verify_audit_signatures` проверяет подписи через локальную keyring. Audit signature storage добавляет SQLite schema v3.
+## Verification
 
-Эти адаптеры не превращают Reaper source contracts в исполняемый Reaper runtime; host I/O остаётся в Python. См. [docs/reaper_language_design.md](reaper_language_design.md).
+`scripts/build.sh` runs Python compilation, repository tests, both CLI smoke checks and the sample proof. It does not claim native backend emission, bootstrap compilation, self-hosting or kernel execution.
+
+See [the language specification](YNIFED_CORE_SPEC_V0_1.md), [Proof Engine](PROOF_ENGINE.md) and [implementation roadmap](BOOTSTRAP_ROADMAP.md).
