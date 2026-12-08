@@ -28,7 +28,7 @@ The language is deliberately domain-specific, not a general-purpose fifth langua
 
 ## Визуальный макет Decision Archive
 
-<p align="center"><img src="assets/readme/screenshots/workbench-preview.jpg" alt="Ynifed decision context archive design preview showing decision timeline and temporal graph" width="100%"></p>
+<p align="center"><img src="assets/readme/screenshots/workbench-preview.svg" alt="Ynifed vector Decision Archive preview with larger timeline, graph and audit typography" width="100%"></p>
 
 <sub>Визуальный концепт интерфейса. Элементы временной шкалы, решения, связи и числовые значения на макете иллюстративны и не являются записями из репозитория или источником истины.</sub>
 
