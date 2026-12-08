@@ -128,4 +128,4 @@ ctest --test-dir build --output-on-failure
 
 ## Contributing and license
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing archive formats, lifecycle semantics, graph validation, YNI syntax or proof behavior. Ynifed is distributed under the [MIT License](LICENSE).
+Preserve versioned archive formats, lifecycle semantics, graph validation, YNI syntax and proof behavior when changing the corresponding components. Ynifed is distributed under the [MIT License](LICENSE).
