@@ -4,6 +4,11 @@
   <img src="assets/ivan-vhs-brand.svg" alt="Ivan-VHS brand identity" width="100%">
 </p>
 
+## Ivan-VHS brand standard
+
+This repository follows the canonical Ivan-VHS portfolio identity. Preserve the exact `Ivan-VHS` wordmark and the black, white and yellow visual system in project documentation and first-party assets.
+
+
 
 Ynifed is a developer toolset with three distinct components: a Python decision archive for versioned engineering context, a bounded C11 YNI language for read-only repository-relationship graphs, and an alpha Ynifed-Core compiler prototype that checks contracts with an optional SMT solver. The components have separate data models and execution boundaries.
 
