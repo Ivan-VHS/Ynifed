@@ -129,3 +129,8 @@ ctest --test-dir build --output-on-failure
 ## Contributing and license
 
 Preserve versioned archive formats, lifecycle semantics, graph validation, YNI syntax and proof behavior when changing the corresponding components. Ynifed is distributed under the [MIT License](LICENSE).
+
+
+## Native C11 + Swift source preflight
+
+[`native/swift/`](native/swift/README.md) adds a bounded byte-level preflight for local `.yni` source files: file-size limits, NUL/control-byte rejection, and byte/line summaries. It deliberately does not duplicate YNI grammar or semantic validation; the existing `native/src/ynifed.c` parser remains authoritative. Run `swift test --package-path native/swift`.
