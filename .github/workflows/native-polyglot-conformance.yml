@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - ".github/workflows/native-polyglot-conformance.yml"
+      - "examples/native-languages/CMakeLists.txt"
       - "examples/native-languages/**"
       - "docs/NATIVE_POLYGLOT_TOOLCHAIN_V1.md"
   pull_request:
@@ -23,15 +24,11 @@ jobs:
     env:
       IVHS_C_STANDARD: "11"
     steps:
-      - name: Download exact source commit without SHA-1 Git checkout
-        shell: bash
+      - name: Fetch exact event source archive (SHA-256 Git object compatible)
         run: |
-          set -euo pipefail
-          archive="$RUNNER_TEMP/ynifed-source.tar.gz"
-          curl --fail --location --retry 3 \
-            "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${GITHUB_SHA}" \
-            --output "$archive"
-          tar -xzf "$archive" --strip-components=1 -C "$GITHUB_WORKSPACE"
+          curl --fail --location --silent --show-error \
+            "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" \
+            | tar -xz --strip-components=1
 
       - name: Install native toolchain
         run: |
@@ -67,15 +64,11 @@ jobs:
     name: Swift 6, SwiftPM and C ABI interoperability
     runs-on: macos-latest
     steps:
-      - name: Download exact source commit without SHA-1 Git checkout
-        shell: bash
+      - name: Fetch exact event source archive (SHA-256 Git object compatible)
         run: |
-          set -euo pipefail
-          archive="$RUNNER_TEMP/ynifed-source.tar.gz"
-          curl --fail --location --retry 3 \
-            "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${GITHUB_SHA}" \
-            --output "$archive"
-          tar -xzf "$archive" --strip-components=1 -C "$GITHUB_WORKSPACE"
+          curl --fail --location --silent --show-error \
+            "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" \
+            | tar -xz --strip-components=1
 
       - name: Report Swift toolchain
         run: swift --version
@@ -85,3 +78,23 @@ jobs:
 
       - name: Run Swift interoperability demo
         run: swift run --package-path examples/native-languages ivhs-native-demo
+
+  windows-c-abi:
+    name: MSVC C ABI fixture (C${{ matrix.c_standard }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        c_standard: [11, 17]
+    steps:
+      - name: Fetch exact source archive (SHA-256 Git object compatible)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" -OutFile source.tar.gz
+          tar -xzf source.tar.gz --strip-components=1
+      - name: Configure strict MSVC C
+        run: cmake -S examples/native-languages -B build/native-fixtures -DIVHS_C_STANDARD=${{ matrix.c_standard }} -DIVHS_ENABLE_NASM=OFF
+      - name: Build C ABI fixture
+        run: cmake --build build/native-fixtures --config Debug --parallel 2
+      - name: Run C ABI tests
+        run: ctest --test-dir build/native-fixtures --build-config Debug --output-on-failure
