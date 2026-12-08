@@ -2,6 +2,8 @@
 
 <p align="center"><img src="assets/ivan-vhs-brand.svg" alt="Ivan-VHS — Ynifed" width="100%"></p>
 
+[Ivan-VHS brand standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_BRAND_STANDARD_V1.md)
+
 Ynifed is the decision-context language track and archive of the Ivan-VHS ecosystem. It preserves engineering decisions: versions of ideas, rejected alternatives, reasons for rejection, temporal relationships, lifecycle state and source-code context. The current product implements the archive and host CLI; a dedicated Ynifed grammar, parser and runtime are not yet shipped.
 
 ## Native federation language preview — YNI v1
