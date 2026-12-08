@@ -1,7 +1,7 @@
 # Ynifed — Decision Context Archive
 <p align="center"><img src="assets/ivan-vhs-brand.svg" alt="Ivan=VHS engineering portfolio — Ynifed" width="100%"></p>
 
-[ Ivan=VHS brand standard ](https://github.com/Ivan-VHS/Reaper/blob/brand/ivan-vhs-identity-2026-12-08/docs/IVAN_VHS_BRAND_STANDARD_V1.md)
+[Ivan=VHS brand standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_BRAND_STANDARD_V1.md)
 
 Ynifed сохраняет не только результат работы, но и контекст инженерных решений: версии идей, отвергнутые альтернативы, причины отказа, связи между решениями, маркеры состояния и привязки к исходному коду. Цель — сделать историю решений воспроизводимой и доступной рядом с кодом.
 
