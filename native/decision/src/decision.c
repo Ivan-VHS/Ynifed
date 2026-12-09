@@ -28,10 +28,23 @@ static int valid_snapshot_id(const char *value)
     return 1;
 }
 
+static int workspace_counts_valid(const yn_workspace *workspace)
+{
+    return workspace != NULL &&
+        workspace->snapshot_count <= YN_MAX_SNAPSHOTS &&
+        workspace->branch_count <= YN_MAX_BRANCHES &&
+        workspace->relation_count <= YN_MAX_RELATIONS &&
+        workspace->revision_count <= YN_MAX_REVISIONS &&
+        workspace->status_event_count <= YN_MAX_STATUS_EVENTS;
+}
+
 static size_t snapshot_index(const yn_workspace *workspace,
                              const char *snapshot_id)
 {
     size_t index;
+    if (!workspace_counts_valid(workspace) || snapshot_id == NULL) {
+        return YN_MAX_SNAPSHOTS;
+    }
     for (index = 0u; index < workspace->snapshot_count; ++index) {
         if (strcmp(workspace->snapshots[index].id, snapshot_id) == 0) {
             return index;
@@ -44,7 +57,7 @@ const yn_snapshot *yn_workspace_find(const yn_workspace *workspace,
                                      const char *snapshot_id)
 {
     size_t index;
-    if (workspace == NULL || snapshot_id == NULL || snapshot_id[0] == '\0') {
+    if (!workspace_counts_valid(workspace) || snapshot_id == NULL || snapshot_id[0] == '\0') {
         return NULL;
     }
     index = snapshot_index(workspace, snapshot_id);
@@ -96,6 +109,7 @@ yn_result yn_workspace_add_snapshot(yn_workspace *workspace,
     yn_revision *revision;
 
     if (workspace == NULL || snapshot == NULL) return YN_INVALID_ARGUMENT;
+    if (!workspace_counts_valid(workspace)) return YN_INVALID_RECORD;
     validation = yn_snapshot_validate(snapshot);
     if (validation != YN_OK) return validation;
     if (yn_workspace_find(workspace, snapshot->id) != NULL) return YN_DUPLICATE_ID;
@@ -132,6 +146,7 @@ yn_result yn_workspace_evolve(yn_workspace *workspace,
 
     if (workspace == NULL || snapshot_id == NULL ||
         !text_valid(new_content, YN_TEXT_CAP, 0)) return YN_INVALID_ARGUMENT;
+    if (!workspace_counts_valid(workspace)) return YN_INVALID_RECORD;
     index = snapshot_index(workspace, snapshot_id);
     if (index == YN_MAX_SNAPSHOTS) return YN_NOT_FOUND;
     snapshot = &workspace->snapshots[index];
@@ -165,6 +180,7 @@ yn_result yn_workspace_add_branch(yn_workspace *workspace,
 {
     const yn_snapshot *snapshot;
     if (workspace == NULL || branch == NULL) return YN_INVALID_ARGUMENT;
+    if (!workspace_counts_valid(workspace)) return YN_INVALID_RECORD;
     if (!text_valid(branch->id, sizeof(branch->id), 0) ||
         !text_valid(branch->snapshot_id, sizeof(branch->snapshot_id), 0) ||
         !text_valid(branch->content, sizeof(branch->content), 0) ||
@@ -239,6 +255,7 @@ yn_result yn_workspace_add_relation(yn_workspace *workspace,
     size_t index;
 
     if (workspace == NULL || relation == NULL) return YN_INVALID_ARGUMENT;
+    if (!workspace_counts_valid(workspace)) return YN_INVALID_RECORD;
     if (!text_valid(relation->source_id, sizeof(relation->source_id), 0) ||
         !text_valid(relation->target_id, sizeof(relation->target_id), 0) ||
         !text_valid(relation->note, sizeof(relation->note), 1) ||
@@ -289,6 +306,7 @@ yn_result yn_workspace_transition(yn_workspace *workspace,
     if (workspace == NULL || snapshot_id == NULL ||
         target < YN_STATUS_PROPOSED || target > YN_STATUS_SUPERSEDED ||
         !text_valid(reason, YN_NOTE_CAP, 0)) return YN_INVALID_ARGUMENT;
+    if (!workspace_counts_valid(workspace)) return YN_INVALID_RECORD;
     index = snapshot_index(workspace, snapshot_id);
     if (index == YN_MAX_SNAPSHOTS) return YN_NOT_FOUND;
     snapshot = &workspace->snapshots[index];
