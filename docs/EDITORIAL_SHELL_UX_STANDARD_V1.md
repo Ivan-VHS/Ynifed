@@ -19,22 +19,36 @@ The composition is a vocabulary, not a mandatory template. Remove any region tha
 
 ## 2. Visual foundation
 
-Use a calm, warm, material-led surface system: linen and ivory backgrounds; espresso and cocoa structure; sand and champagne raised surfaces; restrained clay or burgundy accents; soft diffuse depth; matte materials; and low visual noise.
+The portfolio's optional **Imperial Noir & Glass** material layer takes its cues from the supplied reference: near-black architectural framing, crisp warm-white information, two restrained charcoal surface levels, thin graphite/metal edges and a single local Signal Gold highlight. It is a reusable surface language, not a mandate to recolour every product or copy a video-player screen.
 
-Suggested shared anchors:
-- Espresso: `#2D211B`
-- Cocoa: `#5C4539`
-- Linen: `#F5F0E8`
-- Ivory: `#FFF9F1`
-- Sand: `#E9E0D3`
-- Warm muted text: `#C4A98A`
-- Champagne edge: `#D8C0A0`
-- Clay signal: `#A65F4C`
-- Burgundy signal: `#7A3E47`
+Shared material anchors:
+- Workspace: `#050505`
+- Shell: `#070707`
+- Primary panel: `#111315`
+- Elevated panel: `#1A1C20`
+- Main text: `#F5F5F5`
+- Supporting text: `#D8DADF`
+- Muted metadata: `#979BA4`
+- Structural edge: `#34373D`
+- Active-plane / focus gold: `#FFD700`
+- Gold hover: `#FFE36A`
+- Selection tint: `#332A00`
 
-These are shared material anchors, not a mandate to replace product colours. Each repository keeps its established semantic signals and brand constraints. Apply warm tones primarily to chrome, navigation, backgrounds, cards, and framing; preserve domain-specific colours for data, diagnostics, selection, and status.
+These anchors are additive. Each product retains its established identity and domain semantics: Reaper's own language accents, Pytyliki's read-only diagnostic signals, OPlague's critical red, Ventu's creative audio identity, Kaskad's jade research code, and the DAK shell's strict black/white/yellow rules remain authoritative within their domains. The parent Ivan-VHS wordmark keeps its own approved signature colours; product-shell gold is not a replacement for a product's logo palette.
 
-Use opaque surfaces for code, logs, measurements, waveforms, research formulas, and tables. Blur and transparency are optional enhancements for transient shell chrome only, with a solid fallback.
+Glass is a material for transient shell chrome, a persistent context bar, compact non-critical cards and inspectors. Keep dense or precision content opaque: source code, logs, diagnostics, hashes, measurements, formulas, waveforms, mixer meters, package evidence and project data. Limit nesting to two translucent planes. Provide a solid fallback when native backdrop blur is absent; text, focus rings and hit targets must remain crisp.
+
+Mora Amber, walnut, linen, jade, cobalt and other existing product materials remain available where they are already part of a brand identity. Combine them through surface roles and accents rather than blending every product into one palette.
+
+Reference-derived composition:
+1. A compact context bar identifies the current product/workspace and exposes only real global actions.
+2. One primary work surface owns the largest visual area.
+3. Metadata and labelled actions sit close to the selected object.
+4. Related objects appear as compact, readable rows/cards only when they exist in the product model.
+5. Progress indicators show an actual time, task, byte or lifecycle value. Never add decorative progress, fake view counts, ratings, downloads or activity.
+6. A bottom navigation bar is appropriate for touch-first flows only; desktop navigation remains in the product's established rail/dock pattern.
+
+The media-player reference is adapted by domain. It may inform a real media preview; for a developer tool it becomes editor/context hierarchy; for research it becomes a reading column and evidence inspector; for an attention workspace it becomes a typed record board. Do not copy unrelated controls, thumbnails or promotional metadata.
 
 ## 3. Interaction and accessibility contract
 
