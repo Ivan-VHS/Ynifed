@@ -80,5 +80,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ynifed-native-shell-windows-c${{ matrix.c_standard }}
-          path: build/native/Debug/ynifed-shell.exe
+          path: build/native/shell/Debug/ynifed-shell.exe
           if-no-files-found: error
