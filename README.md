@@ -1,5 +1,10 @@
 # Ynifed
 
+![Ivan-VHS portfolio identity for Ynifed](assets/ivan-vhs-brand.svg)
+
+[**Ivan-VHS brand standard**](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_BRAND_STANDARD_V1.md)
+
+
 **Engineering decision archive, YNI repository-graph language and contract-proof compiler prototype.**
 
 Ynifed brings together three related but independently bounded tools: a Python archive for versioned engineering decisions, a C11 language for describing repository identities and relationships, and an alpha compiler prototype that checks supported function contracts.
