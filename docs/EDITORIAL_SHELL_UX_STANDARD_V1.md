@@ -1,7 +1,7 @@
 # Editorial Shell UX Standard v1
 
 **Scope:** graphical application shells and their responsive surfaces across the Ivan-VHS ecosystem.  
-**Reference:** the user-supplied three-column video-platform screenshot, interpreted as a structural interaction reference only. Product branding, logos, content, and exact screen composition are not copied.
+**Reference:** the user-supplied portrait mobile media-detail screen, interpreted as a structural and material reference only. Product branding, logos, content, and exact screen composition are not copied.
 
 ## 1. Shared interaction grammar
 
