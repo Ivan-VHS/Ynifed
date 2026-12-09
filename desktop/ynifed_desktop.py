@@ -78,6 +78,47 @@ class YnifedWorkbench(tk.Tk):
         return Storage(self.db_path)
 
     def _build(self) -> None:
+        menu_bar = tk.Menu(self)
+
+        file_menu = tk.Menu(menu_bar, tearoff=False)
+        file_menu.add_command(label="Новая запись решения…", command=self.capture)
+        file_menu.add_command(label="Обновить архив", command=self.refresh)
+        file_menu.add_separator()
+        file_menu.add_command(label="Выход", command=self.destroy)
+        menu_bar.add_cascade(label="Файл", menu=file_menu)
+
+        edit_menu = tk.Menu(menu_bar, tearoff=False)
+        edit_menu.add_command(label="Сохранить новую редакцию", command=self.evolve)
+        edit_menu.add_command(label="Копировать содержимое", command=self._copy_details)
+        edit_menu.add_command(
+            label="Выделить всё",
+            command=lambda: (self.details.focus_set(), self.details.tag_add("sel", "1.0", "end-1c")),
+        )
+        menu_bar.add_cascade(label="Изменить", menu=edit_menu)
+
+        view_menu = tk.Menu(menu_bar, tearoff=False)
+        view_menu.add_command(label="Перейти к ленте решений", command=self.tree.focus_set)
+        view_menu.add_command(label="Перейти к содержимому", command=self.details.focus_set)
+        view_menu.add_command(label="История редакций…", command=self.show_revision_history)
+        menu_bar.add_cascade(label="Вид и навигация", menu=view_menu)
+
+        structure_menu = tk.Menu(menu_bar, tearoff=False)
+        structure_menu.add_command(label="Добавить отклонённую альтернативу…", command=self.add_branch)
+        structure_menu.add_command(label="Фильтр по проекту", command=lambda: self.project_filter_entry.focus_set())
+        menu_bar.add_cascade(label="Структура и объекты", menu=structure_menu)
+
+        help_menu = tk.Menu(menu_bar, tearoff=False)
+        help_menu.add_command(
+            label="О Ynifed",
+            command=lambda: messagebox.showinfo(
+                "Ynifed · Decision Archive",
+                f"Локальный архив решений на SQLite.\nБаза данных: {self.db_path}\nСинхронизация с сетью не выполняется.",
+                parent=self,
+            ),
+        )
+        menu_bar.add_cascade(label="Справка и система", menu=help_menu)
+        self.configure(menu=menu_bar)
+
         page = ttk.Frame(self, padding=18)
         page.pack(fill="both", expand=True)
         header = ttk.Frame(page)
@@ -90,7 +131,8 @@ class YnifedWorkbench(tk.Tk):
         bar.pack(fill="x", pady=(0, 10))
         ttk.Label(bar, text="Project filter").pack(side="left")
         self.project_filter = tk.StringVar()
-        ttk.Entry(bar, textvariable=self.project_filter, width=28).pack(side="left", padx=8)
+        self.project_filter_entry = ttk.Entry(bar, textvariable=self.project_filter, width=28)
+        self.project_filter_entry.pack(side="left", padx=8)
         ttk.Button(bar, text="Refresh timeline", command=self.refresh).pack(side="left")
         ttk.Button(bar, text="New decision", command=self.capture, style="Accent.TButton").pack(side="left", padx=8)
         body = ttk.Panedwindow(page, orient="horizontal")
@@ -120,6 +162,18 @@ class YnifedWorkbench(tk.Tk):
         ttk.Button(controls, text="Add rejected alternative", command=self.add_branch).pack(side="left", padx=8)
         self.status = tk.StringVar(value="Local database · no network synchronization")
         ttk.Label(page, textvariable=self.status).pack(anchor="w", pady=(10, 0))
+
+    def _copy_details(self) -> None:
+        try:
+            selected = self.details.get("sel.first", "sel.last")
+        except tk.TclError:
+            selected = self.details.get("1.0", "end-1c")
+        if not selected:
+            messagebox.showinfo("Копирование", "Нет текста для копирования.", parent=self)
+            return
+        self.clipboard_clear()
+        self.clipboard_append(selected)
+        self.status.set("Содержимое решения скопировано в буфер обмена.")
 
     def refresh(self) -> None:
         project = self.project_filter.get().strip() or None
