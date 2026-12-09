@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 import subprocess
 import tempfile
 import unittest
@@ -212,6 +213,24 @@ class StorageTests(unittest.TestCase):
         finally:
             upgraded.close()
             self.db = Storage(self.db_path)
+
+    def test_failed_commit_rolls_back_and_keeps_connection_usable(self) -> None:
+        self.db._connection.execute("PRAGMA defer_foreign_keys = ON")
+        with self.assertRaises(sqlite3.IntegrityError):
+            with self.db._transaction() as connection:
+                connection.execute(
+                    "INSERT INTO snapshot_emotions(snapshot_id, emotion) VALUES (?, ?)",
+                    ("missing-snapshot", "focus"),
+                )
+
+        self.assertFalse(self.db._connection.in_transaction)
+        created = self.db.capture_snapshot("After a failed commit", "tester")
+        self.assertIsNotNone(self.db.load_snapshot(created.snapshot_id))
+        count = self.db._connection.execute(
+            "SELECT count(*) FROM snapshot_emotions WHERE snapshot_id = ?",
+            ("missing-snapshot",),
+        ).fetchone()[0]
+        self.assertEqual(count, 0)
 
     def test_backup_is_consistent(self) -> None:
         snap = self.db.capture_snapshot("Backup me", "tester")
