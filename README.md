@@ -47,7 +47,7 @@ ynifed timeline --project DAK
 ynifed audit verify
 ~~~
 
-The archive supports structured exports, revision history, EVSP serialization and an append-only SHA-256 audit chain. The chain links record integrity; it is not a digital signature.
+The archive supports structured exports, revision history, EVSP serialization and an append-only SHA-256 audit chain. The chain links record integrity; it is not a digital signature. The Python API exposes archive_action(action, value, destination=None) as the single entry point for EVSP encode, decode, read and write workflows; the focused functions remain available for low-level use.
 
 ## Validate a YNI manifest
 
