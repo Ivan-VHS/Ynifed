@@ -46,7 +46,7 @@ def main() -> int:
             if token not in mode:
                 failures.append(f"{mode_name} theme missing {token}")
         if all(token in mode for token in required):
-            for foreground, background in (("text","page"),("text","surface"),("textSecondary","surface"),("textMuted","page"),("warningText","warning"),("text","accent")):
+            for foreground, background in (("text","page"),("text","surface"),("textSecondary","surface"),("textMuted","page"),("warningText","warning"),("warningText","accent")):
                 try:
                     ratio = contrast_ratio(mode[foreground], mode[background])
                 except (TypeError, ValueError) as error:
