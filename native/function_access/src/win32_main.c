@@ -69,7 +69,7 @@ static void save_theme_state(void)
 {
     HKEY key;
     DWORD disposition = 0, value = (DWORD)g_theme_index;
-    if (RegCreateKeyExW(HKEY_CURRENT_USER, REGISTRY_THEME_PATH, 0, NULL, 0,
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\Ivan-VHS\\Ynifed\\FunctionAccess\\UI", 0, NULL, 0,
                         KEY_SET_VALUE, NULL, &key, &disposition) != ERROR_SUCCESS) return;
     (void)RegSetValueExW(key, L"NaturalTriad", 0, REG_DWORD,
                          (const BYTE *)&value, sizeof(value));
