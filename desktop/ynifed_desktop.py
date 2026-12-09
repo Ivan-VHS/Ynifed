@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import getpass
 import os
+from datetime import datetime
 from pathlib import Path
+import sqlite3
 import sys
 import tkinter as tk
 from tkinter import messagebox, simpledialog, ttk
@@ -12,7 +14,6 @@ from tkinter.scrolledtext import ScrolledText
 _SOURCE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_SOURCE_ROOT / "src"))
 
-from ynifed.domain import YnifedError  # noqa: E402
 from ynifed.storage import Storage  # noqa: E402
 
 
@@ -79,6 +80,7 @@ class YnifedWorkbench(tk.Tk):
         controls = ttk.Frame(right)
         controls.pack(fill="x", pady=(10, 0))
         ttk.Button(controls, text="Save new revision", command=self.evolve).pack(side="left")
+        ttk.Button(controls, text="Revision history", command=self.show_revision_history).pack(side="left", padx=8)
         ttk.Button(controls, text="Add rejected alternative", command=self.add_branch).pack(side="left", padx=8)
         self.status = tk.StringVar(value="Local database · no network synchronization")
         ttk.Label(page, textvariable=self.status).pack(anchor="w", pady=(10, 0))
@@ -88,7 +90,7 @@ class YnifedWorkbench(tk.Tk):
         try:
             with self._storage() as db:
                 snapshots = db.load_all_snapshots(project)
-        except (OSError, sqlite_error_types()) as exc:
+        except (OSError, sqlite3.Error) as exc:
             messagebox.showerror("Cannot open Ynifed database", str(exc))
             return
         except Exception as exc:
@@ -97,7 +99,7 @@ class YnifedWorkbench(tk.Tk):
         for item in self.tree.get_children():
             self.tree.delete(item)
         for snapshot in snapshots:
-            stamp = str(snapshot.timestamp_created)
+            stamp = datetime.fromtimestamp(snapshot.timestamp_created / 1_000_000).astimezone().strftime("%Y-%m-%d %H:%M")
             item_id = snapshot.snapshot_id
             title = snapshot.content.splitlines()[0][:90]
             self.tree.insert(
@@ -208,6 +210,57 @@ class YnifedWorkbench(tk.Tk):
             self.open_selected()
         self.status.set(f"Saved revision v{updated.version}")
 
+    def show_revision_history(self) -> None:
+        if not self.selected_id:
+            messagebox.showinfo("Select a decision", "Select a decision to inspect its revisions.")
+            return
+        try:
+            with self._storage() as db:
+                revisions = db.revision_history(self.selected_id)
+        except Exception as exc:
+            messagebox.showerror("Cannot load revision history", str(exc))
+            return
+        if not revisions:
+            messagebox.showinfo("Revision history", "No revisions were found for this decision.")
+            return
+
+        window = tk.Toplevel(self)
+        window.title("Ynifed · Revision history")
+        window.geometry("860x620")
+        window.transient(self)
+        panel = ttk.Frame(window, padding=12)
+        panel.pack(fill="both", expand=True)
+        ttk.Label(panel, text=f"Decision {self.selected_id}").pack(anchor="w", pady=(0, 8))
+        split = ttk.Panedwindow(panel, orient="horizontal")
+        split.pack(fill="both", expand=True)
+        table = ttk.Treeview(split, columns=("modified",), show="tree headings", selectmode="browse")
+        table.heading("#0", text="Version")
+        table.heading("modified", text="Modified")
+        table.column("#0", width=90, stretch=False)
+        table.column("modified", width=160, stretch=False)
+        preview = ScrolledText(split, wrap="word", font=("Cascadia Mono", 10))
+        split.add(table, weight=1)
+        split.add(preview, weight=2)
+        by_version: dict[str, dict[str, int | str]] = {}
+        for revision in revisions:
+            version = str(revision["version"])
+            modified = datetime.fromtimestamp(int(revision["timestamp_modified"]) / 1_000_000).astimezone().strftime("%Y-%m-%d %H:%M:%S")
+            table.insert("", "end", iid=version, text=f"v{version}", values=(modified,))
+            by_version[version] = revision
+
+        def display_revision(_event: object = None) -> None:
+            selection = table.selection()
+            if not selection:
+                return
+            revision = by_version[selection[0]]
+            preview.delete("1.0", "end")
+            preview.insert("1.0", str(revision["content"]))
+
+        table.bind("<<TreeviewSelect>>", display_revision)
+        first = str(revisions[-1]["version"])
+        table.selection_set(first)
+        display_revision()
+
     def add_branch(self) -> None:
         if not self.selected_id:
             messagebox.showinfo("Select a decision", "Select a decision first.")
@@ -226,11 +279,6 @@ class YnifedWorkbench(tk.Tk):
             return
         self.status.set("Rejected alternative recorded.")
         self.open_selected()
-
-
-def sqlite_error_types() -> type[BaseException]:
-    import sqlite3
-    return sqlite3.Error
 
 
 if __name__ == "__main__":
