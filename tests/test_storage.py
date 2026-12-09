@@ -148,6 +148,47 @@ class StorageTests(unittest.TestCase):
         )
         self.assertFalse(self.db.verify_audit_chain()["valid"])
 
+    def test_gpg_signature_insert_race_reports_existing_signature(self) -> None:
+        snapshot = self.db.capture_snapshot("Concurrent signature", "tester")
+        sealed = self.db.seal_snapshot(snapshot.snapshot_id)
+        existing_signature = (
+            "-----BEGIN PGP SIGNATURE-----\\n"
+            "concurrent-writer-signature\\n"
+            "-----END PGP SIGNATURE-----\\n"
+        )
+        generated = subprocess.CompletedProcess(
+            args=["gpg"], returncode=0,
+            stdout=(
+                "-----BEGIN PGP SIGNATURE-----\\n"
+                "late-generated-signature\\n"
+                "-----END PGP SIGNATURE-----\\n"
+            ).encode("ascii"),
+            stderr=b"",
+        )
+
+        def insert_from_concurrent_writer(*args, **kwargs):
+            self.db._connection.execute(
+                """INSERT INTO audit_signatures
+                   (sequence, signer_key_id, signature_armored, created_at)
+                   VALUES (?, ?, ?, ?)""",
+                (sealed["sequence"], "tester@example.org", existing_signature, 123),
+            )
+            self.db._connection.commit()
+            return generated
+
+        with patch(
+            "ynifed.storage.subprocess.run",
+            side_effect=insert_from_concurrent_writer,
+        ) as run:
+            signed = self.db.sign_audit_entry(
+                sealed["sequence"], "tester@example.org"
+            )
+
+        self.assertEqual(run.call_count, 1)
+        self.assertTrue(signed["already_signed"])
+        self.assertEqual(signed["signature_armored"], existing_signature)
+        self.assertEqual(signed["created_at"], 123)
+
     def test_gpg_signatures_are_optional_and_verifiable(self) -> None:
         snap = self.db.capture_snapshot("Signed decision", "tester")
         sealed = self.db.seal_snapshot(snap.snapshot_id)
