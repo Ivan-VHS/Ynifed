@@ -116,3 +116,7 @@ The primary YNI test entry point remains make -C native test.
 - [Documentation index](docs/README.md)
 
 Ynifed is distributed under the [MIT License](LICENSE). Preserve archive formats, lifecycle semantics, graph validation, YNI grammar and proof behavior when changing the corresponding components.
+
+## Read-only SQL Explorer
+
+The desktop workbench includes a local SQL query window for archive inspection. It accepts one `SELECT` or `WITH` statement, opens SQLite with `mode=ro`, enables `query_only`, and denies write/schema/pragma/attach operations and extension/file functions through the SQLite authorizer. Queries run outside the Tk event thread and are bounded by execution time, VM steps, SQL size, output rows, columns and rendered bytes. Results are a display projection only; the archive is never updated by the explorer.
