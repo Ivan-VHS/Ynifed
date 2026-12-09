@@ -116,3 +116,7 @@ The primary YNI test entry point remains make -C native test.
 - [Documentation index](docs/README.md)
 
 Ynifed is distributed under the [MIT License](LICENSE). Preserve archive formats, lifecycle semantics, graph validation, YNI grammar and proof behavior when changing the corresponding components.
+
+## Shared visual system
+
+This repository follows the [IVHS Triad 22 color system](design-system/IVHS_COLOR_SYSTEM_V1.md). Validate the canonical 22-color token contract with `python design-system/validate_palette.py`.
