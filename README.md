@@ -1,5 +1,11 @@
 # Ynifed
 
+![Ivan-VHS brand standard](assets/ivan-vhs-brand.svg)
+
+## Ivan-VHS portfolio identity (mandatory)
+
+This project uses the canonical Ivan-VHS portfolio brand lockup above. Preserve the asset reference and canonical spelling in user-facing portfolio identity; product-specific technical names remain unchanged.
+
 **Engineering decision archive, YNI repository-graph language and contract-proof compiler prototype.**
 
 Ynifed brings together three related but independently bounded tools: a Python archive for versioned engineering decisions, a C11 language for describing repository identities and relationships, and an alpha compiler prototype that checks supported function contracts.
