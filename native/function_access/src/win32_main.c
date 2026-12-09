@@ -58,7 +58,7 @@ static void rebuild_theme_brushes(void)
 static void load_theme_state(void)
 {
     HKEY key;
-    DWORD value = (DWORD)DEFAULT_THEME_INDEX, size = sizeof(value), type = REG_DWORD;
+    DWORD value = 4u, size = sizeof(value), type = REG_DWORD;
     if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Ivan-VHS\\Ynifed\\FunctionAccess\\UI", 0, KEY_QUERY_VALUE, &key) == ERROR_SUCCESS) {
         if (RegQueryValueExW(key, L"NaturalTriad", NULL, &type, (LPBYTE)&value, &size) == ERROR_SUCCESS
             && type == REG_DWORD && value < 9u) g_theme_index = (int)value;
