@@ -66,6 +66,7 @@ def _palette(mode: str) -> dict[str, str]:
         "text": ink, "muted": _mix(ink, dominant, 0.30),
         "border": _mix(dominant, structure, 0.16),
         "cta": cta, "on_cta": _contrast_ink(cta),
+        "focus": "#CC3F4B" if mode == "triad-6-eucalyptus-coral" else cta,
         "hover": _mix(cta, "#FFFFFF" if dark else "#000000", 0.08),
         "selection": selection, "selection_text": _contrast_ink(selection),
     }
@@ -153,6 +154,7 @@ def apply_theme(root: tk.Misc, app_key: str, mode: str | None = None) -> str:
               foreground=[("disabled", colors["muted"]), ("!disabled", colors["on_cta"])])
     style.configure("TEntry", fieldbackground=colors["surface"], foreground=colors["text"],
                     bordercolor=colors["border"], padding=7)
+    style.map("TEntry", bordercolor=[("focus", colors["focus"])])
     style.configure("TCombobox", fieldbackground=colors["surface"], background=colors["surface"],
                     foreground=colors["text"], bordercolor=colors["border"], padding=6)
     style.map("TCombobox", fieldbackground=[("readonly", colors["surface"])],
@@ -172,7 +174,7 @@ def apply_theme(root: tk.Misc, app_key: str, mode: str | None = None) -> str:
                                  insertbackground=colors["text"], selectbackground=colors["selection"],
                                  selectforeground=colors["selection_text"], relief="flat",
                                  highlightthickness=1, highlightbackground=colors["border"],
-                                 highlightcolor=colors["cta"])
+                                 highlightcolor=colors["focus"])
             elif isinstance(widget, tk.Entry):
                 widget.configure(background=colors["surface"], foreground=colors["text"],
                                  insertbackground=colors["text"], relief="flat",
