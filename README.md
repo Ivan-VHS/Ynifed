@@ -139,3 +139,7 @@ ctest --test-dir build --output-on-failure
 ## Contributing and license
 
 Preserve versioned archive formats, lifecycle semantics, graph validation, YNI syntax and proof behavior when changing the corresponding components. Ynifed is distributed under the [MIT License](LICENSE).
+
+## Sovereign repository operations
+
+See [Sovereign repository operations](.ivhs/README.md) for origin auditing, verified offline Git bundles, guarded internal mirroring, and Forgejo migration procedures.
