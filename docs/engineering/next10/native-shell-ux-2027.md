@@ -1,7 +1,7 @@
 # Native Shell UX 2027 — NEXT-10
 
 ## Outcome
-Improve the existing Windows-only C11 Function Access utility with clearer zones, reliable keyboard navigation and usable target sizes. Correct the portfolio UX contract to reflect the already-shipped local-first Tk decision archive without expanding its capabilities.
+Improve the existing local-first Tk decision archive workbench and the separate Windows-only C11 Function Access utility with clearer focus, larger targets, explicit no-data feedback and keyboard navigation. Preserve SQLite revision/audit semantics and registry capability gates.
 
 ## Known / Inferred / Unknown
 - **Known:** The C11 Function Access GUI is built only on Windows and calls the existing registry. The supported decision archive desktop app uses the existing Tk host and local SQLite storage.
