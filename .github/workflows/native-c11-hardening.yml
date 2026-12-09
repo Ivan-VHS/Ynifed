@@ -75,3 +75,10 @@ jobs:
         run: cmake --build build/native --config Debug --parallel 2
       - name: Test
         run: ctest --test-dir build/native --build-config Debug --output-on-failure
+      - name: Upload native shell (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ynifed-native-shell-windows-c${{ matrix.c_standard }}
+          path: build/native/Debug/ynifed-shell.exe
+          if-no-files-found: error
