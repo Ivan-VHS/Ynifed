@@ -166,7 +166,7 @@ class StorageTests(unittest.TestCase):
             stderr=b"",
         )
 
-        def insert_from_concurrent_writer(_args, _kwargs):
+        def insert_from_concurrent_writer(_args, **_kwargs):
             self.db._connection.execute(
                 """INSERT INTO audit_signatures
                    (sequence, signer_key_id, signature_armored, created_at)
