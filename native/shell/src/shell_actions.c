@@ -17,15 +17,15 @@ void update_target_from_controls(void)
 
     if (g_state.command_edit != NULL) {
         (void)GetWindowTextW(g_state.command_edit, target->arguments,
-                            (int)_countof(target->arguments));
+                            (int)SHELL_COUNTOF(target->arguments));
     }
     if (g_state.executable_edit != NULL) {
         (void)GetWindowTextW(g_state.executable_edit, target->executable,
-                            (int)_countof(target->executable));
+                            (int)SHELL_COUNTOF(target->executable));
     }
     if (g_state.working_directory_edit != NULL) {
         (void)GetWindowTextW(g_state.working_directory_edit, target->working_directory,
-                            (int)_countof(target->working_directory));
+                            (int)SHELL_COUNTOF(target->working_directory));
     }
 }
 
@@ -105,14 +105,14 @@ void browse_executable(HWND window)
     memset(&dialog, 0, sizeof(dialog));
     memset(path, 0, sizeof(path));
     update_target_from_controls();
-    (void)wcsncpy_s(path, _countof(path),
+    (void)wcsncpy_s(path, SHELL_COUNTOF(path),
         g_state.targets[g_state.active_target].executable, _TRUNCATE);
 
     dialog.lStructSize = (DWORD)sizeof(dialog);
     dialog.hwndOwner = window;
     dialog.lpstrFilter = L"Windows executable (*.exe)\0*.exe\0All files (*.*)\0*.*\0\0";
     dialog.lpstrFile = path;
-    dialog.nMaxFile = (DWORD)_countof(path);
+    dialog.nMaxFile = (DWORD)SHELL_COUNTOF(path);
     dialog.lpstrInitialDir = g_state.repository_root;
     dialog.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY;
     dialog.lpstrTitle = L"Select Ynifed target executable";

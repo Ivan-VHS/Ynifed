@@ -43,8 +43,8 @@ bool shell_bridge_run(ShellState *state)
         return false;
     }
     target = state->targets[state->active_target];
-    (void)wcsncpy_s(profile_path, _countof(profile_path), target.executable, _TRUNCATE);
-    (void)wcsncpy_s(profile_workdir, _countof(profile_workdir),
+    (void)wcsncpy_s(profile_path, SHELL_COUNTOF(profile_path), target.executable, _TRUNCATE);
+    (void)wcsncpy_s(profile_workdir, SHELL_COUNTOF(profile_workdir),
                     target.working_directory, _TRUNCATE);
     LeaveCriticalSection(&state->lock);
 
@@ -53,12 +53,12 @@ bool shell_bridge_run(ShellState *state)
         return false;
     }
     if (profile_workdir[0] == L'\0') {
-        (void)wcsncpy_s(profile_workdir, _countof(profile_workdir), state->repository_root, _TRUNCATE);
+        (void)wcsncpy_s(profile_workdir, SHELL_COUNTOF(profile_workdir), state->repository_root, _TRUNCATE);
     }
 
     if (is_absolute_path(profile_path) || wcschr(profile_path, L'\\') != NULL ||
         wcschr(profile_path, L'/') != NULL) {
-        if (!join_path(executable, _countof(executable), state->repository_root, profile_path)) {
+        if (!join_path(executable, SHELL_COUNTOF(executable), state->repository_root, profile_path)) {
             shell_state_log(state, ENTRY_ERROR, L"Executable path is too long.");
             return false;
         }
@@ -66,16 +66,16 @@ bool shell_bridge_run(ShellState *state)
         if (file_attributes == INVALID_FILE_ATTRIBUTES ||
             (file_attributes & FILE_ATTRIBUTE_DIRECTORY) != 0u) {
             wchar_t message[SHELL_MAX_LINE];
-            (void)_snwprintf_s(message, _countof(message), _TRUNCATE,
+            (void)_snwprintf_s(message, SHELL_COUNTOF(message), _TRUNCATE,
                 L"Executable does not exist: %s", executable);
             shell_state_log(state, ENTRY_ERROR, message);
             return false;
         }
     } else {
-        (void)wcsncpy_s(executable, _countof(executable), profile_path, _TRUNCATE);
+        (void)wcsncpy_s(executable, SHELL_COUNTOF(executable), profile_path, _TRUNCATE);
     }
 
-    if (!join_path(working_directory, _countof(working_directory),
+    if (!join_path(working_directory, SHELL_COUNTOF(working_directory),
                    state->repository_root, profile_workdir)) {
         shell_state_log(state, ENTRY_ERROR, L"Working-directory path is too long.");
         return false;
@@ -84,20 +84,20 @@ bool shell_bridge_run(ShellState *state)
     if (file_attributes == INVALID_FILE_ATTRIBUTES ||
         (file_attributes & FILE_ATTRIBUTE_DIRECTORY) == 0u) {
         wchar_t message[SHELL_MAX_LINE];
-        (void)_snwprintf_s(message, _countof(message), _TRUNCATE,
+        (void)_snwprintf_s(message, SHELL_COUNTOF(message), _TRUNCATE,
                            L"Working directory does not exist: %s", working_directory);
         shell_state_log(state, ENTRY_ERROR, message);
         return false;
     }
 
     command_line[0] = L'\0';
-    if (!append_quoted_argument(command_line, _countof(command_line), &command_used, executable)) {
+    if (!append_quoted_argument(command_line, SHELL_COUNTOF(command_line), &command_used, executable)) {
         shell_state_log(state, ENTRY_ERROR, L"Executable path does not fit the CreateProcess command buffer.");
         return false;
     }
     if (target.arguments[0] != L'\0') {
         const size_t argument_length = wcslen(target.arguments);
-        if (command_used + argument_length + 2u >= _countof(command_line)) {
+        if (command_used + argument_length + 2u >= SHELL_COUNTOF(command_line)) {
             shell_state_log(state, ENTRY_ERROR, L"Argument string is too long.");
             return false;
         }
@@ -107,7 +107,7 @@ bool shell_bridge_run(ShellState *state)
         command_used += argument_length;
     }
 
-    (void)_snwprintf_s(log_line, _countof(log_line), _TRUNCATE,
+    (void)_snwprintf_s(log_line, SHELL_COUNTOF(log_line), _TRUNCATE,
         L"$ [%s] %s %s", target.id, executable, target.arguments);
     shell_state_log(state, ENTRY_COMMAND, log_line);
 

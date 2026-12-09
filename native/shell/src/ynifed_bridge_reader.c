@@ -38,7 +38,7 @@ DWORD WINAPI pipe_reader_thread(LPVOID parameter)
                 pipe_closed = true;
                 if (pipe_error != ERROR_BROKEN_PIPE && pipe_error != ERROR_NO_DATA) {
                     wchar_t message[SHELL_MAX_LINE];
-                    (void)_snwprintf_s(message, _countof(message), _TRUNCATE,
+                    (void)_snwprintf_s(message, SHELL_COUNTOF(message), _TRUNCATE,
                         L"Output pipe closed unexpectedly (Win32 error %lu).",
                         (unsigned long)pipe_error);
                     shell_state_log(state, ENTRY_WARNING, message);
@@ -52,7 +52,7 @@ DWORD WINAPI pipe_reader_thread(LPVOID parameter)
                     const DWORD pipe_error = GetLastError();
                     if (pipe_error != ERROR_BROKEN_PIPE && pipe_error != ERROR_NO_DATA) {
                         wchar_t message[SHELL_MAX_LINE];
-                        (void)_snwprintf_s(message, _countof(message), _TRUNCATE,
+                        (void)_snwprintf_s(message, SHELL_COUNTOF(message), _TRUNCATE,
                             L"Output pipe read failed (Win32 error %lu).",
                             (unsigned long)pipe_error);
                         shell_state_log(state, ENTRY_WARNING, message);

@@ -101,10 +101,10 @@ void push_decoded_line(ShellState *state, const char *raw, size_t byte_count)
     bounded[length] = '\0';
 
     converted = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bounded, -1,
-                                    line, (int)_countof(line));
+                                    line, (int)SHELL_COUNTOF(line));
     if (converted <= 0) {
         converted = MultiByteToWideChar(CP_ACP, 0, bounded, -1,
-                                        line, (int)_countof(line));
+                                        line, (int)SHELL_COUNTOF(line));
     }
     if (converted <= 0) {
         line[0] = L'\0';
@@ -145,7 +145,7 @@ void consume_output(ShellState *state, const char *bytes, DWORD byte_count,
 void bridge_log_win32_error(ShellState *state, const wchar_t *operation, DWORD error_code)
 {
     wchar_t message[SHELL_MAX_LINE];
-    (void)_snwprintf_s(message, _countof(message), _TRUNCATE,
+    (void)_snwprintf_s(message, SHELL_COUNTOF(message), _TRUNCATE,
                        L"%s failed (Win32 error %lu). Check the executable and working directory.",
                        operation, (unsigned long)error_code);
     shell_state_log(state, ENTRY_ERROR, message);

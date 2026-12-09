@@ -23,7 +23,7 @@ static bool file_exists_at(const wchar_t *directory, const wchar_t *relative)
 {
     wchar_t path[SHELL_MAX_PATH];
     DWORD attributes;
-    if (!path_join(path, _countof(path), directory, relative)) return false;
+    if (!path_join(path, SHELL_COUNTOF(path), directory, relative)) return false;
     attributes = GetFileAttributesW(path);
     return attributes != INVALID_FILE_ATTRIBUTES &&
            (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0u;
@@ -53,8 +53,8 @@ void shell_state_find_repository_root(wchar_t *destination, size_t capacity)
 
     if (destination == NULL || capacity == 0u) return;
     destination[0] = L'\0';
-    length = GetModuleFileNameW(NULL, module_path, (DWORD)_countof(module_path));
-    if (length == 0u || length >= _countof(module_path)) {
+    length = GetModuleFileNameW(NULL, module_path, (DWORD)SHELL_COUNTOF(module_path));
+    if (length == 0u || length >= SHELL_COUNTOF(module_path)) {
         (void)GetCurrentDirectoryW((DWORD)capacity, destination);
         return;
     }
@@ -68,7 +68,7 @@ void shell_state_find_repository_root(wchar_t *destination, size_t capacity)
         }
         {
             wchar_t previous[SHELL_MAX_PATH];
-            (void)wcsncpy_s(previous, _countof(previous), module_path, _TRUNCATE);
+            (void)wcsncpy_s(previous, SHELL_COUNTOF(previous), module_path, _TRUNCATE);
             parent_directory(module_path);
             if (wcscmp(previous, module_path) == 0) break;
         }
@@ -86,14 +86,14 @@ static bool profile_file_init(ShellState *state)
     DWORD attributes;
 
     length = GetEnvironmentVariableW(L"LOCALAPPDATA", local_data,
-                                     (DWORD)_countof(local_data));
-    if (length == 0u || length >= _countof(local_data)) return false;
-    if (_snwprintf_s(vendor_directory, _countof(vendor_directory), _TRUNCATE,
+                                     (DWORD)SHELL_COUNTOF(local_data));
+    if (length == 0u || length >= SHELL_COUNTOF(local_data)) return false;
+    if (_snwprintf_s(vendor_directory, SHELL_COUNTOF(vendor_directory), _TRUNCATE,
                      L"%s\\Ivan-VHS", local_data) < 0) return false;
     if (!CreateDirectoryW(vendor_directory, NULL) && GetLastError() != ERROR_ALREADY_EXISTS) {
         return false;
     }
-    if (_snwprintf_s(app_directory, _countof(app_directory), _TRUNCATE,
+    if (_snwprintf_s(app_directory, SHELL_COUNTOF(app_directory), _TRUNCATE,
                      L"%s\\Ynifed", vendor_directory) < 0) return false;
     if (!CreateDirectoryW(app_directory, NULL) && GetLastError() != ERROR_ALREADY_EXISTS) {
         return false;
@@ -101,7 +101,7 @@ static bool profile_file_init(ShellState *state)
     attributes = GetFileAttributesW(app_directory);
     if (attributes == INVALID_FILE_ATTRIBUTES ||
         (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0u) return false;
-    if (_snwprintf_s(state->profile_file, _countof(state->profile_file), _TRUNCATE,
+    if (_snwprintf_s(state->profile_file, SHELL_COUNTOF(state->profile_file), _TRUNCATE,
                      L"%s\\shell.ini", app_directory) < 0) return false;
     return true;
 }
@@ -114,14 +114,14 @@ static void profile_file_load(ShellState *state)
         wchar_t value[SHELL_MAX_PATH];
         const ShellTarget *target = &state->targets[index];
         GetPrivateProfileStringW(L"executables", target->id, target->executable,
-                                 value, (DWORD)_countof(value), state->profile_file);
+                                 value, (DWORD)SHELL_COUNTOF(value), state->profile_file);
         (void)wcsncpy_s(state->targets[index].executable,
-                        _countof(state->targets[index].executable), value, _TRUNCATE);
+                        SHELL_COUNTOF(state->targets[index].executable), value, _TRUNCATE);
         GetPrivateProfileStringW(L"working-directories", target->id,
                                  target->working_directory, value,
-                                 (DWORD)_countof(value), state->profile_file);
+                                 (DWORD)SHELL_COUNTOF(value), state->profile_file);
         (void)wcsncpy_s(state->targets[index].working_directory,
-                        _countof(state->targets[index].working_directory), value, _TRUNCATE);
+                        SHELL_COUNTOF(state->targets[index].working_directory), value, _TRUNCATE);
     }
 }
 
@@ -130,12 +130,12 @@ static void target_set(ShellTarget *target, const wchar_t *id,
                        const wchar_t *executable, const wchar_t *arguments,
                        const wchar_t *working_directory)
 {
-    (void)wcsncpy_s(target->id, _countof(target->id), id, _TRUNCATE);
-    (void)wcsncpy_s(target->title, _countof(target->title), title, _TRUNCATE);
-    (void)wcsncpy_s(target->summary, _countof(target->summary), summary, _TRUNCATE);
-    (void)wcsncpy_s(target->executable, _countof(target->executable), executable, _TRUNCATE);
-    (void)wcsncpy_s(target->arguments, _countof(target->arguments), arguments, _TRUNCATE);
-    (void)wcsncpy_s(target->working_directory, _countof(target->working_directory),
+    (void)wcsncpy_s(target->id, SHELL_COUNTOF(target->id), id, _TRUNCATE);
+    (void)wcsncpy_s(target->title, SHELL_COUNTOF(target->title), title, _TRUNCATE);
+    (void)wcsncpy_s(target->summary, SHELL_COUNTOF(target->summary), summary, _TRUNCATE);
+    (void)wcsncpy_s(target->executable, SHELL_COUNTOF(target->executable), executable, _TRUNCATE);
+    (void)wcsncpy_s(target->arguments, SHELL_COUNTOF(target->arguments), arguments, _TRUNCATE);
+    (void)wcsncpy_s(target->working_directory, SHELL_COUNTOF(target->working_directory),
                     working_directory, _TRUNCATE);
 }
 
@@ -151,7 +151,7 @@ bool shell_state_init(ShellState *state, HWND window)
     state->active_target = 0;
     state->last_exit_code = STILL_ACTIVE;
 
-    shell_state_find_repository_root(state->repository_root, _countof(state->repository_root));
+    shell_state_find_repository_root(state->repository_root, SHELL_COUNTOF(state->repository_root));
     if (state->repository_root[0] == L'\0') return false;
 
     target_set(&state->targets[0], L"ARCHIVE", L"Decision Archive",
@@ -173,7 +173,7 @@ bool shell_state_init(ShellState *state, HWND window)
     for (index = 0u; index < SHELL_MAX_TARGETS; ++index) {
         if (state->targets[index].working_directory[0] == L'\0') {
             (void)wcsncpy_s(state->targets[index].working_directory,
-                _countof(state->targets[index].working_directory),
+                SHELL_COUNTOF(state->targets[index].working_directory),
                 state->repository_root, _TRUNCATE);
         }
     }
@@ -220,7 +220,7 @@ void shell_state_log(ShellState *state, EntryLevel level, const wchar_t *line)
         state->log_head = (state->log_head + 1u) % SHELL_MAX_LOGS;
     }
     state->logs[slot].level = level;
-    (void)wcsncpy_s(state->logs[slot].text, _countof(state->logs[slot].text),
+    (void)wcsncpy_s(state->logs[slot].text, SHELL_COUNTOF(state->logs[slot].text),
                     line, _TRUNCATE);
     state->scroll_from_bottom = 0;
     LeaveCriticalSection(&state->lock);

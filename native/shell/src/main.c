@@ -64,7 +64,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous_instance,
     accelerator_entries[3].fVirt = FVIRTKEY;
     accelerator_entries[3].key = VK_ESCAPE;
     accelerator_entries[3].cmd = ID_STOP_COMMAND;
-    accelerators = CreateAcceleratorTableW(accelerator_entries, (int)_countof(accelerator_entries));
+    accelerators = CreateAcceleratorTableW(accelerator_entries, (int)SHELL_COUNTOF(accelerator_entries));
 
     ShowWindow(window, show_command);
     UpdateWindow(window);

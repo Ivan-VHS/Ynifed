@@ -194,7 +194,7 @@ LRESULT CALLBACK window_proc(HWND window, UINT message,
             const DWORD code = (DWORD)wparam;
             const DWORD elapsed = (DWORD)lparam;
             shell_bridge_reap(&g_state);
-            (void)_snwprintf_s(message_text, _countof(message_text), _TRUNCATE,
+            (void)_snwprintf_s(message_text, SHELL_COUNTOF(message_text), _TRUNCATE,
                 L"Process finished: exit code %lu, elapsed %lu ms.",
                 (unsigned long)code, (unsigned long)elapsed);
             shell_state_log(&g_state, code == 0u ? ENTRY_INFO : ENTRY_ERROR, message_text);

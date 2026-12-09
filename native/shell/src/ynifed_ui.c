@@ -276,7 +276,7 @@ static void draw_log_panel(HDC dc, const RECT *client, const ShellTheme *theme,
               DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     if (running) {
         wchar_t status[96];
-        (void)_snwprintf_s(status, _countof(status), _TRUNCATE,
+        (void)_snwprintf_s(status, SHELL_COUNTOF(status), _TRUNCATE,
                            L"RUNNING  ·  PID %lu", (unsigned long)pid);
         draw_text(dc, theme->ui_font, YN_C_AMBER, status, heading,
                   DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
@@ -298,7 +298,7 @@ static void draw_log_panel(HDC dc, const RECT *client, const ShellTheme *theme,
         if (entry->level == ENTRY_COMMAND) { prefix = L"[CMD]  "; color = YN_C_GOLD; }
         else if (entry->level == ENTRY_WARNING) { prefix = L"[WARN] "; color = YN_C_AMBER; }
         else if (entry->level == ENTRY_ERROR) { prefix = L"[ERR]  "; color = YN_C_ERROR; }
-        (void)_snwprintf_s(line, _countof(line), _TRUNCATE, L"%s%s", prefix, entry->text);
+        (void)_snwprintf_s(line, SHELL_COUNTOF(line), _TRUNCATE, L"%s%s", prefix, entry->text);
         {
             RECT row = { body.left, y, body.right, y + line_height };
             draw_text(dc, theme->mono_font, color, line, row,
@@ -342,15 +342,15 @@ static void draw_footer(HDC dc, const RECT *client, const ShellTheme *theme,
     MoveToEx(dc, 0, footer.top, NULL);
     LineTo(dc, client->right, footer.top);
     if (running) {
-        (void)_snwprintf_s(status, _countof(status), _TRUNCATE,
+        (void)_snwprintf_s(status, SHELL_COUNTOF(status), _TRUNCATE,
             L"RUNNING  ·  %lu launch(es)  ·  %lu warning(s)  ·  %lu error(s)",
             runs, warnings, errors);
     } else if (!has_last_run) {
-        (void)_snwprintf_s(status, _countof(status), _TRUNCATE,
+        (void)_snwprintf_s(status, SHELL_COUNTOF(status), _TRUNCATE,
             L"READY  ·  %lu launch(es)  ·  %lu warning(s)  ·  %lu error(s)",
             runs, warnings, errors);
     } else {
-        (void)_snwprintf_s(status, _countof(status), _TRUNCATE,
+        (void)_snwprintf_s(status, SHELL_COUNTOF(status), _TRUNCATE,
             L"EXIT %lu  ·  %lu ms  ·  %lu launch(es)  ·  %lu warning(s)  ·  %lu error(s)",
             (unsigned long)exit_code, (unsigned long)elapsed, runs, warnings, errors);
     }

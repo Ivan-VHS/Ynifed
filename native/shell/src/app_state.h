@@ -12,6 +12,7 @@
 #define SHELL_MAX_CMD        2048u
 #define SHELL_MAX_PATH       1024u
 #define SHELL_MAX_TARGETS    4
+#define SHELL_COUNTOF(array) (sizeof(array) / sizeof((array)[0]))
 
 #define WM_SHELL_OUTPUT     (WM_APP + 41)
 #define WM_SHELL_RUN_DONE   (WM_APP + 42)
