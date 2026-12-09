@@ -21,3 +21,5 @@ C, C++ and C# are all permitted where the module owner, target, runtime and tool
 ## Policy status
 
 The machine-readable policy is `governance/approval-policy.v1.json`; its schema is `schemas/approval-budget-language-policy.v1.schema.json`. These files document governance but do not activate GitHub branch protection or required checks by themselves.
+
+The active repository review gate is [PNO independent approval](docs/INDEPENDENT_APPROVAL_PROTOCOL.md). Every counted approval must use a valid PNO-REVIEW v1 attestation for the exact head SHA; author, co-author and bot reviews do not count. The PNO check must be added to the active GitHub Ruleset by a repository administrator before it is treated as enforced.
