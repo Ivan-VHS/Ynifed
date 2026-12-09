@@ -20,6 +20,8 @@ _DENIED_FUNCTIONS = frozenset({
     "readfile",
     "writefile",
     "fts3_tokenizer",
+    "randomblob",
+    "zeroblob",
 })
 _ALLOWED_ACTIONS = {
     sqlite3.SQLITE_SELECT,
@@ -82,6 +84,22 @@ def _authorize(action: int, arg1: str | None, arg2: str | None,
     return sqlite3.SQLITE_OK if action in _ALLOWED_ACTIONS else sqlite3.SQLITE_DENY
 
 
+def _apply_sqlite_limits(connection: sqlite3.Connection) -> None:
+    """Apply SQLite engine limits on runtimes that expose Connection.setlimit."""
+    setlimit = getattr(connection, "setlimit", None)
+    if setlimit is None:
+        return
+    limits = (
+        ("SQLITE_LIMIT_LENGTH", MAX_RESULT_BYTES),
+        ("SQLITE_LIMIT_COLUMN", MAX_RESULT_COLUMNS),
+        ("SQLITE_LIMIT_SQL_LENGTH", MAX_SQL_BYTES),
+    )
+    for constant_name, value in limits:
+        category = getattr(sqlite3, constant_name, None)
+        if category is not None:
+            setlimit(category, value)
+
+
 def _display_cell(value: object) -> str:
     if value is None:
         return "NULL"
@@ -136,6 +154,7 @@ def execute_read_only(database_path: str | Path, statement: str) -> QueryResult:
     connection: sqlite3.Connection | None = None
     try:
         connection = sqlite3.connect(uri, uri=True, timeout=1.0)
+        _apply_sqlite_limits(connection)
         connection.execute("PRAGMA query_only = ON")
         connection.set_authorizer(_authorize)
         connection.set_progress_handler(progress, 1000)
