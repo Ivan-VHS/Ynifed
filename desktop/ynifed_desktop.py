@@ -97,8 +97,8 @@ class YnifedWorkbench(tk.Tk):
         menu_bar.add_cascade(label="Изменить", menu=edit_menu)
 
         view_menu = tk.Menu(menu_bar, tearoff=False)
-        view_menu.add_command(label="Перейти к ленте решений", command=self.tree.focus_set)
-        view_menu.add_command(label="Перейти к содержимому", command=self.details.focus_set)
+        view_menu.add_command(label="Перейти к ленте решений", command=lambda: self.tree.focus_set())
+        view_menu.add_command(label="Перейти к содержимому", command=lambda: self.details.focus_set())
         view_menu.add_command(label="История редакций…", command=self.show_revision_history)
         menu_bar.add_cascade(label="Вид и навигация", menu=view_menu)
 
