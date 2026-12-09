@@ -6,7 +6,8 @@
   "primary_workstream": "domain-integration-engineering",
   "primary_language": "c",
   "selected_languages": [
-    "c"
+    "c",
+    "python"
   ],
-  "rationale": "Only the existing Windows C11 Function Access utility is improved; local SQLite archive ownership, YNI semantics and remote-access boundaries remain unchanged."
+  "rationale": "The existing local-first Tk decision archive and the separate Windows-only C11 Function Access utility are updated in their current hosts. SQLite, audit continuity, optimistic versions and registry capability gates remain unchanged; no runtime or remote capability is added."
 }
