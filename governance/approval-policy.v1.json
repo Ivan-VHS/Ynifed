@@ -8,9 +8,9 @@
     "domain": "Engineering decision archive, YNI repository-graph language and function-contract proof prototype"
   },
   "review_protocol": {
-    "kind": "repository-local-independent-review-v1",
-    "path": "docs/APPROVAL_BUDGET_LANGUAGE_POLICY_V1.md",
-    "identity_source": "maintainer-recorded-review-identity"
+    "kind": "pno-independent-review-v1",
+    "path": "docs/INDEPENDENT_APPROVAL_PROTOCOL.md",
+    "identity_source": "github-review-identity"
   },
   "approval_flow": {
     "default_independent_approvals": 1,
