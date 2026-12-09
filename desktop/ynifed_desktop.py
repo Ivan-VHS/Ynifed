@@ -60,14 +60,14 @@ class YnifedWorkbench(tk.Tk):
         style.configure("TLabel", background=palette["surface"], foreground=palette["text"])
         style.configure("TLabelFrame", background=palette["surface"], foreground=palette["accent"], bordercolor=palette["border"])
         style.configure("TLabelFrame.Label", background=palette["surface"], foreground=palette["accent"])
-        style.configure("TButton", background=palette["raised"], foreground=palette["text"], bordercolor=palette["border"], padding=(12, 8))
+        style.configure("TButton", background=palette["raised"], foreground=palette["text"], bordercolor=palette["border"], padding=(12, 12), focusthickness=2, focuscolor=palette["accent"])
         style.map("TButton", background=[("disabled", palette["active"]), ("pressed", palette["hover"]), ("active", palette["active"])], foreground=[("disabled", palette["muted"]), ("active", palette["accent"])])
         style.configure("Accent.TButton", background=palette["accent"], foreground=palette["ink"], bordercolor=palette["accent"], font=("Segoe UI Semibold", 10))
         style.map("Accent.TButton", background=[("pressed", palette["hover"]), ("active", palette["hover"])], foreground=[("disabled", palette["muted"])])
-        style.configure("TEntry", fieldbackground=palette["raised"], foreground=palette["text"], insertcolor=palette["accent"], bordercolor=palette["border"])
-        style.configure("TCombobox", fieldbackground=palette["raised"], background=palette["raised"], foreground=palette["text"], arrowcolor=palette["accent"])
+        style.configure("TEntry", fieldbackground=palette["raised"], foreground=palette["text"], insertcolor=palette["accent"], bordercolor=palette["border"], padding=(8, 10), focusthickness=2, focuscolor=palette["accent"])
+        style.configure("TCombobox", fieldbackground=palette["raised"], background=palette["raised"], foreground=palette["text"], arrowcolor=palette["accent"], padding=(8, 10), focusthickness=2, focuscolor=palette["accent"])
         style.map("TCombobox", fieldbackground=[("readonly", palette["raised"])], foreground=[("readonly", palette["text"])])
-        style.configure("Treeview", background=palette["surface"], fieldbackground=palette["surface"], foreground=palette["text"], bordercolor=palette["border"], rowheight=28)
+        style.configure("Treeview", background=palette["surface"], fieldbackground=palette["surface"], foreground=palette["text"], bordercolor=palette["border"], rowheight=36)
         style.configure("Treeview.Heading", background=palette["raised"], foreground=palette["secondary"], relief="flat")
         style.map("Treeview", background=[("selected", palette["selection"])], foreground=[("selected", palette["accent"])])
         style.configure("TNotebook", background=palette["page"], bordercolor=palette["border"])
@@ -90,9 +90,13 @@ class YnifedWorkbench(tk.Tk):
         bar.pack(fill="x", pady=(0, 10))
         ttk.Label(bar, text="Project filter").pack(side="left")
         self.project_filter = tk.StringVar()
-        ttk.Entry(bar, textvariable=self.project_filter, width=28).pack(side="left", padx=8)
-        ttk.Button(bar, text="Refresh timeline", command=self.refresh).pack(side="left")
-        ttk.Button(bar, text="New decision", command=self.capture, style="Accent.TButton").pack(side="left", padx=8)
+        self.project_entry = ttk.Entry(bar, textvariable=self.project_filter, width=28, takefocus=True)
+        self.project_entry.pack(side="left", padx=8)
+        self.refresh_button = ttk.Button(bar, text="Refresh · F5", command=self.refresh, takefocus=True)
+        self.refresh_button.pack(side="left")
+        self.capture_button = ttk.Button(bar, text="New decision · Ctrl+N", command=self.capture,
+                                         style="Accent.TButton", takefocus=True)
+        self.capture_button.pack(side="left", padx=8)
         body = ttk.Panedwindow(page, orient="horizontal")
         body.pack(fill="both", expand=True)
         left = ttk.Frame(body, padding=(0, 0, 10, 0))
@@ -100,7 +104,7 @@ class YnifedWorkbench(tk.Tk):
         body.add(left, weight=1)
         body.add(right, weight=2)
         ttk.Label(left, text="DECISION TIMELINE").pack(anchor="w", pady=(0, 6))
-        self.tree = ttk.Treeview(left, columns=("project", "version"), show="tree headings", selectmode="browse")
+        self.tree = ttk.Treeview(left, columns=("project", "version"), show="tree headings", selectmode="browse", takefocus=True)
         self.tree.heading("#0", text="Decision / date")
         self.tree.heading("project", text="Project")
         self.tree.heading("version", text="Rev.")
@@ -112,14 +116,46 @@ class YnifedWorkbench(tk.Tk):
         ttk.Label(right, text="DECISION CONTENT").pack(anchor="w", pady=(0, 6))
         self.details = ScrolledText(right, wrap="word", font=("Cascadia Mono", 10), height=16)
         self.details.pack(fill="both", expand=True)
-        self.details.configure(background="#0A0A0A", foreground="#FFFFFF", insertbackground="#FFE600", selectbackground="#CCA000", selectforeground="#0A0A0A", relief="flat", highlightthickness=1, highlightbackground="#4A4A4A", highlightcolor="#F7FF00")
+        self.details.configure(background="#0A0A0A", foreground="#FFFFFF", insertbackground="#FFE600", selectbackground="#CCA000", selectforeground="#0A0A0A", relief="flat", highlightthickness=2, highlightbackground="#4A4A4A", highlightcolor="#F7FF00", takefocus=True)
         controls = ttk.Frame(right)
         controls.pack(fill="x", pady=(10, 0))
-        ttk.Button(controls, text="Save new revision", command=self.evolve).pack(side="left")
-        ttk.Button(controls, text="Revision history", command=self.show_revision_history).pack(side="left", padx=8)
-        ttk.Button(controls, text="Add rejected alternative", command=self.add_branch).pack(side="left", padx=8)
+        self.save_revision_button = ttk.Button(controls, text="Save new revision · Ctrl+S",
+                                                command=self.evolve, takefocus=True)
+        self.save_revision_button.pack(side="left")
+        ttk.Button(controls, text="Revision history", command=self.show_revision_history,
+                   takefocus=True).pack(side="left", padx=8)
+        ttk.Button(controls, text="Add rejected alternative", command=self.add_branch,
+                   takefocus=True).pack(side="left", padx=8)
+
+        self.bind_all("<F5>", lambda event: self._run_shortcut(event, self.refresh), add="+")
+        self.bind_all("<Control-n>", lambda event: self._run_shortcut(event, self.capture), add="+")
+        self.bind_all("<Control-s>", lambda event: self._run_shortcut(event, self.evolve), add="+")
+        self.bind_all("<Control-f>", lambda event: self._run_shortcut(event, self._focus_project_filter), add="+")
+        self.bind_all("<Escape>", lambda event: self._run_shortcut(event, self._clear_project_filter), add="+")
+        self.project_entry.focus_set()
         self.status = tk.StringVar(value="Local database · no network synchronization")
         ttk.Label(page, textvariable=self.status).pack(anchor="w", pady=(10, 0))
+
+    def _run_shortcut(self, event: tk.Event, action: object) -> str | None:
+        """Run a workbench shortcut only when focus belongs to the main window."""
+        try:
+            if event.widget.winfo_toplevel() is not self:
+                return None
+        except tk.TclError:
+            return None
+        if callable(action):
+            action()
+        return "break"
+
+    def _focus_project_filter(self) -> None:
+        self.project_entry.focus_set()
+        self.project_entry.selection_range(0, "end")
+
+    def _clear_project_filter(self) -> None:
+        if self.project_filter.get():
+            self.project_filter.set("")
+            self.refresh()
+        self._focus_project_filter()
 
     def refresh(self) -> None:
         project = self.project_filter.get().strip() or None
@@ -143,7 +179,13 @@ class YnifedWorkbench(tk.Tk):
                 text=f"{title} · {stamp}",
                 values=(snapshot.project_context, snapshot.version),
             )
-        self.status.set(f"{len(snapshots)} decisions · local SQLite archive")
+        if not snapshots:
+            if project:
+                self.status.set("No decisions match this project filter. Press Escape to clear it.")
+            else:
+                self.status.set("No decisions yet. Capture the first local record with Ctrl+N.")
+        else:
+            self.status.set(f"{len(snapshots)} decisions · local SQLite archive")
         if self.selected_id and self.tree.exists(self.selected_id):
             self.tree.selection_set(self.selected_id)
 
