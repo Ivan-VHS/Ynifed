@@ -12,7 +12,12 @@ enum {
     ID_DETAILS = 1003,
     ID_REQUEST_LABEL = 1004,
     ID_REQUEST = 1005,
-    ID_RUN = 1006
+    ID_RUN = 1006,
+    ID_SEARCH_LABEL = 1007,
+    ID_RESULTS_LABEL = 1008,
+    ID_DETAILS_LABEL = 1009,
+    ID_FOCUS_SEARCH = 1010,
+    ID_CLEAR_SEARCH = 1011
 };
 
 static HWND g_search;
@@ -21,6 +26,9 @@ static HWND g_details;
 static HWND g_request_label;
 static HWND g_request;
 static HWND g_run;
+static HWND g_search_label;
+static HWND g_results_label;
+static HWND g_details_label;
 
 static int utf8_to_wide(const char *source, wchar_t *destination, int capacity)
 {
@@ -180,6 +188,8 @@ static void layout_controls(HWND window)
     int left_width;
     int right_x;
     int right_width;
+    const int search_y = 34;
+    const int content_y = 92;
 
     GetClientRect(window, &client);
     width = client.right - client.left;
@@ -188,12 +198,17 @@ static void layout_controls(HWND window)
     right_x = left_width;
     right_width = width - right_x - 16;
 
-    MoveWindow(g_search, 16, 16, width - 32, 30, TRUE);
-    MoveWindow(g_results, 16, 58, left_width - 24, height - 74, TRUE);
-    MoveWindow(g_details, right_x, 58, right_width, height - 150, TRUE);
-    MoveWindow(g_request_label, right_x, height - 82, right_width, 20, TRUE);
-    MoveWindow(g_request, right_x, height - 56, right_width - 106, 28, TRUE);
-    MoveWindow(g_run, width - 108, height - 56, 92, 28, TRUE);
+    MoveWindow(g_search_label, 16, 10, width - 32, 20, TRUE);
+    MoveWindow(g_search, 16, search_y, width - 32, 44, TRUE);
+    MoveWindow(g_results_label, 16, 74, left_width - 24, 20, TRUE);
+    MoveWindow(g_results, 16, content_y, left_width - 24,
+               height - content_y - 16, TRUE);
+    MoveWindow(g_details_label, right_x, 74, right_width, 20, TRUE);
+    MoveWindow(g_details, right_x, content_y, right_width,
+               height - content_y - 136, TRUE);
+    MoveWindow(g_request_label, right_x, height - 110, right_width, 22, TRUE);
+    MoveWindow(g_request, right_x, height - 78, right_width - 122, 48, TRUE);
+    MoveWindow(g_run, width - 112, height - 78, 96, 48, TRUE);
 }
 
 static LRESULT CALLBACK window_proc(HWND window, UINT message,
@@ -205,6 +220,18 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message,
         g_search = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"",
             WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL,
             0, 0, 10, 10, window, (HMENU)(INT_PTR)ID_SEARCH,
+            GetModuleHandleW(NULL), NULL);
+        g_search_label = CreateWindowExW(0, L"STATIC", L"SEARCH / FILTER FUNCTIONS",
+            WS_CHILD | WS_VISIBLE | SS_LEFT,
+            0, 0, 10, 10, window, (HMENU)(INT_PTR)ID_SEARCH_LABEL,
+            GetModuleHandleW(NULL), NULL);
+        g_results_label = CreateWindowExW(0, L"STATIC", L"FUNCTIONS / MATCHES",
+            WS_CHILD | WS_VISIBLE | SS_LEFT,
+            0, 0, 10, 10, window, (HMENU)(INT_PTR)ID_RESULTS_LABEL,
+            GetModuleHandleW(NULL), NULL);
+        g_details_label = CreateWindowExW(0, L"STATIC", L"ROUTE / MATURITY / BOUNDARY",
+            WS_CHILD | WS_VISIBLE | SS_LEFT,
+            0, 0, 10, 10, window, (HMENU)(INT_PTR)ID_DETAILS_LABEL,
             GetModuleHandleW(NULL), NULL);
         g_results = CreateWindowExW(WS_EX_CLIENTEDGE, L"LISTBOX", L"",
             WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL |
@@ -230,7 +257,8 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message,
             0, 0, 10, 10, window, (HMENU)(INT_PTR)ID_RUN,
             GetModuleHandleW(NULL), NULL);
         if (g_search == NULL || g_results == NULL || g_details == NULL ||
-            g_request_label == NULL || g_request == NULL || g_run == NULL) {
+            g_request_label == NULL || g_request == NULL || g_run == NULL ||
+            g_search_label == NULL || g_results_label == NULL || g_details_label == NULL) {
             return -1;
         }
         SendMessageW(g_search, WM_SETFONT, (WPARAM)font, TRUE);
@@ -239,7 +267,11 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message,
         SendMessageW(g_request_label, WM_SETFONT, (WPARAM)font, TRUE);
         SendMessageW(g_request, WM_SETFONT, (WPARAM)font, TRUE);
         SendMessageW(g_run, WM_SETFONT, (WPARAM)font, TRUE);
+        SendMessageW(g_search_label, WM_SETFONT, (WPARAM)font, TRUE);
+        SendMessageW(g_results_label, WM_SETFONT, (WPARAM)font, TRUE);
+        SendMessageW(g_details_label, WM_SETFONT, (WPARAM)font, TRUE);
         refresh_results();
+        SetFocus(g_search);
         return 0;
     }
     case WM_SIZE:
@@ -256,11 +288,31 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message,
             show_selected();
             return 0;
         }
-        if (LOWORD(wparam) == ID_RUN && HIWORD(wparam) == BN_CLICKED) {
+        if (LOWORD(wparam) == ID_RUN &&
+            (HIWORD(wparam) == BN_CLICKED || HIWORD(wparam) == 1u)) {
             run_selected();
             return 0;
         }
+        if (LOWORD(wparam) == ID_FOCUS_SEARCH && HIWORD(wparam) == 1u) {
+            SetFocus(g_search);
+            SendMessageW(g_search, EM_SETSEL, 0, -1);
+            return 0;
+        }
+        if (LOWORD(wparam) == ID_CLEAR_SEARCH && HIWORD(wparam) == 1u) {
+            SetWindowTextW(g_search, L"");
+            refresh_results();
+            SetFocus(g_search);
+            return 0;
+        }
         break;
+    case WM_GETMINMAXINFO: {
+        MINMAXINFO *limits = (MINMAXINFO *)lparam;
+        if (limits != NULL) {
+            limits->ptMinTrackSize.x = 960;
+            limits->ptMinTrackSize.y = 640;
+        }
+        return 0;
+    }
     case WM_KEYDOWN:
         if (wparam == VK_F5) {
             run_selected();
@@ -282,6 +334,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous,
     WNDCLASSW window_class;
     HWND window;
     MSG message;
+    int message_result;
+    HACCEL accelerators = NULL;
     (void)previous;
     (void)command_line;
 
@@ -304,12 +358,32 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous,
         WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
         1180, 780, NULL, NULL, instance, NULL);
     if (window == NULL) return 2;
+    {
+        ACCEL keys[4];
+        keys[0].fVirt = FVIRTKEY;
+        keys[0].key = VK_F5;
+        keys[0].cmd = ID_RUN;
+        keys[1].fVirt = FVIRTKEY | FCONTROL;
+        keys[1].key = (WORD)'F';
+        keys[1].cmd = ID_FOCUS_SEARCH;
+        keys[2].fVirt = FVIRTKEY;
+        keys[2].key = VK_ESCAPE;
+        keys[2].cmd = ID_CLEAR_SEARCH;
+        keys[3].fVirt = FVIRTKEY | FCONTROL;
+        keys[3].key = VK_RETURN;
+        keys[3].cmd = ID_RUN;
+        accelerators = CreateAcceleratorTableW(keys, 4);
+    }
     ShowWindow(window, show_command);
     UpdateWindow(window);
+    SetFocus(g_search);
 
-    while (GetMessageW(&message, NULL, 0, 0) > 0) {
-        TranslateMessage(&message);
-        DispatchMessageW(&message);
+    while ((message_result = (int)GetMessageW(&message, NULL, 0, 0)) > 0) {
+        if (accelerators == NULL || !TranslateAcceleratorW(window, accelerators, &message)) {
+            TranslateMessage(&message);
+            DispatchMessageW(&message);
+        }
     }
-    return (int)message.wParam;
+    if (accelerators != NULL) DestroyAcceleratorTable(accelerators);
+    return message_result == -1 ? 2 : (int)message.wParam;
 }
