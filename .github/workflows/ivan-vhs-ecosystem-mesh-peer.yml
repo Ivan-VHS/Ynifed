@@ -35,6 +35,6 @@ jobs:
         with:
           node-version: "20"
       - name: Validate local peer profile and exported references
-        run: node tools/validate_ivan_vhs_mesh_peer.mjs pytyliki
+        run: node tools/validate_ivan_vhs_mesh_peer.mjs ynifed
       - name: Run positive, negative and boundary tests
         run: node --test tests/ivan-vhs-ecosystem-mesh-peer.test.mjs
