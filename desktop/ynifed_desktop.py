@@ -195,11 +195,16 @@ class YnifedWorkbench(tk.Tk):
                 except tk.TclError:
                     pass
 
-            threading.Thread(
+            worker_thread = threading.Thread(
                 target=worker,
                 name="ynifed-readonly-sql",
                 daemon=True,
-            ).start()
+            )
+            try:
+                worker_thread.start()
+            except RuntimeError as exc:
+                run_button.configure(state="normal")
+                status.set(f"Could not start SQL worker · {exc}")
 
         run_button.configure(command=run_query)
 
