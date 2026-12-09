@@ -32,6 +32,7 @@ class ReadOnlySqlInspectorTests(unittest.TestCase):
                     ('three', 'Reaper', 'Formatter improvements', 300);
                 """
             )
+            connection.commit()
 
     def tearDown(self) -> None:
         self.temp.cleanup()
