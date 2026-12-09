@@ -1,0 +1,237 @@
+"""Local-first Ynifed decision archive desktop workbench."""
+from __future__ import annotations
+
+import getpass
+import os
+from pathlib import Path
+import sys
+import tkinter as tk
+from tkinter import messagebox, simpledialog, ttk
+from tkinter.scrolledtext import ScrolledText
+
+_SOURCE_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(_SOURCE_ROOT / "src"))
+
+from ynifed.domain import YnifedError  # noqa: E402
+from ynifed.storage import Storage  # noqa: E402
+
+
+def default_database_path() -> Path:
+    if os.name == "nt":
+        root = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+        return root / "Ivan-VHS" / "Ynifed" / "ynifed.db"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "Ivan-VHS" / "Ynifed" / "ynifed.db"
+    root = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
+    return root / "ivan-vhs" / "ynifed" / "ynifed.db"
+
+
+class YnifedWorkbench(tk.Tk):
+    def __init__(self) -> None:
+        super().__init__()
+        self.title("Ynifed · Decision Archive")
+        self.geometry("1160x780")
+        self.minsize(860, 600)
+        self.db_path = default_database_path()
+        self.selected_id: str | None = None
+        self.selected_version: int | None = None
+        self._build()
+        self.refresh()
+
+    def _storage(self) -> Storage:
+        return Storage(self.db_path)
+
+    def _build(self) -> None:
+        page = ttk.Frame(self, padding=18)
+        page.pack(fill="both", expand=True)
+        header = ttk.Frame(page)
+        header.pack(fill="x")
+        ttk.Label(header, text="YNIFED", font=("Segoe UI Semibold", 21)).pack(side="left")
+        ttk.Label(header, text="LOCAL DECISION ARCHIVE", font=("Segoe UI", 9)).pack(side="left", padx=(14, 0), pady=(8, 0))
+        self.db_label = tk.StringVar(value=str(self.db_path))
+        ttk.Label(page, textvariable=self.db_label).pack(anchor="w", pady=(5, 12))
+        bar = ttk.Frame(page)
+        bar.pack(fill="x", pady=(0, 10))
+        ttk.Label(bar, text="Project filter").pack(side="left")
+        self.project_filter = tk.StringVar()
+        ttk.Entry(bar, textvariable=self.project_filter, width=28).pack(side="left", padx=8)
+        ttk.Button(bar, text="Refresh timeline", command=self.refresh).pack(side="left")
+        ttk.Button(bar, text="New decision", command=self.capture).pack(side="left", padx=8)
+        body = ttk.Panedwindow(page, orient="horizontal")
+        body.pack(fill="both", expand=True)
+        left = ttk.Frame(body, padding=(0, 0, 10, 0))
+        right = ttk.Frame(body, padding=(10, 0, 0, 0))
+        body.add(left, weight=1)
+        body.add(right, weight=2)
+        ttk.Label(left, text="DECISION TIMELINE").pack(anchor="w", pady=(0, 6))
+        self.tree = ttk.Treeview(left, columns=("project", "version"), show="tree headings", selectmode="browse")
+        self.tree.heading("#0", text="Decision / date")
+        self.tree.heading("project", text="Project")
+        self.tree.heading("version", text="Rev.")
+        self.tree.column("#0", width=260, stretch=True)
+        self.tree.column("project", width=110, stretch=False)
+        self.tree.column("version", width=50, stretch=False, anchor="center")
+        self.tree.pack(fill="both", expand=True)
+        self.tree.bind("<<TreeviewSelect>>", self.open_selected)
+        ttk.Label(right, text="DECISION CONTENT").pack(anchor="w", pady=(0, 6))
+        self.details = ScrolledText(right, wrap="word", font=("Cascadia Mono", 10), height=16)
+        self.details.pack(fill="both", expand=True)
+        controls = ttk.Frame(right)
+        controls.pack(fill="x", pady=(10, 0))
+        ttk.Button(controls, text="Save new revision", command=self.evolve).pack(side="left")
+        ttk.Button(controls, text="Add rejected alternative", command=self.add_branch).pack(side="left", padx=8)
+        self.status = tk.StringVar(value="Local database · no network synchronization")
+        ttk.Label(page, textvariable=self.status).pack(anchor="w", pady=(10, 0))
+
+    def refresh(self) -> None:
+        project = self.project_filter.get().strip() or None
+        try:
+            with self._storage() as db:
+                snapshots = db.load_all_snapshots(project)
+        except (OSError, sqlite_error_types()) as exc:
+            messagebox.showerror("Cannot open Ynifed database", str(exc))
+            return
+        except Exception as exc:
+            messagebox.showerror("Cannot load timeline", str(exc))
+            return
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+        for snapshot in snapshots:
+            stamp = str(snapshot.timestamp_created)
+            item_id = snapshot.snapshot_id
+            title = snapshot.content.splitlines()[0][:90]
+            self.tree.insert(
+                "", "end", iid=item_id,
+                text=f"{title} · {stamp}",
+                values=(snapshot.project_context, snapshot.version),
+            )
+        self.status.set(f"{len(snapshots)} decisions · local SQLite archive")
+        if self.selected_id and self.tree.exists(self.selected_id):
+            self.tree.selection_set(self.selected_id)
+
+    def open_selected(self, _event: object = None) -> None:
+        selection = self.tree.selection()
+        if not selection:
+            return
+        snapshot_id = selection[0]
+        try:
+            with self._storage() as db:
+                snapshot = db.load_snapshot(snapshot_id)
+                revisions = db.revision_history(snapshot_id)
+        except Exception as exc:
+            messagebox.showerror("Cannot load decision", str(exc))
+            return
+        if snapshot is None:
+            self.status.set("Selected decision no longer exists.")
+            return
+        self.selected_id = snapshot.snapshot_id
+        self.selected_version = snapshot.version
+        self.details.delete("1.0", "end")
+        self.details.insert(
+            "1.0",
+            f"ID: {snapshot.snapshot_id}\n"
+            f"Project: {snapshot.project_context}\n"
+            f"Author: {snapshot.author}\n"
+            f"Version: {snapshot.version}\n"
+            f"Lifecycle: {snapshot.metadata.get('lifecycle_status', 'proposed')}\n"
+            f"Emotions: {', '.join(sorted(snapshot.emotional_markers)) or '—'}\n"
+            f"Revisions: {len(revisions)}\n\n"
+            f"{snapshot.content}\n",
+        )
+        self.status.set(f"Selected {snapshot.snapshot_id} · optimistic revision v{snapshot.version}")
+
+    def capture(self) -> None:
+        window = tk.Toplevel(self)
+        window.title("Capture a decision")
+        window.transient(self)
+        window.geometry("640x460")
+        panel = ttk.Frame(window, padding=14)
+        panel.pack(fill="both", expand=True)
+        ttk.Label(panel, text="Project").pack(anchor="w")
+        project = tk.StringVar(value=self.project_filter.get().strip() or "default")
+        ttk.Entry(panel, textvariable=project).pack(fill="x", pady=(3, 9))
+        ttk.Label(panel, text="Emotions (comma-separated, optional)").pack(anchor="w")
+        emotions = tk.StringVar()
+        ttk.Entry(panel, textvariable=emotions).pack(fill="x", pady=(3, 9))
+        ttk.Label(panel, text="Decision / context").pack(anchor="w")
+        content = ScrolledText(panel, wrap="word", height=12)
+        content.pack(fill="both", expand=True, pady=(3, 10))
+
+        def save() -> None:
+            text = content.get("1.0", "end-1c").strip()
+            if not text:
+                messagebox.showwarning("Decision required", "Enter a decision or context record.", parent=window)
+                return
+            try:
+                with self._storage() as db:
+                    snapshot = db.capture_snapshot(
+                        text,
+                        getpass.getuser() or "local-user",
+                        project.get().strip() or "default",
+                        [part.strip() for part in emotions.get().split(",") if part.strip()],
+                    )
+            except Exception as exc:
+                messagebox.showerror("Cannot capture decision", str(exc), parent=window)
+                return
+            self.selected_id = snapshot.snapshot_id
+            self.project_filter.set("")
+            window.destroy()
+            self.refresh()
+            if self.tree.exists(snapshot.snapshot_id):
+                self.tree.selection_set(snapshot.snapshot_id)
+                self.open_selected()
+            self.status.set(f"Captured decision {snapshot.snapshot_id}")
+
+        ttk.Button(panel, text="Capture locally", command=save).pack(anchor="e")
+
+    def evolve(self) -> None:
+        if not self.selected_id or self.selected_version is None:
+            messagebox.showinfo("Select a decision", "Select a decision in the timeline first.")
+            return
+        content = self.details.get("1.0", "end-1c")
+        marker = "\n\n"
+        if marker in content:
+            content = content.split(marker, 1)[1]
+        if not content.strip():
+            messagebox.showwarning("Content required", "A decision revision cannot be empty.")
+            return
+        try:
+            with self._storage() as db:
+                updated = db.evolve(self.selected_id, content.strip(), expected_version=self.selected_version)
+        except Exception as exc:
+            messagebox.showerror("Revision was not saved", str(exc))
+            return
+        self.selected_version = updated.version
+        self.refresh()
+        if self.tree.exists(updated.snapshot_id):
+            self.tree.selection_set(updated.snapshot_id)
+            self.open_selected()
+        self.status.set(f"Saved revision v{updated.version}")
+
+    def add_branch(self) -> None:
+        if not self.selected_id:
+            messagebox.showinfo("Select a decision", "Select a decision first.")
+            return
+        alternative = simpledialog.askstring("Rejected alternative", "Describe the alternative:", parent=self)
+        if not alternative:
+            return
+        reason = simpledialog.askstring("Rejection reason", "Why was it rejected?", parent=self)
+        if not reason:
+            return
+        try:
+            with self._storage() as db:
+                db.add_branch(self.selected_id, alternative, reason)
+        except Exception as exc:
+            messagebox.showerror("Cannot add alternative", str(exc))
+            return
+        self.status.set("Rejected alternative recorded.")
+        self.open_selected()
+
+
+def sqlite_error_types() -> type[BaseException]:
+    import sqlite3
+    return sqlite3.Error
+
+
+if __name__ == "__main__":
+    YnifedWorkbench().mainloop()
