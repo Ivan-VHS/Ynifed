@@ -70,3 +70,10 @@
 - Critical-section invariants and platform-specific proof assumptions.
 
 **Exit gate:** claims are limited to the verified source, target, axioms and hardware profile. No generalized safety certification is inferred from a successful compiler run.
+
+
+## 2026-12-09 — candidate implementation sync (not yet accepted)
+
+- PR [#40](https://github.com/Ivan-VHS/Ynifed/pull/40) reports `already_signed` from the actual SQLite `INSERT OR IGNORE` row count, so a concurrent writer is not misreported as a new signature.
+- The race regression fixture now accepts the keyword arguments supplied to `subprocess.run`, allowing the concurrency path to be exercised without an invalid mock signature.
+- **Status:** review-branch candidate. Python package, storage, concurrency and Windows workbench checks must all pass before acceptance. This does not advance compiler bootstrap or verified-kernel stages by itself.
