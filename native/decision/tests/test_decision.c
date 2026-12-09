@@ -20,6 +20,61 @@ static yn_snapshot make_snapshot(const char *id, uint64_t created,
     return snapshot;
 }
 
+
+static void test_workspace_rejects_corrupt_public_counts(void)
+{
+    static yn_workspace workspace;
+    const yn_snapshot snapshot = make_snapshot(
+        "00000000000000000000000000000003", 300u, "Bounded workspace");
+    yn_branch branch;
+    yn_relation relation;
+
+    yn_workspace_init(&workspace);
+    workspace.snapshot_count = YN_MAX_SNAPSHOTS + 1u;
+    assert(yn_workspace_find(&workspace, snapshot.id) == NULL);
+    assert(yn_workspace_add_snapshot(&workspace, &snapshot) == YN_INVALID_RECORD);
+    assert(workspace.snapshot_count == YN_MAX_SNAPSHOTS + 1u);
+    assert(workspace.revision == 0u);
+
+    yn_workspace_init(&workspace);
+    workspace.revision_count = YN_MAX_REVISIONS + 1u;
+    assert(yn_workspace_evolve(&workspace, snapshot.id, 1u,
+        "Must not reach an array access", 301u) == YN_INVALID_RECORD);
+    assert(workspace.revision_count == YN_MAX_REVISIONS + 1u);
+    assert(workspace.revision == 0u);
+
+    memset(&branch, 0, sizeof(branch));
+    (void)snprintf(branch.id, sizeof(branch.id), "%s", "branch-guard");
+    (void)snprintf(branch.snapshot_id, sizeof(branch.snapshot_id), "%s", snapshot.id);
+    (void)snprintf(branch.content, sizeof(branch.content), "%s", "Alternative");
+    (void)snprintf(branch.reason, sizeof(branch.reason), "%s", "Boundary fixture");
+    branch.created_ms = 300u;
+
+    yn_workspace_init(&workspace);
+    workspace.branch_count = YN_MAX_BRANCHES + 1u;
+    assert(yn_workspace_add_branch(&workspace, &branch) == YN_INVALID_RECORD);
+    assert(workspace.branch_count == YN_MAX_BRANCHES + 1u);
+    assert(workspace.revision == 0u);
+
+    memset(&relation, 0, sizeof(relation));
+    (void)snprintf(relation.source_id, sizeof(relation.source_id), "%s", snapshot.id);
+    (void)snprintf(relation.target_id, sizeof(relation.target_id), "%s", snapshot.id);
+    relation.kind = (uint8_t)YN_RELATION_PARALLEL;
+
+    yn_workspace_init(&workspace);
+    workspace.relation_count = YN_MAX_RELATIONS + 1u;
+    assert(yn_workspace_add_relation(&workspace, &relation) == YN_INVALID_RECORD);
+    assert(workspace.relation_count == YN_MAX_RELATIONS + 1u);
+    assert(workspace.revision == 0u);
+
+    yn_workspace_init(&workspace);
+    workspace.status_event_count = YN_MAX_STATUS_EVENTS + 1u;
+    assert(yn_workspace_transition(&workspace, snapshot.id, YN_STATUS_ACTIVE,
+        "Must not append status event", 301u) == YN_INVALID_RECORD);
+    assert(workspace.status_event_count == YN_MAX_STATUS_EVENTS + 1u);
+    assert(workspace.revision == 0u);
+}
+
 int main(void)
 {
     static yn_workspace workspace;
@@ -28,6 +83,8 @@ int main(void)
     yn_branch branch;
     yn_relation relation;
     
+    test_workspace_rejects_corrupt_public_counts();
+
     yn_workspace_init(&workspace);
     assert(yn_workspace_add_snapshot(&workspace, &older) == YN_OK);
     assert(yn_workspace_add_snapshot(&workspace, &older) == YN_DUPLICATE_ID);
