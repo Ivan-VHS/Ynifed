@@ -8,6 +8,15 @@ Ynifed brings together three related but independently bounded tools: a Python a
 [![Native C11 hardening](https://github.com/Ivan-VHS/Ynifed/actions/workflows/native-c11-hardening.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/Ynifed/actions/workflows/native-c11-hardening.yml)
 [![Native function access](https://github.com/Ivan-VHS/Ynifed/actions/workflows/function-access-c.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/Ynifed/actions/workflows/function-access-c.yml)
 
+## Desktop application
+
+[**Download Ynifed Workbench — Windows x64**](https://github.com/Ivan-VHS/Ynifed/releases)
+
+The desktop app captures decisions, displays the chronological SQLite archive, opens revision history and saves edits with optimistic version checks. Data stays in the local application-data directory; this release does not synchronize to a server. Version tags (v*) attach Ynifed-Workbench-windows-x64.zip to the GitHub Release.
+
+Run from source with `python desktop/ynifed_desktop.py`.
+
+
 ## Components
 
 | Component | Purpose | Implementation |
