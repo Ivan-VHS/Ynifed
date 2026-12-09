@@ -18,6 +18,7 @@ The planned panel contains a decision timeline, snapshot detail, alternative com
 - Git ghost-branch inventory remains read-only; no ref cleanup or branch changes are performed by the panel.
 - No remote synchronization, hidden polling, or command execution is introduced.
 - No executable entry point is declared. This is a panel contract, not a native launcher.
+- When activated, the surface must use native Mora host-panel widgets only; browser and WebView renderers are out of scope. Until then, the panel remains specified, not implemented.
 
 ## Shell behavior
 
@@ -34,7 +35,7 @@ The panel inherits the shared `MORA_THEME_MODE` semantic tokens and supports red
 The current implementation and its documented host-adapter boundaries remain authoritative. A future Mora UI must not imply a native Reaper runtime, formal proof or remote service that the project has not verified.
 ## Visual reference
 
-The future panel follows the warm boutique/editorial target: linen and ivory work surfaces, espresso and cocoa structure, sand/champagne raised surfaces, and restrained burgundy/clay signals. Use soft diffuse lighting, matte materials and low visual noise. Lifecycle and audit meaning must remain explicit in text and icons; colour alone is never the status. This is a design target, not a claim that a rendered panel has passed contrast or accessibility validation.
+The future native panel uses the shared Imperial Noir tonal system: #070707 foundation, #111315 work surfaces, #FFFFFF primary text, #A6A6A6 supporting text and #FFD400 for primary actions/focus. C/G tonic is the stable shell role; Eb/Bb minor-third content is secondary; G/D perfect-fifth actions receive the gold accent. Lifecycle and audit meaning remain explicit in text and icons; colour alone is never the status. This is a design target, not a claim that a panel has been implemented or validated.
 
 ## Mora window profile
 

@@ -59,10 +59,10 @@
   "appearance": {
     "theme_source": "MORA_THEME_MODE",
     "inherits_shell_tokens": true,
-    "material_style": "warm_matte",
-    "canvas_reference": "#E6DFD3",
-    "text_reference": "#2B2B2B",
-    "accent_reference": "#A83232",
+    "material_style": "imperial_noir_matte",
+    "canvas_reference": "#070707",
+    "text_reference": "#FFFFFF",
+    "accent_reference": "#FFD700",
     "glass_policy": "avoid_translucency"
   },
   "policy": {
