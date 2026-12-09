@@ -120,3 +120,8 @@ Ynifed is distributed under the [MIT License](LICENSE). Preserve archive formats
 ## Shared visual system
 
 This repository follows the [IVHS Triad 22 color system](design-system/IVHS_COLOR_SYSTEM_V1.md). Validate the canonical 22-color token contract with `python design-system/validate_palette.py`.
+
+
+## Folder Command Deck
+
+See [desktop/COMMAND_DECK.md](desktop/COMMAND_DECK.md) for the app-specific Capability Index, Context Workbench and Live State / Schema / Execution Log contract. It preserves the separation between the local decision archive, YNI graph tool and Ynifed-Core proof prototype.
