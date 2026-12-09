@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import sqlite3
 import tempfile
-from contextlib import closing
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 from ynifed.sql_inspector import (
