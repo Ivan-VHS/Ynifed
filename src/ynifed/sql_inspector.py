@@ -21,6 +21,15 @@ _DENIED_FUNCTIONS = frozenset({
     "writefile",
     "fts3_tokenizer",
 })
+_ALLOWED_ACTIONS = {
+    sqlite3.SQLITE_SELECT,
+    sqlite3.SQLITE_READ,
+    sqlite3.SQLITE_FUNCTION,
+}
+_recursive_action = getattr(sqlite3, "SQLITE_RECURSIVE", None)
+if _recursive_action is not None:
+    _ALLOWED_ACTIONS.add(_recursive_action)
+_ALLOWED_ACTIONS = frozenset(_ALLOWED_ACTIONS)
 
 
 class ReadOnlyQueryError(ValueError):
@@ -66,20 +75,11 @@ def _first_keyword(statement: str) -> str | None:
 
 def _authorize(action: int, arg1: str | None, arg2: str | None,
                _database: str | None, _source: str | None) -> int:
-    allowed = {
-        sqlite3.SQLITE_SELECT,
-        sqlite3.SQLITE_READ,
-        sqlite3.SQLITE_FUNCTION,
-    }
-    recursive_action = getattr(sqlite3, "SQLITE_RECURSIVE", None)
-    if recursive_action is not None:
-        allowed.add(recursive_action)
-
     if action == sqlite3.SQLITE_FUNCTION:
         function_name = (arg2 or arg1 or "").lower()
         if function_name in _DENIED_FUNCTIONS:
             return sqlite3.SQLITE_DENY
-    return sqlite3.SQLITE_OK if action in allowed else sqlite3.SQLITE_DENY
+    return sqlite3.SQLITE_OK if action in _ALLOWED_ACTIONS else sqlite3.SQLITE_DENY
 
 
 def _display_cell(value: object) -> str:
