@@ -20,8 +20,11 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
+      - name: Fetch exact source archive (SHA-256 Git object compatible)
+        run: |
+          curl --fail --location --silent --show-error \
+            "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" \
+            | tar -xz --strip-components=1
       - name: Report native toolchains
         run: |
           clang --version
