@@ -190,8 +190,6 @@ static void layout_controls(HWND window)
     int right_width;
     const int search_y = 34;
     const int content_y = 92;
-    const int request_label_y = 670;
-    const int request_y = 698;
 
     GetClientRect(window, &client);
     width = client.right - client.left;
@@ -211,8 +209,6 @@ static void layout_controls(HWND window)
     MoveWindow(g_request_label, right_x, height - 110, right_width, 22, TRUE);
     MoveWindow(g_request, right_x, height - 78, right_width - 122, 48, TRUE);
     MoveWindow(g_run, width - 112, height - 78, 96, 48, TRUE);
-    (void)request_label_y;
-    (void)request_y;
 }
 
 static LRESULT CALLBACK window_proc(HWND window, UINT message,
@@ -338,7 +334,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous,
     WNDCLASSW window_class;
     HWND window;
     MSG message;
-    HACCEL accelerators;
+    int message_result;
+    HACCEL accelerators = NULL;
     (void)previous;
     (void)command_line;
 
@@ -379,13 +376,14 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous,
     }
     ShowWindow(window, show_command);
     UpdateWindow(window);
+    SetFocus(g_search);
 
-    while (GetMessageW(&message, NULL, 0, 0) > 0) {
+    while ((message_result = (int)GetMessageW(&message, NULL, 0, 0)) > 0) {
         if (accelerators == NULL || !TranslateAcceleratorW(window, accelerators, &message)) {
             TranslateMessage(&message);
             DispatchMessageW(&message);
         }
     }
     if (accelerators != NULL) DestroyAcceleratorTable(accelerators);
-    return message.wParam == 0 ? 0 : (int)message.wParam;
+    return message_result == -1 ? 2 : (int)message.wParam;
 }
