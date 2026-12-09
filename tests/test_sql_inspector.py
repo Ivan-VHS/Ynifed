@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import sqlite3
 import tempfile
+from contextlib import closing
 import unittest
 from pathlib import Path
 
@@ -16,7 +17,7 @@ class ReadOnlySqlInspectorTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
         self.path = Path(self.temp.name) / "archive.db"
-        with sqlite3.connect(self.path) as connection:
+        with closing(sqlite3.connect(self.path)) as connection:
             connection.executescript(
                 """
                 CREATE TABLE snapshots (
@@ -70,7 +71,7 @@ class ReadOnlySqlInspectorTests(unittest.TestCase):
                 with self.assertRaises(ReadOnlyQueryError):
                     execute_read_only(self.path, statement)
 
-        with sqlite3.connect(self.path) as connection:
+        with closing(sqlite3.connect(self.path)) as connection:
             self.assertEqual(connection.execute("SELECT COUNT(*) FROM snapshots").fetchone()[0], 3)
             self.assertEqual(
                 connection.execute(
@@ -110,10 +111,11 @@ class ReadOnlySqlInspectorTests(unittest.TestCase):
 
     def test_open_mode_is_read_only(self) -> None:
         execute_read_only(self.path, "SELECT COUNT(*) FROM snapshots")
-        with self.assertRaises(sqlite3.OperationalError):
-            sqlite3.connect(f"file:{self.path.as_posix()}?mode=ro", uri=True).execute(
-                "DELETE FROM snapshots"
-            )
+        with closing(
+            sqlite3.connect(f"file:{self.path.as_posix()}?mode=ro", uri=True)
+        ) as connection:
+            with self.assertRaises(sqlite3.OperationalError):
+                connection.execute("DELETE FROM snapshots")
 
 
 if __name__ == "__main__":
