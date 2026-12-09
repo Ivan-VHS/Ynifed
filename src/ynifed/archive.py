@@ -150,3 +150,49 @@ def write_evs(snapshot: Snapshot, destination: str | Path) -> Path:
 
 def read_evs(source: str | Path) -> Snapshot:
     return decode_evs(Path(source).expanduser().read_bytes())
+
+
+def archive_action(
+    action: str,
+    value: Snapshot | bytes | bytearray | memoryview | str | Path,
+    destination: str | Path | None = None,
+) -> bytes | Snapshot | Path:
+    """Run one complete EVSP archive operation through a single entry point.
+
+    Actions are encode (Snapshot to bytes), decode (bytes to Snapshot),
+    read (path to Snapshot), and write (Snapshot plus destination to Path).
+    Focused functions remain available for compatibility and lower-level tests.
+    """
+    if not isinstance(action, str):
+        raise TypeError("archive action must be text")
+    if action not in {"encode", "decode", "read", "write"}:
+        raise ValidationError(f"unsupported archive action: {action!r}")
+
+    if action == "encode":
+        if destination is not None:
+            raise ValidationError("encode does not accept a destination")
+        if not isinstance(value, Snapshot):
+            raise ValidationError("encode expects a Snapshot")
+        return encode_evs(value)
+
+    if action == "decode":
+        if destination is not None:
+            raise ValidationError("decode does not accept a destination")
+        if not isinstance(value, (bytes, bytearray, memoryview)):
+            raise ValidationError("decode expects an EVSP byte buffer")
+        return decode_evs(value)
+
+    if action == "read":
+        if destination is not None:
+            raise ValidationError("read does not accept a destination")
+        if not isinstance(value, (str, Path, os.PathLike)):
+            raise ValidationError("read expects a filesystem path")
+        return read_evs(value)
+
+    if not isinstance(value, Snapshot):
+        raise ValidationError("write expects a Snapshot as its value")
+    if destination is None:
+        raise ValidationError("write requires a destination path")
+    if not isinstance(destination, (str, Path, os.PathLike)):
+        raise ValidationError("write destination must be a filesystem path")
+    return write_evs(value, destination)
