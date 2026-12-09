@@ -64,7 +64,7 @@ def _palette(mode: str) -> dict[str, str]:
     return {
         "page": dominant, "surface": surface, "elevated": elevated,
         "text": ink, "muted": _mix(ink, dominant, 0.30),
-        "border": _mix(dominant, structure, 0.28),
+        "border": _mix(dominant, structure, 0.16),
         "cta": cta, "on_cta": _contrast_ink(cta),
         "hover": _mix(cta, "#FFFFFF" if dark else "#000000", 0.08),
         "selection": selection, "selection_text": _contrast_ink(selection),
