@@ -14,6 +14,8 @@ from tkinter.scrolledtext import ScrolledText
 _SOURCE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_SOURCE_ROOT / "src"))
 
+from triad_theme import THEME_LABELS, THEME_OPTIONS, apply_theme, load_theme  # noqa: E402
+
 from ynifed.storage import Storage  # noqa: E402
 
 
@@ -37,7 +39,9 @@ class YnifedWorkbench(tk.Tk):
         self.db_path = default_database_path()
         self.selected_id: str | None = None
         self.selected_version: int | None = None
+        self._theme_mode = load_theme("Ynifed", "triad-5-dune-terracotta")
         self._build()
+        apply_theme(self, "Ynifed", self._theme_mode)
         self.refresh()
 
     def _apply_ivhs_theme(self) -> None:
@@ -84,6 +88,12 @@ class YnifedWorkbench(tk.Tk):
         header.pack(fill="x")
         ttk.Label(header, text="YNIFED", font=("Segoe UI Semibold", 21)).pack(side="left")
         ttk.Label(header, text="LOCAL DECISION ARCHIVE", font=("Segoe UI", 9)).pack(side="left", padx=(14, 0), pady=(8, 0))
+        self.theme_choice = ttk.Combobox(header, state="readonly", width=28, values=THEME_LABELS)
+        selected_label = next((label for label, key in THEME_OPTIONS.items()
+                               if key == self._theme_mode), THEME_LABELS[4])
+        self.theme_choice.set(selected_label)
+        self.theme_choice.pack(side="right")
+        self.theme_choice.bind("<<ComboboxSelected>>", self._select_theme)
         self.db_label = tk.StringVar(value=str(self.db_path))
         ttk.Label(page, textvariable=self.db_label).pack(anchor="w", pady=(5, 12))
         bar = ttk.Frame(page)
@@ -115,11 +125,16 @@ class YnifedWorkbench(tk.Tk):
         self.details.configure(background="#0A0A0A", foreground="#FFFFFF", insertbackground="#FFE600", selectbackground="#CCA000", selectforeground="#0A0A0A", relief="flat", highlightthickness=1, highlightbackground="#4A4A4A", highlightcolor="#F7FF00")
         controls = ttk.Frame(right)
         controls.pack(fill="x", pady=(10, 0))
-        ttk.Button(controls, text="Save new revision", command=self.evolve).pack(side="left")
+        ttk.Button(controls, text="Save new revision", style="Primary.TButton", command=self.evolve).pack(side="left")
         ttk.Button(controls, text="Revision history", command=self.show_revision_history).pack(side="left", padx=8)
         ttk.Button(controls, text="Add rejected alternative", command=self.add_branch).pack(side="left", padx=8)
         self.status = tk.StringVar(value="Local database · no network synchronization")
         ttk.Label(page, textvariable=self.status).pack(anchor="w", pady=(10, 0))
+
+    def _select_theme(self, _event: object = None) -> None:
+        self._theme_mode = apply_theme(
+            self, "Ynifed", THEME_OPTIONS.get(self.theme_choice.get(), self._theme_mode)
+        )
 
     def refresh(self) -> None:
         project = self.project_filter.get().strip() or None
