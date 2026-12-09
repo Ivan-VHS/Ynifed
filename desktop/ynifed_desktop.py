@@ -33,11 +33,46 @@ class YnifedWorkbench(tk.Tk):
         self.title("Ynifed · Decision Archive")
         self.geometry("1160x780")
         self.minsize(860, 600)
+        self._apply_ivhs_theme()
         self.db_path = default_database_path()
         self.selected_id: str | None = None
         self.selected_version: int | None = None
         self._build()
         self.refresh()
+
+    def _apply_ivhs_theme(self) -> None:
+        palette = {
+            "page": "#050505", "surface": "#141414", "raised": "#1F1F1F",
+            "active": "#2E2E2E", "ink": "#0A0A0A", "text": "#FFFFFF",
+            "secondary": "#F5EED6", "muted": "#D4D4D4", "border": "#4A4A4A",
+            "accent": "#FFE600", "hover": "#E09F00", "warning": "#FFC400",
+            "selection": "#2E2E2E",
+        }
+        self.configure(background=palette["page"])
+        self.option_add("*Font", ("Segoe UI", 10))
+        style = ttk.Style(self)
+        try:
+            style.theme_use("clam")
+        except tk.TclError:
+            pass
+        style.configure(".", background=palette["surface"], foreground=palette["text"])
+        style.configure("TFrame", background=palette["surface"])
+        style.configure("TLabel", background=palette["surface"], foreground=palette["text"])
+        style.configure("TLabelFrame", background=palette["surface"], foreground=palette["accent"], bordercolor=palette["border"])
+        style.configure("TLabelFrame.Label", background=palette["surface"], foreground=palette["accent"])
+        style.configure("TButton", background=palette["raised"], foreground=palette["text"], bordercolor=palette["border"], padding=(12, 8))
+        style.map("TButton", background=[("disabled", palette["active"]), ("pressed", palette["hover"]), ("active", palette["active"])], foreground=[("disabled", palette["muted"]), ("active", palette["accent"])])
+        style.configure("Accent.TButton", background=palette["accent"], foreground=palette["ink"], bordercolor=palette["accent"], font=("Segoe UI Semibold", 10))
+        style.map("Accent.TButton", background=[("pressed", palette["hover"]), ("active", palette["hover"])], foreground=[("disabled", palette["muted"])])
+        style.configure("TEntry", fieldbackground=palette["raised"], foreground=palette["text"], insertcolor=palette["accent"], bordercolor=palette["border"])
+        style.configure("TCombobox", fieldbackground=palette["raised"], background=palette["raised"], foreground=palette["text"], arrowcolor=palette["accent"])
+        style.map("TCombobox", fieldbackground=[("readonly", palette["raised"])], foreground=[("readonly", palette["text"])])
+        style.configure("Treeview", background=palette["surface"], fieldbackground=palette["surface"], foreground=palette["text"], bordercolor=palette["border"], rowheight=28)
+        style.configure("Treeview.Heading", background=palette["raised"], foreground=palette["secondary"], relief="flat")
+        style.map("Treeview", background=[("selected", palette["selection"])], foreground=[("selected", palette["accent"])])
+        style.configure("TNotebook", background=palette["page"], bordercolor=palette["border"])
+        style.configure("TNotebook.Tab", background=palette["raised"], foreground=palette["secondary"], padding=(12, 7))
+        style.map("TNotebook.Tab", background=[("selected", palette["active"])], foreground=[("selected", palette["accent"])])
 
     def _storage(self) -> Storage:
         return Storage(self.db_path)
@@ -57,7 +92,7 @@ class YnifedWorkbench(tk.Tk):
         self.project_filter = tk.StringVar()
         ttk.Entry(bar, textvariable=self.project_filter, width=28).pack(side="left", padx=8)
         ttk.Button(bar, text="Refresh timeline", command=self.refresh).pack(side="left")
-        ttk.Button(bar, text="New decision", command=self.capture).pack(side="left", padx=8)
+        ttk.Button(bar, text="New decision", command=self.capture, style="Accent.TButton").pack(side="left", padx=8)
         body = ttk.Panedwindow(page, orient="horizontal")
         body.pack(fill="both", expand=True)
         left = ttk.Frame(body, padding=(0, 0, 10, 0))
@@ -77,6 +112,7 @@ class YnifedWorkbench(tk.Tk):
         ttk.Label(right, text="DECISION CONTENT").pack(anchor="w", pady=(0, 6))
         self.details = ScrolledText(right, wrap="word", font=("Cascadia Mono", 10), height=16)
         self.details.pack(fill="both", expand=True)
+        self.details.configure(background="#0A0A0A", foreground="#FFFFFF", insertbackground="#FFE600", selectbackground="#CCA000", selectforeground="#0A0A0A", relief="flat", highlightthickness=1, highlightbackground="#4A4A4A", highlightcolor="#F7FF00")
         controls = ttk.Frame(right)
         controls.pack(fill="x", pady=(10, 0))
         ttk.Button(controls, text="Save new revision", command=self.evolve).pack(side="left")
