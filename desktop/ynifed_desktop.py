@@ -16,7 +16,7 @@ _SOURCE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_SOURCE_ROOT / "src"))
 
 from ynifed.storage import Storage  # noqa: E402
-from ynifed.sql_inspector import ReadOnlyQueryError, execute_read_only  # noqa: E402
+from ynifed.sql_inspector import QueryResult, ReadOnlyQueryError, execute_read_only  # noqa: E402
 
 
 def default_database_path() -> Path:
@@ -143,7 +143,7 @@ class YnifedWorkbench(tk.Tk):
         result_frame.rowconfigure(0, weight=1)
         result_frame.columnconfigure(0, weight=1)
 
-        def render_result(result: object) -> None:
+        def render_result(result: QueryResult) -> None:
             for item in results.get_children():
                 results.delete(item)
             column_ids = tuple(f"column_{index}" for index in range(len(result.columns)))
@@ -172,10 +172,12 @@ class YnifedWorkbench(tk.Tk):
                 try:
                     result = execute_read_only(self.db_path, statement)
                 except ReadOnlyQueryError as exc:
+                    message = str(exc)
+
                     def reject() -> None:
                         if window.winfo_exists():
                             run_button.configure(state="normal")
-                            status.set(f"Query rejected · {exc}")
+                            status.set(f"Query rejected · {message}")
                     try:
                         window.after(0, reject)
                     except tk.TclError:
