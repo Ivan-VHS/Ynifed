@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 import sqlite3
 import sys
+import threading
 import tkinter as tk
 from tkinter import messagebox, simpledialog, ttk
 from tkinter.scrolledtext import ScrolledText
@@ -142,14 +143,7 @@ class YnifedWorkbench(tk.Tk):
         result_frame.rowconfigure(0, weight=1)
         result_frame.columnconfigure(0, weight=1)
 
-        def run_query() -> None:
-            statement = query_box.get("1.0", "end-1c")
-            try:
-                result = execute_read_only(self.db_path, statement)
-            except ReadOnlyQueryError as exc:
-                status.set(f"Query rejected · {exc}")
-                return
-
+        def render_result(result: object) -> None:
             for item in results.get_children():
                 results.delete(item)
             column_ids = tuple(f"column_{index}" for index in range(len(result.columns)))
@@ -166,8 +160,54 @@ class YnifedWorkbench(tk.Tk):
                 f"{result.elapsed_ms:.1f} ms{suffix}"
             )
 
-        ttk.Button(actions, text="Run SELECT", command=run_query).pack(side="right")
-        ttk.Button(actions, text="Clear results", command=lambda: results.delete(*results.get_children())).pack(
+        run_button = ttk.Button(actions, text="Run SELECT")
+        run_button.pack(side="right")
+
+        def run_query() -> None:
+            statement = query_box.get("1.0", "end-1c")
+            run_button.configure(state="disabled")
+            status.set("Running bounded read-only query…")
+
+            def worker() -> None:
+                try:
+                    result = execute_read_only(self.db_path, statement)
+                except ReadOnlyQueryError as exc:
+                    def reject() -> None:
+                        if window.winfo_exists():
+                            run_button.configure(state="normal")
+                            status.set(f"Query rejected · {exc}")
+                    try:
+                        window.after(0, reject)
+                    except tk.TclError:
+                        pass
+                    return
+
+                def publish() -> None:
+                    if not window.winfo_exists():
+                        return
+                    render_result(result)
+                    run_button.configure(state="normal")
+
+                try:
+                    window.after(0, publish)
+                except tk.TclError:
+                    pass
+
+            threading.Thread(
+                target=worker,
+                name="ynifed-readonly-sql",
+                daemon=True,
+            ).start()
+
+        run_button.configure(command=run_query)
+
+        def clear_results() -> None:
+            items = results.get_children()
+            if items:
+                results.delete(*items)
+            status.set("Results cleared · database remains read only")
+
+        ttk.Button(actions, text="Clear results", command=clear_results).pack(
             side="right", padx=(0, 8)
         )
         query_box.bind(
