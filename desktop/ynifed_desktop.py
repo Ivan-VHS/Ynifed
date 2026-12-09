@@ -15,6 +15,7 @@ _SOURCE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_SOURCE_ROOT / "src"))
 
 from ynifed.storage import Storage  # noqa: E402
+from ynifed.sql_inspector import ReadOnlyQueryError, execute_read_only  # noqa: E402
 
 
 def default_database_path() -> Path:
@@ -57,6 +58,7 @@ class YnifedWorkbench(tk.Tk):
         self.project_filter = tk.StringVar()
         ttk.Entry(bar, textvariable=self.project_filter, width=28).pack(side="left", padx=8)
         ttk.Button(bar, text="Refresh timeline", command=self.refresh).pack(side="left")
+        ttk.Button(bar, text="SQL Explorer · read only", command=self.open_sql_explorer).pack(side="left", padx=8)
         ttk.Button(bar, text="New decision", command=self.capture).pack(side="left", padx=8)
         body = ttk.Panedwindow(page, orient="horizontal")
         body.pack(fill="both", expand=True)
@@ -84,6 +86,95 @@ class YnifedWorkbench(tk.Tk):
         ttk.Button(controls, text="Add rejected alternative", command=self.add_branch).pack(side="left", padx=8)
         self.status = tk.StringVar(value="Local database · no network synchronization")
         ttk.Label(page, textvariable=self.status).pack(anchor="w", pady=(10, 0))
+
+    def open_sql_explorer(self) -> None:
+        """Open a bounded SQL workbench that cannot mutate the archive."""
+        window = tk.Toplevel(self)
+        window.title("Ynifed · Read-only SQL Explorer")
+        window.geometry("1080x700")
+        window.minsize(760, 480)
+        window.transient(self)
+
+        panel = ttk.Frame(window, padding=14)
+        panel.pack(fill="both", expand=True)
+        ttk.Label(
+            panel,
+            text="READ-ONLY SQLITE WORKBENCH",
+            font=("Segoe UI Semibold", 11),
+        ).pack(anchor="w")
+        ttk.Label(
+            panel,
+            text="Only SELECT and WITH queries are accepted. The database is opened read-only; writes, schema changes and extension loading are denied.",
+            wraplength=980,
+        ).pack(anchor="w", pady=(4, 10))
+
+        query_box = ScrolledText(
+            panel,
+            wrap="none",
+            height=9,
+            font=("Cascadia Mono", 10),
+            undo=True,
+        )
+        query_box.pack(fill="x", expand=False)
+        query_box.insert(
+            "1.0",
+            "SELECT project_context, COUNT(*) AS decisions, MAX(timestamp_created) AS latest_us\n"
+            "FROM snapshots\n"
+            "GROUP BY project_context\n"
+            "ORDER BY latest_us DESC\n"
+            "LIMIT 100;",
+        )
+
+        actions = ttk.Frame(panel)
+        actions.pack(fill="x", pady=(8, 10))
+        status = tk.StringVar(value="Local database · read only · up to 250 rows")
+        ttk.Label(actions, textvariable=status).pack(side="left")
+
+        result_frame = ttk.Frame(panel)
+        result_frame.pack(fill="both", expand=True)
+        results = ttk.Treeview(result_frame, show="headings", selectmode="browse")
+        vertical = ttk.Scrollbar(result_frame, orient="vertical", command=results.yview)
+        horizontal = ttk.Scrollbar(result_frame, orient="horizontal", command=results.xview)
+        results.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
+        results.grid(row=0, column=0, sticky="nsew")
+        vertical.grid(row=0, column=1, sticky="ns")
+        horizontal.grid(row=1, column=0, sticky="ew")
+        result_frame.rowconfigure(0, weight=1)
+        result_frame.columnconfigure(0, weight=1)
+
+        def run_query() -> None:
+            statement = query_box.get("1.0", "end-1c")
+            try:
+                result = execute_read_only(self.db_path, statement)
+            except ReadOnlyQueryError as exc:
+                status.set(f"Query rejected · {exc}")
+                return
+
+            for item in results.get_children():
+                results.delete(item)
+            column_ids = tuple(f"column_{index}" for index in range(len(result.columns)))
+            results["columns"] = column_ids
+            for key, heading in zip(column_ids, result.columns):
+                results.heading(key, text=heading)
+                results.column(key, width=180, minwidth=80, stretch=True)
+            for row in result.rows:
+                results.insert("", "end", values=row)
+
+            suffix = " · result truncated" if result.truncated else ""
+            status.set(
+                f"{len(result.rows)} rows · {len(result.columns)} columns · "
+                f"{result.elapsed_ms:.1f} ms{suffix}"
+            )
+
+        ttk.Button(actions, text="Run SELECT", command=run_query).pack(side="right")
+        ttk.Button(actions, text="Clear results", command=lambda: results.delete(*results.get_children())).pack(
+            side="right", padx=(0, 8)
+        )
+        query_box.bind(
+            "<Control-Return>",
+            lambda _event: (run_query(), "break")[1],
+        )
+        query_box.focus_set()
 
     def refresh(self) -> None:
         project = self.project_filter.get().strip() or None
