@@ -22,3 +22,8 @@
 - [Reaper language design](reaper_language_design.md) — source contract integration and parser/runtime limitations.
 
 YNI native checks execute only the declarative language's local parser, validator and graph traversal. The compiler source lives in `src/ynifed_core/`, while the pre-existing archive adapters (`src/ynifed/`), Reaper source contracts, and the YNI front end remain distinct implementation/evidence surfaces. No native Reaper execution, live peer synchronization or 500 MiB archive round-trip is implied.
+
+## Documentation quality
+
+- [Documentation compression and integrity standard](DOCUMENTATION_COMPRESSION_STANDARD.md) — Preserves commands, contracts, limits, warnings, diagnostics, rollback steps and evidence while removing repetition; required for documentation edits.
+- [Documentation control](DOCUMENTATION_CONTROL.md) — repository-specific publication and evidence gates.
