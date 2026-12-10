@@ -1,0 +1,51 @@
+# Read-only map of the first native systems-foundation increment.
+# The manifest records contracts; it does not connect to or mutate peer repos.
+federation "systems-foundation" version "1.0.0" {
+    limits {
+        bundle_bytes 524288000;
+        max_repositories 8;
+        max_links 32;
+        max_contracts 16;
+        max_depth 4;
+    }
+
+    repository "reaper" url "https://github.com/Ivan-VHS/Reaper" role "language-semantics-and-policy";
+    repository "pytyliki" url "https://github.com/Ivan-VHS/Pytyliki" role "native-resource-mechanisms";
+    repository "dak" url "https://github.com/Ivan-VHS/DAK" role "kernel-and-operating-system";
+    repository "oplague" url "https://github.com/Ivan-VHS/OPlague" role "read-only-platform-inspection";
+    repository "ventusample" url "https://github.com/Ivan-VHS/VentuSample" role "offline-audio-domain";
+
+    link "reaper" -> "pytyliki" transport "native-ffi" interface "pytyliki.resource-authority.v1" maturity "specified_only";
+    link "pytyliki" -> "dak" transport "bounded-json" interface "dak.resource-snapshot.v1" maturity "planned";
+    link "reaper" -> "dak" transport "reaper-language-contract" interface "reaper.syscall-policy.v1" maturity "specified_only";
+    link "dak" -> "oplague" transport "bounded-json" interface "oplag.readonly-inventory.v1" maturity "planned";
+    link "ventusample" -> "reaper" transport "bounded-json" interface "ventu.offline-render-receipt.v1" maturity "specified_only";
+
+    contract "reaper-pytyliki-resource-authority" from "reaper" to "pytyliki" version "1.0.0" status "specified_only" {
+        requires "native-resource-calls-are-explicitly-opted-in";
+        ensures "the-lease-never-grants-device-io-by-itself";
+        effect "native_ffi_opt_in";
+    }
+    contract "pytyliki-dak-resource-snapshot" from "pytyliki" to "dak" version "1.0.0" status "planned" {
+        requires "snapshot-has-a-generation-and-bounded-regions";
+        ensures "no-physical-memory-is-mapped-by-the-manifest";
+        effect "bounded_json";
+    }
+    contract "reaper-dak-syscall-policy" from "reaper" to "dak" version "1.0.0" status "specified_only" {
+        requires "syscall-numbers-and-maturity-are-versioned";
+        ensures "planned-syscalls-remain-nondispatchable";
+        effect "read_only";
+    }
+    contract "dak-oplag-inventory" from "dak" to "oplague" version "1.0.0" status "planned" {
+        requires "inventory-input-is-explicit-and-user-selected";
+        ensures "driver-and-library-inspection-remains-read-only";
+        effect "bounded_json";
+    }
+    contract "ventusample-reaper-render-receipt" from "ventusample" to "reaper" version "1.0.0" status "specified_only" {
+        requires "render-is-offline-and-transactional";
+        ensures "receipt-contains-provenance-not-audio-payload";
+        effect "bounded_json";
+    }
+
+    penetration "semantic-to-kernel-contract" from "reaper" to "dak" max_depth 2 mode "read_only";
+}
