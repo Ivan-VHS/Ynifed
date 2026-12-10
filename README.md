@@ -1,5 +1,11 @@
 # Ynifed
 
+![Ivan-VHS brand standard](assets/ivan-vhs-brand.svg)
+
+## Ivan-VHS portfolio identity (mandatory)
+
+This project uses the canonical Ivan-VHS portfolio brand lockup above. Preserve the asset reference and canonical spelling in user-facing portfolio identity; product-specific technical names remain unchanged.
+
 **Engineering decision archive, YNI repository-graph language and contract-proof compiler prototype.**
 
 Ynifed brings together three related but independently bounded tools: a Python archive for versioned engineering decisions, a C11 language for describing repository identities and relationships, and an alpha compiler prototype that checks supported function contracts.
@@ -56,7 +62,7 @@ ynifed timeline --project DAK
 ynifed audit verify
 ~~~
 
-The archive supports structured exports, revision history, EVSP serialization and an append-only SHA-256 audit chain. The chain links record integrity; it is not a digital signature.
+The archive supports structured exports, revision history, EVSP serialization and an append-only SHA-256 audit chain. The chain links record integrity; it is not a digital signature. The Python API exposes `archive_action(action, value, destination=None)` as the single entry point for EVSP encode, decode, read and write workflows; the focused functions remain available for low-level use.
 
 ## Validate a YNI manifest
 
