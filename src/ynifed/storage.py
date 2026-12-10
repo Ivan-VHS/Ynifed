@@ -796,12 +796,13 @@ class Storage:
             raise ValidationError("GPG returned an unexpected detached-signature format")
         created_at = timestamp_us()
         with self._transaction() as conn:
-            conn.execute(
+            insert = conn.execute(
                 """INSERT OR IGNORE INTO audit_signatures
                    (sequence, signer_key_id, signature_armored, created_at)
                    VALUES (?, ?, ?, ?)""",
                 (sequence, signer_key_id, signature, created_at),
             )
+            inserted = insert.rowcount == 1
             stored = conn.execute(
                 """SELECT signature_armored, created_at FROM audit_signatures
                    WHERE sequence = ? AND signer_key_id = ?""",
@@ -809,7 +810,7 @@ class Storage:
             ).fetchone()
         return {"sequence": sequence, "signer_key_id": signer_key_id,
                 "signature_armored": stored["signature_armored"],
-                "created_at": stored["created_at"], "already_signed": False}
+                "created_at": stored["created_at"], "already_signed": not inserted}
 
     def verify_audit_signatures(self) -> dict[str, object]:
         """Verify every stored detached GPG signature against its immutable audit hash."""
