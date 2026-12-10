@@ -72,7 +72,15 @@ get_unresolved_review_threads() {
   printf '%s' "$unresolved"
 }
 
-prs="$(gh api --paginate --jq '.[] | @base64' "repos/$REPOSITORY/pulls?state=open&base=$BASE_BRANCH&per_page=100")"
+TARGET_PR_NUMBER="${TARGET_PR_NUMBER:-$PR_NUMBER_FILTER}"
+if [[ -n "$TARGET_PR_NUMBER" ]]; then
+  target_pr="$(gh api "repos/$REPOSITORY/pulls/$TARGET_PR_NUMBER")"
+  prs="$(jq -r 'select(.state == "open") | @base64' <<< "$target_pr")"
+elif [[ -n "${TARGET_HEAD_SHA:-}" ]]; then
+  prs="$(gh api --paginate --jq '.[] | @base64' "repos/$REPOSITORY/commits/$TARGET_HEAD_SHA/pulls?per_page=100")"
+else
+  prs="$(gh api --paginate --jq '.[] | @base64' "repos/$REPOSITORY/pulls?state=open&base=$BASE_BRANCH&per_page=100")"
+fi
 eligible_count=0
 blocked_count=0
 
