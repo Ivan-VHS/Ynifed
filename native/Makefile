@@ -29,6 +29,8 @@ test: $(BUILD)/ynifed-native $(BUILD)/test-native
 	./$(BUILD)/test-native
 	./$(BUILD)/ynifed-native validate ../language/examples/ivan-vhs-federation.yni
 	./$(BUILD)/ynifed-native trace ../language/examples/ivan-vhs-federation.yni dak pytyliki 2
+	./$(BUILD)/ynifed-native validate ../language/examples/systems-foundation-increment.yni
+	./$(BUILD)/ynifed-native trace ../language/examples/systems-foundation-increment.yni reaper dak 2
 
 sanitize:
 	$(MAKE) clean
