@@ -132,8 +132,7 @@ class ThreeWayMergeTests(unittest.TestCase):
     def test_relation_graph_rejects_missing_target(self) -> None:
         source = snapshot("source", "value",
                           relations=(Relation("missing", "depends_on"),))
-        self.assertTrue(any("missing relation target" in item
-                            for item in validate_graph({"source": source}).__str__()))
+        self.assertIn("missing relation target", validate_graph({"source": source})[0])
 
     def test_relation_graph_rejects_cycle(self) -> None:
         first = snapshot("first", "value", relations=(Relation("second", "extends"),))
