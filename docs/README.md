@@ -1,5 +1,11 @@
 # Documentation index
 
+## Shared ecosystem architecture
+
+- [Ivan-VHS ecosystem architecture v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_ECOSYSTEM_ARCHITECTURE_V1.md) — shared ownership, module boundaries, versioned contracts, compatibility and CI rules across the eight repositories.
+
+- [Repository-wide documentation and semantics standard](https://github.com/Ivan-VHS/DAK/blob/main/docs/UNIFIED_DOCUMENTATION_STANDARD.md) — maturity, evidence, semantic compaction and publication rules.
+
 ## Language and compiler
 
 - [Ynifed-Core language specification v0.1](YNIFED_CORE_SPEC_V0_1.md) — lexical rules, grammar, contracts, types, effects, memory, concurrency, FFI, compiler pipeline and target policy.
