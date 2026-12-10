@@ -1,0 +1,160 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "ivhs.native-application.2026.v1",
+  "repository": "Ivan-VHS/Ynifed",
+  "product": {
+    "name": "Ynifed",
+    "role": "Local engineering decision archive and YNI repository-graph workbench",
+    "kind": "local-first-decision-workbench",
+    "primary_surface": "SQLite decision archive, C11 YNI parser/tracer and bounded contract-analysis prototype",
+    "implementation_stack": [
+      "Python desktop and archive adapter",
+      "SQLite local persistence and versioned exports",
+      "C11 YNI lexer/parser/validator/tracer",
+      "Bounded Reaper contract integration"
+    ]
+  },
+  "architecture": {
+    "domain_core": "Pure domain rules, validated state transitions and versioned contracts; no UI or network dependency.",
+    "platform_abstraction": "Narrow per-OS adapters; no platform conditionals scattered through domain logic.",
+    "persistence": "Local source of truth for records and workspace state; versioned schema, atomic commits and recovery.",
+    "privileged_host": "No privileged host service unless an explicit domain requirement justifies it.",
+    "presentation": "Native host controls and immutable UI snapshots; the UI never owns domain truth.",
+    "concurrency": [
+      "UI thread performs input, layout and frame submission only.",
+      "Disk, search and indexing run on bounded workers or async I/O.",
+      "Publish immutable snapshots; avoid shared mutable presentation state.",
+      "No polling loops when event delivery can be used."
+    ]
+  },
+  "maturity": {
+    "native_ui": {
+      "status": "PARTIAL",
+      "note": "The Workbench is a desktop application over the local decision archive; the YNI native surface is a separate C11 tool.",
+      "evidence": [
+        "README.md",
+        "src/ynifed/storage.py",
+        "native/src/ynifed.c",
+        "native/decision/",
+        "src/ynifed_core/"
+      ]
+    },
+    "local_first": {
+      "status": "IMPLEMENTED",
+      "note": "SQLite archive, revision history, local exports and append-only audit records are local-first; server sync is not present.",
+      "evidence": [
+        "README.md",
+        "src/ynifed/storage.py",
+        "native/src/ynifed.c",
+        "native/decision/",
+        "src/ynifed_core/"
+      ]
+    },
+    "command_palette": {
+      "status": "PLANNED",
+      "note": "Search and navigation should be keyboard-first without expanding YNI's read-only semantics.",
+      "evidence": [
+        "README.md",
+        "src/ynifed/storage.py",
+        "native/src/ynifed.c",
+        "native/decision/",
+        "src/ynifed_core/"
+      ]
+    },
+    "shell_integration": {
+      "status": "PLANNED",
+      "note": "Deep links may open records read-only; remote or privileged actions remain outside Ynifed.",
+      "evidence": [
+        "README.md",
+        "src/ynifed/storage.py",
+        "native/src/ynifed.c",
+        "native/decision/",
+        "src/ynifed_core/"
+      ]
+    },
+    "gpu_materials": {
+      "status": "NOT_APPLICABLE",
+      "note": "Decision histories and graph traces prioritize legible, deterministic visualizations.",
+      "evidence": [
+        "README.md",
+        "src/ynifed/storage.py",
+        "native/src/ynifed.c",
+        "native/decision/",
+        "src/ynifed_core/"
+      ]
+    },
+    "accessibility": {
+      "status": "NOT_VERIFIED",
+      "note": "The desktop interaction model needs an explicit keyboard and screen-reader audit.",
+      "evidence": [
+        "README.md",
+        "src/ynifed/storage.py",
+        "native/src/ynifed.c",
+        "native/decision/",
+        "src/ynifed_core/"
+      ]
+    }
+  },
+  "graphics": {
+    "tokens": "design-system/native-application-2026.tokens.json",
+    "illustration": "assets/native-2026/ynifed-mark.svg",
+    "glass_policy": "Glass only for navigation chrome and transient non-content surfaces, with opaque fallback.",
+    "content_policy": "Decision records, audit trails, task bodies, logs and evidence remain opaque and high contrast."
+  },
+  "shell": {
+    "principles": [
+      "Integrations are opt-in and independently fault-isolated.",
+      "Deep links validate record identity and open read-only unless the user confirms an edit.",
+      "Notifications do not mutate domain state outside an explicit action.",
+      "Closing the app stops optional helper processes when shell features are disabled."
+    ],
+    "applicable_scope": "Start with local workspace affordances; add OS-wide extensions only after their ownership and permission model are defined."
+  },
+  "performance_targets": {
+    "cold_start_first_usable_ms": 250,
+    "idle_average_cpu_percent_max": 0.1,
+    "search_p95_ms": 50,
+    "frame_pacing": "Match active display refresh up to 240 Hz where supported.",
+    "memory_idle_mb": null,
+    "measurement_status": "TARGET_ONLY_NOT_MEASURED",
+    "qualification": "Acceptance targets only; establish pinned-hardware baselines before making them CI gates."
+  },
+  "security": {
+    "secret_storage": "OS credential stores only; no secrets in exported settings.",
+    "transport": "TLS 1.3 and strict certificate validation only if a network feature is introduced.",
+    "artifact_integrity": "Verify SHA-256 or BLAKE3 and signed manifests for imported/exported packages.",
+    "ipc": "Validate bounded schemas, identity and path confinement.",
+    "privacy": "No hidden telemetry; local data export and deletion are explicit."
+  },
+  "accessibility": {
+    "contrast_body_min": 4.5,
+    "contrast_enhanced_target": 7,
+    "minimum_pointer_target_css_px": 44,
+    "text_scale_max_percent": 200,
+    "keyboard_complete": true,
+    "focus_visible": true,
+    "reduced_motion": "Honor OS setting; remove spatial transitions.",
+    "semantic_tree": "Expose role, name, value, state and actions using the native accessibility API."
+  },
+  "verification": {
+    "required": [
+      "Positive, negative, malformed-input and boundary tests for domain changes.",
+      "Persistence round-trip, crash-recovery, idempotency and deterministic replay tests.",
+      "Visual snapshots in light, dark, high-contrast and reduced-motion modes.",
+      "Pinned-hardware startup, idle CPU, search and frame-pacing measurements.",
+      "Offline, interrupted write, full-disk, stale-revision and rollback tests."
+    ],
+    "evidence_paths": [
+      "README.md",
+      "src/ynifed/storage.py",
+      "native/src/ynifed.c",
+      "native/decision/",
+      "src/ynifed_core/"
+    ],
+    "non_goals": [
+      "No remote GitHub mutations, credentials, device access or driver operations from YNI",
+      "No arbitrary-code execution from declarative manifests",
+      "No merge-controller responsibility; peer repositories retain ownership"
+    ]
+  }
+}
