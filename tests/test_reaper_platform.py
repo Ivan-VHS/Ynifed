@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -27,14 +28,17 @@ class ReaperPlatformManifestTests(unittest.TestCase):
             )
 
     def test_workspace_path_is_confined(self) -> None:
-        self.assertEqual(
-            resolve_workspace_read("/tmp/work", "src/job.rpr"),
-            Path("/tmp/work/src/job.rpr"),
-        )
-        with self.assertRaises(ReaperManifestError):
-            resolve_workspace_read("/tmp/work", "../outside.rpr")
-        with self.assertRaises(ReaperManifestError):
-            resolve_workspace_read("/tmp/work", "notes.txt")
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = Path(directory).resolve()
+            expected = (workspace / "src" / "job.rpr").resolve()
+            self.assertEqual(
+                resolve_workspace_read(workspace, Path("src") / "job.rpr"),
+                expected,
+            )
+            with self.assertRaises(ReaperManifestError):
+                resolve_workspace_read(workspace, Path("..") / "outside.rpr")
+            with self.assertRaises(ReaperManifestError):
+                resolve_workspace_read(workspace, "notes.txt")
 
 
 if __name__ == "__main__":
