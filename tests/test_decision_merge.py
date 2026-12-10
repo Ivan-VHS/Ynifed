@@ -104,6 +104,18 @@ class ThreeWayMergeTests(unittest.TestCase):
         self.assertFalse(report.ready)
         self.assertTrue(any(item.path == "branches.note" for item in report.conflicts))
 
+    def test_manual_text_is_not_accepted_for_branch_object_conflict(self) -> None:
+        base_branch = Branch("note", "old", "reason", 12)
+        left_branch = Branch("note", "left", "reason", 13)
+        right_branch = Branch("note", "right", "reason", 14)
+        base = snapshot("base", "original", branches=(base_branch,))
+        left = snapshot("left", "original", branches=(left_branch,))
+        right = snapshot("right", "original", branches=(right_branch,))
+        with self.assertRaises(MergeError):
+            merge_snapshots(
+                base, left, right,
+                resolutions={"branches.note": "manual text is not a Branch record"},
+            )
     def test_branch_conflict_can_choose_right(self) -> None:
         base_branch = Branch("note", "old", "reason", 12)
         left_branch = Branch("note", "left", "reason", 13)
