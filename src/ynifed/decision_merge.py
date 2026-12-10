@@ -113,8 +113,11 @@ def _merge_value(
         return right
     # Manual values are permitted only for scalar text and must be explicit.
     if isinstance(choice, str) and choice not in {"base", "left", "right"}:
-        resolved_paths.append(path)
-        return choice
+        if all(value is _MISSING or isinstance(value, str)
+               for value in (base, left, right)):
+            resolved_paths.append(path)
+            return choice
+        raise MergeError(f"{path}: manual text resolution is only valid for text fields")
     raise MergeError(f"{path}: resolution must be base, left, right or a manual string")
 
 
