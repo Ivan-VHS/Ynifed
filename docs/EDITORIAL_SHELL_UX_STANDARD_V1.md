@@ -72,12 +72,12 @@ The media-player reference is adapted by domain. It may inform a real media prev
 | OPlague | Device/driver workbench: inventory-first workspace, explicit read-only status, bus/category filters, item details, evidence and export actions | Read-only boundary, actual detected inventory, disabled privileged actions, and truthful unsupported/unavailable states |
 | VentuSample | Audio-workshop layout: generation controls, real sample preview where available, parameter groups, preset actions, output/history panel, and export status | Existing audio-generation model, sample/preset semantics, local-first export boundary, and separation of audio-only modules into this repository |
 | Kaskad | Editorial research reader: calm sticky navigation, reading column, section index/filter chips, formula/evidence panels, and source links | Static semantic HTML/CSS architecture; research documents remain authoritative; no UI rewrite of definitions, proofs, numbers, or epistemic status |
-| Ynifed | No graphical shell is currently established. Keep CLI/docs readable and machine output structured; apply this contract only if a real GUI is later approved | Do not invent a desktop shell or add a new runtime solely for visual consistency |
+| Ynifed | Native C11 Win32 control shell: persistent command bar, domain rail, real CLI/native launch profiles, live process console and local profile inspector | Keep the Decision Archive, YNI graph language, Ynifed-Core proof engine and Function Access registry independent; preserve command contracts, proof outcomes, local-only execution and honest unavailable/error states |
 | MEMENTO | RIFT attention workspace when hosted: responsive sticker board, tag/status/priority filters, detail sheet, history and undo-first actions | Existing typed/versioned sticker contracts, deterministic projections, bounded history, stale-safe undo/redo, and explicit local/outbox boundaries |
 
 ## 5. Implementation boundaries
 
-The UI is a presentation and interaction layer. It must dispatch through each repository's existing public contracts and capability checks; it must not duplicate domain state or bypass the native service boundary.
+The UI is a presentation and interaction layer. It must dispatch through each repository's existing public contracts and capability checks; it must not duplicate domain state or bypass the native service boundary. Ynifed Native Shell may launch the existing local CLI/native entry points, but it must not reinterpret archive storage, YNI validation, proof status, or Function Access capability decisions.
 
 A screenshot or mockup is not proof of implementation. Mark preview-only, planned, partial, delegated, and unavailable capabilities accurately. Capture screenshots from the running application before claiming a visual feature is shipped. Do not add a frontend framework, remote font dependency, telemetry service, or background polling loop merely to achieve visual parity.
 

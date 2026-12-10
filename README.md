@@ -16,6 +16,25 @@ The desktop app captures decisions, displays the chronological SQLite archive, o
 
 Run from source with `python desktop/ynifed_desktop.py`.
 
+## Native Windows shell
+
+**Ynifed Native Shell** is a separate C11 Win32 control surface for the existing repository tools. It does not replace the Python Decision Archive Workbench or merge the archive, YNI graph language, proof engine and Function Access registry into one runtime.
+
+On Windows with CMake and MSVC:
+
+~~~powershell
+python -m pip install -e ".[proof]"
+cmake -S native -B build/native -A x64 -DYNIFED_C_STANDARD=11
+cmake --build build/native --config Release --target ynifed-shell ynifed-native
+cmake -S native/function_access -B build/function-access -A x64
+cmake --build build/function-access --config Release --target function_access
+build\native\Release\ynifed-shell.exe
+~~~
+
+The shell provides workspaces for Decision Archive, YNI Graph, Contract Proof and Function Access; editable command arguments; executable/working-directory profiles; a merged stdout/stderr console; process exit and elapsed-time reporting; and process stop/clear actions. `F5` or `Ctrl+Enter` runs the selected command, `Esc` stops it and `Ctrl+L` clears the log. Profile paths persist locally in `%LOCALAPPDATA%\\Ivan-VHS\\Ynifed\\shell.ini`.
+
+The shell launches the repository's real entry points. Missing build outputs or Python packages are reported as launch errors, not represented as healthy subsystems. See [native shell build and boundary notes](native/shell/README.md).
+
 
 ## Components
 
