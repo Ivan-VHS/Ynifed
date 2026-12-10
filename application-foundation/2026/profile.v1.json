@@ -1,0 +1,47 @@
+{
+  "schema": "vhs.application-foundation-profile.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/Ynifed",
+  "product_role": "Decision-context archive, typed repository federation and durable engineering provenance.",
+  "execution_model": "Local archive and read-only declarative graph validation/tracing.",
+  "implemented": [
+    "data.versioned_decision_archive",
+    "data.append_only_audit_chain",
+    "data.read_only_federation_graph",
+    "data.provenance_records"
+  ],
+  "partial": [
+    "data.reproducible_export",
+    "data.archive_integrity_verification",
+    "integration.read_only_peer_contracts"
+  ],
+  "pending_ci": [],
+  "host_required": [
+    "identity.passkey_authentication",
+    "identity.github_workload_identity",
+    "operations.secure_key_provider"
+  ],
+  "planned": [
+    "identity.owner_bound_approval_records",
+    "data.atomic_idempotency_ledger",
+    "data.export_erasure_workflow",
+    "operations.trace_context_envelope"
+  ],
+  "not_applicable": [
+    "device.hardware_control",
+    "device.driver_mutation",
+    "network.edge_delivery",
+    "ai.mcp_agent_execution",
+    "network.public_webhooks"
+  ],
+  "boundaries": [
+    "YNI graph traces are read-only reachability/change-impact calculations, never access attempts.",
+    "The current native YNI front end does not perform network, credential, GitHub-write or peer-code execution.",
+    "A local hash chain establishes integrity linkage, not a digital signature.",
+    "Preserve archive identity, lifecycle, backups, transaction behavior and audit continuity."
+  ],
+  "evidence": [
+    "README.md",
+    "AGENTS.md"
+  ]
+}
