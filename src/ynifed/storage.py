@@ -166,11 +166,14 @@ class Storage:
             self._connection.execute("BEGIN IMMEDIATE")
             try:
                 yield self._connection
-            except BaseException:
-                self._connection.rollback()
-                raise
-            else:
                 self._connection.commit()
+            except BaseException:
+                # COMMIT can fail too (for example, a deferred foreign-key
+                # violation). Roll back any still-open transaction so the
+                # connection remains usable for the next unit of work.
+                if self._connection.in_transaction:
+                    self._connection.rollback()
+                raise
 
     def capture_snapshot(
         self,
