@@ -1,0 +1,13 @@
+import "../src/core/affect_context.rpr" as affect
+
+make authored := ["uncertainty", "user_input", true]
+make inferred := ["confidence", "model_inference", true]
+make implicit := ["focus", "user_input", false]
+assert(affect["affect_context_valid"](authored), "explicit user annotation accepted")
+assert(affect["affect_context_decision"](authored) == "admit-user-authored-context", "authored context admitted")
+assert(affect["affect_context_decision"](inferred) == "deny-implicit-or-invalid-context", "model inference rejected")
+assert(affect["affect_context_decision"](implicit) == "deny-implicit-or-invalid-context", "implicit context rejected")
+assert(affect["affect_context_decision"](["unknown", "user_input", true]) == "deny-implicit-or-invalid-context", "unknown emotion label rejected")
+assert(affect["decision_lifecycle_preserved"]("active", "active"), "annotation does not alter lifecycle")
+assert(not affect["decision_lifecycle_preserved"]("active", "archived"), "adapter does not change lifecycle")
+emit "YNIFED_EXPLICIT_AFFECT_CONTEXT:PASS"
