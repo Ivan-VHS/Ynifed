@@ -175,6 +175,8 @@ static int read_text(Parser *p, char *out, size_t capacity, const char *descript
         return parser_error(p, description);
     length = strlen(p->token.text);
     if (length == 0u || length >= capacity) return parser_error(p, "string is empty or exceeds field capacity");
+    if (!valid_utf8((const unsigned char *)p->token.text, length))
+        return parser_error(p, "string is not valid UTF-8");
     (void)memcpy(out, p->token.text, length + 1u);
     return next(p);
 }
