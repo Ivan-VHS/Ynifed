@@ -13,7 +13,7 @@ export craft ui_profile() {
             {"id": "decision_editor", "purpose": "context_options_and_selected_rationale"},
             {"id": "alternatives_board", "purpose": "compare_options_and_tradeoffs"},
             {"id": "timeline", "purpose": "versioned_lifecycle_and_temporal_links"},
-            {"id": "repository_graph", "purpose": "bounded_y ni_manifest_inspection"},
+            {"id": "repository_graph", "purpose": "bounded_YNI_manifest_inspection"},
             {"id": "audit_viewer", "purpose": "append_only_integrity_chain"},
             {"id": "provenance_panel", "purpose": "source_refs_and_review_state"}
         ],
