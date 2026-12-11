@@ -2,6 +2,7 @@
 import "../integrations/reaper/decision_ui_profile.rpr" as profile
 
 make model := profile["ui_profile"]()
+assert(model["theme"]["token_set"] == "ivhs-triad-22", "profile uses the shared visual tokens")
 assert(profile["profile_valid"](model), "decision archive UI profile is valid")
 assert(model["restrictions"][3] == "audit_chain_is_integrity_not_signature", "audit chain is not misrepresented as a signature")
 assert(profile["action_decision"]("decision.capture", true, false) == "dispatch-ynifed-archive-adapter", "new decisions enter the archive adapter")
