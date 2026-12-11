@@ -1,9 +1,4 @@
 # Ynifed decision archive view model; this remains a source-level Reaper contract.
-import "../core/snapshot.rpr" as snapshots
-import "../core/graph.rpr" as graph
-import "../core/lifecycle.rpr" as lifecycle
-import "../security/audit.rpr" as audit
-
 export make YNIFED_VIEW_SCHEMA := "reaper.ynifed-decision-workspace.v1"
 
 export craft navigation_catalog() {
@@ -71,9 +66,3 @@ export craft command_disposition(command) {
     yield "deny_unknown_command"
 }
 
-export craft source_contracts_present() {
-    yield kind(snapshots["snapshot_validate"]) == "function"
-        and kind(graph["graph_relation_valid"]) == "function"
-        and kind(lifecycle["lifecycle_status_valid"]) == "function"
-        and kind(audit["audit_entry_valid"]) == "function"
-}
