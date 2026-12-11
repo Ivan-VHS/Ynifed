@@ -1,0 +1,22 @@
+import "../desktop/experience_shell.rpr" as shell
+
+assert(shell["page_valid"]("decisions"), "decision archive page is available")
+assert(shell["page_valid"]("relationships"), "relationship graph page is available")
+assert(not shell["page_valid"]("remote-repository-admin"), "remote repository controls are not part of Ynifed")
+assert(shell["dispatch_decision"]("decisions", "create-decision", "ynifed_local_archive", true, true) == "dispatch-local-archive-service", "confirmed local decision capture dispatches")
+assert(shell["dispatch_decision"]("decisions", "create-decision", "ynifed_local_archive", true, false) == "deny-confirmation", "decision mutation requires confirmation")
+assert(shell["external_action_decision"]("local-sqlite") == "allow-declared-local-service", "local archive access is allowed")
+assert(shell["external_action_decision"]("github-api") == "deny-external-side-effect", "GitHub operations are not archive actions")
+assert(shell["external_action_decision"]("peer-repository") == "deny-external-side-effect", "peer repositories remain untouched")
+assert(shell["decision_snapshot_valid"](["DEC-1", "title", "project-a", 1, 1700000000000]), "versioned decision snapshot is valid")
+assert(not shell["decision_snapshot_valid"](["", "title", "project-a", 1, 10]), "empty decision identity is rejected")
+assert(shell["shell_component_valid"]("audit-chain-viewer"), "audit chain viewer is registered")
+assert(not shell["shell_component_valid"]("repository-push-button"), "remote push UI is absent")
+emit "YNIFED_REAPER_ARCHIVE_SHELL:PASS"
+
+make manifest := shell["shell_manifest"]()
+assert(manifest["schema"] == "vhs.application-shell.v1", "Ynifed shell manifest schema")
+assert(manifest["layout"] == "decision-context-workbench", "Ynifed layout is decision-centric")
+assert(size(manifest["navigation"]) == 10, "Ynifed navigation is complete")
+assert(manifest["interaction"]["storage"] == "local", "Ynifed uses local archive storage")
+assert(manifest["interaction"]["network_sync"] == false, "Ynifed does not imply network sync")

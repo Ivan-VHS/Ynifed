@@ -44,3 +44,22 @@ jobs:
           name: ynifed-with-yni-native-preview
           path: dist/*
           if-no-files-found: error
+
+  reaper-shell-contract:
+    name: Reaper application shell contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned Reaper reference runtime
+        run: python -m pip install "https://codeload.github.com/Ivan-VHS/Reaper/tar.gz/829f318fea5c40f202c4a4e929e417c4d1dbd07b"
+      - name: Validate Reaper shell module and fixture
+        run: |
+          python -m reaper --check desktop/experience_shell.rpr
+          python -m reaper --check tests/desktop_experience_shell.rpr
+      - name: Execute Reaper shell fixture
+        run: |
+          python -m reaper tests/desktop_experience_shell.rpr | tee shell-contract.txt
+          grep -qx "YNIFED_REAPER_ARCHIVE_SHELL:PASS" shell-contract.txt

@@ -1,0 +1,81 @@
+# Ynifed Decision Archive shell contract.
+# Reaper owns interaction policy; existing local SQLite/archive adapters own persistence.
+# The shell never performs Git, network or peer-repository mutations.
+
+export craft page_valid(page) {
+    when kind(page) != "text" { yield false }
+    yield page == "inbox" or page == "archive" or page == "decisions" or page == "alternatives" or page == "relationships" or page == "timeline" or page == "audit" or page == "review" or page == "export" or page == "settings"
+}
+
+export craft page_capability(page) {
+    when not page_valid(page) { yield "" }
+    when page == "inbox" or page == "archive" or page == "decisions" { yield "ynifed.decision.read" }
+    when page == "alternatives" { yield "ynifed.alternatives.read" }
+    when page == "relationships" { yield "ynifed.graph.read" }
+    when page == "timeline" { yield "ynifed.timeline.read" }
+    when page == "audit" { yield "ynifed.audit.verify" }
+    when page == "review" { yield "ynifed.decision.review" }
+    when page == "export" { yield "ynifed.archive.export" }
+    yield "ynifed.preferences.write"
+}
+
+export craft action_valid(page, action) {
+    when not page_valid(page) or kind(action) != "text" { yield false }
+    when page == "inbox" { yield action == "list-open" or action == "search-local" or action == "capture-decision" }
+    when page == "archive" { yield action == "browse-archive" or action == "inspect-record" or action == "restore-record" }
+    when page == "decisions" { yield action == "inspect-decision" or action == "create-decision" or action == "revise-decision" or action == "archive-decision" }
+    when page == "alternatives" { yield action == "add-alternative" or action == "compare-alternatives" or action == "select-alternative" }
+    when page == "relationships" { yield action == "trace-local-relationships" or action == "inspect-link" }
+    when page == "timeline" { yield action == "browse-timeline" or action == "compare-revisions" }
+    when page == "audit" { yield action == "verify-local-chain" or action == "inspect-audit-entry" }
+    when page == "review" { yield action == "record-review" or action == "inspect-review" }
+    when page == "export" { yield action == "preview-local-export" or action == "export-local-archive" }
+    yield action == "inspect" or action == "save-preferences"
+}
+
+export craft dispatch_decision(page, action, scope, capability_granted, confirmed) {
+    when not page_valid(page) { yield "deny-unknown-page" }
+    when not action_valid(page, action) { yield "deny-unknown-action" }
+    when kind(scope) != "text" or kind(capability_granted) != "boolean" or kind(confirmed) != "boolean" { yield "deny-invalid-authority" }
+    when scope != "ynifed_local_archive" { yield "deny-scope" }
+    when capability_granted != true { yield "deny-capability" }
+    when (action == "capture-decision" or action == "create-decision" or action == "revise-decision" or action == "archive-decision" or action == "restore-record" or action == "record-review" or action == "export-local-archive") and confirmed != true { yield "deny-confirmation" }
+    yield "dispatch-local-archive-service"
+}
+
+export craft external_action_decision(target) {
+    when kind(target) != "text" { yield "deny-invalid-target" }
+    when target == "remote-git" or target == "github-api" or target == "peer-repository" or target == "network-sync" { yield "deny-external-side-effect" }
+    when target == "local-sqlite" or target == "local-export" or target == "local-index" { yield "allow-declared-local-service" }
+    yield "deny-unknown-target"
+}
+
+export craft decision_snapshot_valid(snapshot) {
+    when kind(snapshot) != "list" or size(snapshot) != 5 { yield false }
+    when kind(snapshot[0]) != "text" or kind(snapshot[1]) != "text" or kind(snapshot[2]) != "text" or kind(snapshot[3]) != "number" or kind(snapshot[4]) != "number" { yield false }
+    when size(trim(snapshot[0])) == 0 or size(trim(snapshot[1])) == 0 or size(trim(snapshot[2])) == 0 { yield false }
+    when snapshot[3] < 1 or snapshot[4] < 0 { yield false }
+    yield true
+}
+
+export craft shell_component_valid(component) {
+    when kind(component) != "text" { yield false }
+    yield component == "decision-list" or component == "decision-editor" or component == "alternative-matrix" or component == "relationship-graph" or component == "timeline-view" or component == "audit-chain-viewer" or component == "review-panel" or component == "local-export-preview" or component == "search-palette" or component == "notification-center"
+}
+
+export craft shell_manifest() {
+    yield {
+        "schema": "vhs.application-shell.v1",
+        "product": "Ynifed Decision Archive",
+        "layout": "decision-context-workbench",
+        "navigation": ["inbox", "archive", "decisions", "alternatives", "relationships", "timeline", "audit", "review", "export", "settings"],
+        "chrome": ["title-bar", "project-switcher", "search-palette", "notification-center", "status-bar"],
+        "panels": [
+            {"id": "decision-inbox", "dock": "left", "role": "local-capture-queue"},
+            {"id": "decision-editor", "dock": "center", "role": "decision-rationale"},
+            {"id": "alternatives", "dock": "right", "role": "option-comparison"},
+            {"id": "audit-timeline", "dock": "bottom", "role": "local-provenance-history"}
+        ],
+        "interaction": {"minimum_target_px": 44, "storage": "local", "remote_git_actions": false, "network_sync": false}
+    }
+}
