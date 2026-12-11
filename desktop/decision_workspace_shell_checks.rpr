@@ -1,16 +1,23 @@
-# Ynifed decision workspace shell regressions.
+# Ynifed decision archive shell regressions.
 import "decision_workspace_shell.rpr" as shell
 
-assert(shell["page_valid"]("snapshots") and shell["page_valid"]("alternatives"), "snapshot and alternative pages")
-assert(shell["page_valid"]("timeline") and shell["page_valid"]("relations"), "temporal relation pages")
+assert(shell["page_valid"]("decision-capture") and shell["page_valid"]("decision-detail"), "capture and detail routes")
+assert(shell["page_valid"]("timeline") and shell["page_valid"]("revision-history"), "timeline and revision routes")
+assert(shell["page_valid"]("alternative-review") and shell["page_valid"]("project-filter"), "alternative and project routes")
+assert(shell["page_valid"]("archive") and shell["page_valid"]("export"), "archive and export routes")
 assert(not shell["page_valid"]("driver-control"), "unrelated system operations rejected")
-assert(shell["command_decision"]("snapshots", "preview-create", true, false) == "allow-preview-only", "snapshot preview")
-assert(shell["command_decision"]("snapshots", "create-snapshot", true, false) == "deny-confirmation-required", "snapshot creation confirmation")
-assert(shell["command_decision"]("snapshots", "create-snapshot", true, true) == "request-transactional-archive-operation", "confirmed archive mutation")
-assert(shell["command_decision"]("relations", "preview-link", true, false) == "allow-preview-only", "relation preview")
-assert(shell["command_decision"]("relations", "add-relation", true, true) == "request-transactional-archive-operation", "relation mutation is transactional")
+assert(shell["command_decision"]("decision-capture", "preview-create", true, false) == "allow-preview-only", "decision preview")
+assert(shell["command_decision"]("decision-capture", "save-decision", true, false) == "deny-confirmation-required", "decision creation confirmation")
+assert(shell["command_decision"]("decision-capture", "save-decision", true, true) == "request-transactional-local-archive-operation", "confirmed decision save")
+assert(shell["command_decision"]("decision-detail", "preview-edit", true, false) == "allow-preview-only", "revision preview")
+assert(shell["command_decision"]("decision-detail", "edit-local", true, false) == "deny-confirmation-required", "decision edit confirmation")
+assert(shell["command_decision"]("alternative-review", "add-rejected-alternative", true, true) == "request-transactional-local-archive-operation", "rejected alternative remains a local archive record")
+assert(shell["command_decision"]("revision-history", "compare-revisions", true, false) == "allow-local-read-only", "revision comparison is read only")
+assert(shell["command_decision"]("archive", "preview-export", true, false) == "allow-preview-only", "archive export preview")
+assert(shell["command_decision"]("archive", "export-archive", true, false) == "deny-confirmation-required", "archive export confirmation")
+assert(shell["command_decision"]("archive", "export-archive", true, true) == "request-transactional-local-archive-operation", "confirmed archive export")
 assert(shell["network_access_allowed"]() == false, "archive shell does not grant network access")
 assert(shell["repository_write_allowed"]() == false, "archive shell does not write repositories")
-assert(shell["yni_execution_allowed"]() == false, "YNI parser is not an arbitrary code runtime")
+assert(shell["yni_execution_allowed"]() == false, "YNI parser is not an arbitrary program runtime")
 
 emit "YNIFED_DECISION_WORKSPACE_SHELL:PASS"
