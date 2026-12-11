@@ -38,15 +38,19 @@ class YnifedWorkbench(tk.Tk):
         self.selected_id: str | None = None
         self.selected_version: int | None = None
         self._build()
+        self.bind("<Control-n>", lambda _event: self.capture())
+        self.bind("<Control-r>", lambda _event: self.refresh())
+        self.bind("<Control-f>", lambda _event: self.project_filter_entry.focus_set())
         self.refresh()
 
     def _apply_ivhs_theme(self) -> None:
         palette = {
-            "page": "#050505", "surface": "#141414", "raised": "#1F1F1F",
-            "active": "#2E2E2E", "ink": "#0A0A0A", "text": "#FFFFFF",
-            "secondary": "#F5EED6", "muted": "#D4D4D4", "border": "#4A4A4A",
-            "accent": "#FFE600", "hover": "#E09F00", "warning": "#FFC400",
-            "selection": "#2E2E2E",
+            "page": "#0C0B09", "surface": "#181511", "raised": "#25201A",
+            "active": "#403326", "ink": "#21180F", "text": "#F3EDE4",
+            "secondary": "#D8C9B6", "muted": "#B3A18D", "border": "#5A4937",
+            "accent": "#E8BE76", "hover": "#F1D39A", "warning": "#E8BE76",
+            "selection": "#403326", "success": "#8FC6A0", "danger": "#E8897D",
+            "info": "#86B9D5",
         }
         self.configure(background=palette["page"])
         self.option_add("*Font", ("Segoe UI", 10))
