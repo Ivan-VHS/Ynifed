@@ -62,3 +62,20 @@ export craft shell_component_valid(component) {
     when kind(component) != "text" { yield false }
     yield component == "decision-list" or component == "decision-editor" or component == "alternative-matrix" or component == "relationship-graph" or component == "timeline-view" or component == "audit-chain-viewer" or component == "review-panel" or component == "local-export-preview" or component == "search-palette" or component == "notification-center"
 }
+
+export craft shell_manifest() {
+    yield {
+        "schema": "vhs.application-shell.v1",
+        "product": "Ynifed Decision Archive",
+        "layout": "decision-context-workbench",
+        "navigation": ["inbox", "archive", "decisions", "alternatives", "relationships", "timeline", "audit", "review", "export", "settings"],
+        "chrome": ["title-bar", "project-switcher", "search-palette", "notification-center", "status-bar"],
+        "panels": [
+            {"id": "decision-inbox", "dock": "left", "role": "local-capture-queue"},
+            {"id": "decision-editor", "dock": "center", "role": "decision-rationale"},
+            {"id": "alternatives", "dock": "right", "role": "option-comparison"},
+            {"id": "audit-timeline", "dock": "bottom", "role": "local-provenance-history"}
+        ],
+        "interaction": {"minimum_target_px": 44, "storage": "local", "remote_git_actions": false, "network_sync": false}
+    }
+}
