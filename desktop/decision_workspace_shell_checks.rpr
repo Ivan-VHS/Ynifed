@@ -1,0 +1,16 @@
+# Ynifed decision workspace shell regressions.
+import "decision_workspace_shell.rpr" as shell
+
+assert(shell["page_valid"]("snapshots") and shell["page_valid"]("alternatives"), "snapshot and alternative pages")
+assert(shell["page_valid"]("timeline") and shell["page_valid"]("relations"), "temporal relation pages")
+assert(not shell["page_valid"]("driver-control"), "unrelated system operations rejected")
+assert(shell["command_decision"]("snapshots", "preview-create", true, false) == "allow-preview-only", "snapshot preview")
+assert(shell["command_decision"]("snapshots", "create-snapshot", true, false) == "deny-confirmation-required", "snapshot creation confirmation")
+assert(shell["command_decision"]("snapshots", "create-snapshot", true, true) == "request-transactional-archive-operation", "confirmed archive mutation")
+assert(shell["command_decision"]("relations", "preview-link", true, false) == "allow-preview-only", "relation preview")
+assert(shell["command_decision"]("relations", "add-relation", true, true) == "request-transactional-archive-operation", "relation mutation is transactional")
+assert(shell["network_access_allowed"]() == false, "archive shell does not grant network access")
+assert(shell["repository_write_allowed"]() == false, "archive shell does not write repositories")
+assert(shell["yni_execution_allowed"]() == false, "YNI parser is not an arbitrary code runtime")
+
+emit "YNIFED_DECISION_WORKSPACE_SHELL:PASS"
