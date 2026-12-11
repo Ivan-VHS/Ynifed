@@ -1,0 +1,794 @@
+{
+  "schema": "ivan-vhs.reaper-only-source-inventory.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/Ynifed",
+  "captured_from": "main",
+  "snapshot_tree_sha": "e39265f132509d5dd267368f53c2410cdd1bfd6f5a28b2afab77786dcff5caa5",
+  "captured_on": "2026-12-11",
+  "inventory_scope": "Tracked repository-owned source files using recognized general-purpose and repository DSL extensions. Generated and third-party ownership is not inferred. Embedded scripts inside declarative workflow/config files require separate review.",
+  "target_language": "Reaper",
+  "target_extension": ".rpr",
+  "summary": {
+    "tracked_source_files": 85,
+    "existing_reaper_files": 20,
+    "legacy_files": 65,
+    "by_language": {
+      "Shell": 4,
+      "Python": 28,
+      "Swift": 7,
+      "Assembly": 4,
+      "C header": 5,
+      "C": 15,
+      "YNF DSL": 1,
+      "YNI DSL": 1,
+      "Reaper": 20
+    }
+  },
+  "files": [
+    {
+      "path": ".github/auto-merge-omega.sh",
+      "blob_sha": "fa70a326838871ddb09f5fac00dd56444cddbf1f3bf11be548bf94194678a6e9",
+      "bytes": 16742,
+      "extension": ".sh",
+      "language": "Shell",
+      "role": "tooling",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": ".github/scripts/check_ivan_vhs_brand.py",
+      "blob_sha": "d070a774b0749ccddbd0e01f7a007d82008e8740190c2fcac38e79f7f7f9af95",
+      "bytes": 6740,
+      "extension": ".py",
+      "language": "Python",
+      "role": "tooling",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "design-system/validate_palette.py",
+      "blob_sha": "fac26900c958cd4d11c257d1c13fc86044a446b993a63ce0e306505ef07859cb",
+      "bytes": 6454,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "desktop/ynifed_desktop.py",
+      "blob_sha": "16ed8cd9c28884055d6083f7d9bbefd40b3c82cb0075884c9501958d80dc5212",
+      "bytes": 19477,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "examples/native-languages/Package.swift",
+      "blob_sha": "1ae32d95f40f0d06f619be7b3cfd2586fec8c7391cd52f1bc797544afbecf9d5",
+      "bytes": 997,
+      "extension": ".swift",
+      "language": "Swift",
+      "role": "example",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "examples/native-languages/assembly/arm/cortex_m4_barrier.S",
+      "blob_sha": "b31a50cd4430d2562e5f5be578f21d54e4ec2040e9e99b10ba02c03a8490c96d",
+      "bytes": 256,
+      "extension": ".s",
+      "language": "Assembly",
+      "role": "example",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "examples/native-languages/assembly/x86_64/add_gas.S",
+      "blob_sha": "01525f04ff933593aa78bebe958a94279d560241501f50df2eacb1808fbd1f3f",
+      "bytes": 200,
+      "extension": ".s",
+      "language": "Assembly",
+      "role": "example",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "examples/native-languages/assembly/x86_64/add_nasm.asm",
+      "blob_sha": "9880d72b3eae1e6949cba223b1c02eac9388d53ab371a191908d20d15384417c",
+      "bytes": 104,
+      "extension": ".asm",
+      "language": "Assembly",
+      "role": "example",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "examples/native-languages/embedded-c/include/ivhs_native.h",
+      "blob_sha": "db15565fe96c63d2d707b1682b1efb447624fab6cedbb3d617ca3a4f2c3eeb61",
+      "bytes": 420,
+      "extension": ".h",
+      "language": "C header",
+      "role": "example",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "examples/native-languages/embedded-c/ivhs_native.c",
+      "blob_sha": "223eaf16bed1aca9aa735f13c476bbb7cd75fb9741351d0ff51c4d5d437aa75e",
+      "bytes": 367,
+      "extension": ".c",
+      "language": "C",
+      "role": "example",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "examples/native-languages/swift/Sources/IVHSNativeDemo/main.swift",
+      "blob_sha": "90ed64e4eaf273c1f7ab8e76f48b895721c777fb9c50fdb67058fa3a225e0457",
+      "bytes": 179,
+      "extension": ".swift",
+      "language": "Swift",
+      "role": "example",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "examples/native-languages/swift/Sources/IVHSNativeSwift/NativeBridge.swift",
+      "blob_sha": "899ea28de3224013fdbceb3abcbf80097d5cb20763e2aab6137ad42940d27536",
+      "bytes": 274,
+      "extension": ".swift",
+      "language": "Swift",
+      "role": "example",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "examples/native-languages/swift/Tests/IVHSNativeSwiftTests/NativeBridgeTests.swift",
+      "blob_sha": "aaac6ce555e785ec9e9576ee47aaeff4941af6161d41d779f04fa840e7979961",
+      "bytes": 296,
+      "extension": ".swift",
+      "language": "Swift",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "examples/native-languages/tests/native_language_tests.c",
+      "blob_sha": "e1ea6eedd2307abe2f69ee974e4be7068c8387d7799734372ee2380f18df4c5b",
+      "bytes": 1071,
+      "extension": ".c",
+      "language": "C",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "examples/safe_increment.ynf",
+      "blob_sha": "d0c9dfdad2d864568ff39f6ca6520705ffdde3a780d198d6095e8728655d81f6",
+      "bytes": 198,
+      "extension": ".ynf",
+      "language": "YNF DSL",
+      "role": "example",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "language/examples/ivan-vhs-federation.yni",
+      "blob_sha": "285f22979c20b01628400c89c0395cdbda00321d650a6dd08ddbdbf8eb384cb5",
+      "bytes": 8706,
+      "extension": ".yni",
+      "language": "YNI DSL",
+      "role": "example",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "native/decision/include/ynifed/decision.h",
+      "blob_sha": "fa716a5a8ff7748f61be0fb0dedca511bc10a3f8b1d46e068a32492f4eb236d3",
+      "bytes": 3874,
+      "extension": ".h",
+      "language": "C header",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "native/decision/src/decision.c",
+      "blob_sha": "1f77bf047836f5aca4243029a000befdfd82dd8ad96ae1e1b553eff22dbf0625",
+      "bytes": 13205,
+      "extension": ".c",
+      "language": "C",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "native/decision/tests/test_decision.c",
+      "blob_sha": "05ca2f1177aad0cb473d145585b30ac9c9d29eeded787d9bb4c1241ff74648d7",
+      "bytes": 3389,
+      "extension": ".c",
+      "language": "C",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "native/embedded/Package.swift",
+      "blob_sha": "224211fb70f5ddfaed9e84828ee8b76743504b12e3468d6235999269a97cb14a",
+      "bytes": 540,
+      "extension": ".swift",
+      "language": "Swift",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "native/embedded/Sources/RepoBridgeC/bridge.c",
+      "blob_sha": "c212cd81e6ee2e065863c51d1fcc0ad00641520d7f2f8f99615a885fe97559d8",
+      "bytes": 1686,
+      "extension": ".c",
+      "language": "C",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "native/embedded/Sources/RepoBridgeC/include/RepoBridge.h",
+      "blob_sha": "224c8a06a552b20bfd49bb0aea4efc84611cf0f06aabaa525eaa0371f12c2583",
+      "bytes": 319,
+      "extension": ".h",
+      "language": "C header",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "native/embedded/Sources/RepoBridgeSwift/RepoBridge.swift",
+      "blob_sha": "2fda2f0d52050c003eb740dbbd84042071b85adda385d29fada19adb0f1e4192",
+      "bytes": 304,
+      "extension": ".swift",
+      "language": "Swift",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "native/embedded/Tests/RepoBridgeTests/RepoBridgeTests.swift",
+      "blob_sha": "1f3dff3303714729aa4477c4bb363901968601788dccfaa89769fb059057f6a5",
+      "bytes": 365,
+      "extension": ".swift",
+      "language": "Swift",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "native/embedded/asm/x86_64/bridge.S",
+      "blob_sha": "28e16a0e8da40b38080e2c07be8b55a9c4d8c1b06f53e3b29cd1d57fdc2a45ec",
+      "bytes": 472,
+      "extension": ".s",
+      "language": "Assembly",
+      "role": "platform-substrate",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "native/function_access/include/ivh/function_access.h",
+      "blob_sha": "cc68874bc5efb532a69ebce6fc4e6b7bb1c9644592d2eae401de8f0a58b581b3",
+      "bytes": 1589,
+      "extension": ".h",
+      "language": "C header",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "native/function_access/src/main.c",
+      "blob_sha": "abf64a64f5ef774aa7dc50f23a7f4940b932cdea89af2897074028fabf66e3f1",
+      "bytes": 4062,
+      "extension": ".c",
+      "language": "C",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "native/function_access/src/project_actions.c",
+      "blob_sha": "0a245c31fe3f7992796e04f0a682437e72524d670b3767103821bd021aaa53a6",
+      "bytes": 9941,
+      "extension": ".c",
+      "language": "C",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "native/function_access/src/project_catalog.c",
+      "blob_sha": "8511a4a78de6233507280bd7ec205cc393488467f80d9e088bfa67da3a836468",
+      "bytes": 4235,
+      "extension": ".c",
+      "language": "C",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "native/function_access/src/registry.c",
+      "blob_sha": "f7e3cc60a78ff97a80ce019d7053b27c110e4979df5bbee31147b21bbe7bb404",
+      "bytes": 5801,
+      "extension": ".c",
+      "language": "C",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "native/function_access/src/win32_main.c",
+      "blob_sha": "a37176f0d87642064ecb0e323567b3409ff71ca215b77b38ba41cdc1e98e46c3",
+      "bytes": 11504,
+      "extension": ".c",
+      "language": "C",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "native/function_access/tests/test_registry.c",
+      "blob_sha": "cfb2d14c2019ad1833402ac300b9f0994717193bd2c33eebadb65a0d12aa2a68",
+      "bytes": 3547,
+      "extension": ".c",
+      "language": "C",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "native/include/ynifed.h",
+      "blob_sha": "91e92cd1e73c8779c174761c76e062c0a8b84eea9ab06693e8b9beeaeec3c633",
+      "bytes": 3176,
+      "extension": ".h",
+      "language": "C header",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "native/src/main.c",
+      "blob_sha": "72bf88ca18be68d66c0d1cba556a6187ca6b8e136dce05ad7192ec39ed084016",
+      "bytes": 2679,
+      "extension": ".c",
+      "language": "C",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "native/src/ynifed.c",
+      "blob_sha": "3fcca75d8c952ae80fef8946e2c9c96911fac2aea68282142c45c0f41b73f08b",
+      "bytes": 34260,
+      "extension": ".c",
+      "language": "C",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "native/tests/test_native.c",
+      "blob_sha": "87741d75217786171b93c65c52159579aa509b354bbae4031114bfff4317db31",
+      "bytes": 7122,
+      "extension": ".c",
+      "language": "C",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "scripts/backup.sh",
+      "blob_sha": "11919117358d9eb02b8104b7a909e8d7eb428503248501ab73aec7b4febcc549",
+      "bytes": 296,
+      "extension": ".sh",
+      "language": "Shell",
+      "role": "tooling",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "scripts/build.sh",
+      "blob_sha": "397280624fcba21c2067192d86f4ad8c13769c68c2d6bad2294a43a8ee3a7a6a",
+      "bytes": 419,
+      "extension": ".sh",
+      "language": "Shell",
+      "role": "tooling",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "scripts/test.sh",
+      "blob_sha": "0272a36b1076c72f43381f78a050aea9fb484d75648dfe9302e9954d3719a9d5",
+      "bytes": 108,
+      "extension": ".sh",
+      "language": "Shell",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "scripts/verify_ivhs_brand.py",
+      "blob_sha": "fd7377bf6c6f7be9bed65e74a1011165fe821951cccca94b82ff5c723ba3888d",
+      "bytes": 5112,
+      "extension": ".py",
+      "language": "Python",
+      "role": "tooling",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/analysis/architecture_risk.rpr",
+      "blob_sha": "b6a2595bd21a87c6da1e2d07267f03e4e116637eae253373e3cdfae7ac19c8fe",
+      "bytes": 340,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "src/analysis/temporal_diff.rpr",
+      "blob_sha": "4ac60b9811bb2740a526031c1334a3dd139ee140cc76dc67110a56aa65c81900",
+      "bytes": 626,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "src/analytics/project_signals.rpr",
+      "blob_sha": "ae2373c37c8cbcac593d2ebbf0e1fa3c4fdbc4aa362996d4d3fee9cf9ae911ec",
+      "bytes": 890,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "src/cli/branch.rpr",
+      "blob_sha": "1eec9fe92a1f192cd511ac07cf9195788296576cb0af12ccbfc6d378696bb50b",
+      "bytes": 316,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "src/cli/capture.rpr",
+      "blob_sha": "34462549efa9fc602678afde45dd4c8b981c19421f09c44538de0fb9bee726df",
+      "bytes": 359,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "src/cli/evolve.rpr",
+      "blob_sha": "19dbdfd5941e9392021a64bb874128e88cc158cece465519a9c43d858248b8ff",
+      "bytes": 194,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "src/cli/export.rpr",
+      "blob_sha": "6e96b10f4bceb56bf9f2224b3d221a8789126cf226da2e7c65930549325fad5a",
+      "bytes": 110,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "src/cli/relate.rpr",
+      "blob_sha": "85b5d5f780cc3ed08401b8dae4abfe4d4190046ee412e63ac04e862b135f01e7",
+      "bytes": 432,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "src/cli/timeline.rpr",
+      "blob_sha": "39a0d3d62a117b9ecf382e7fb07076421733236a1719dacbb9247911acf742b2",
+      "bytes": 134,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "src/core/emotions.rpr",
+      "blob_sha": "b84cb7bb2767d3f894839532567805ee1b0469d71565be1cdd221058d9d01c90",
+      "bytes": 587,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "src/core/graph.rpr",
+      "blob_sha": "fcc9745a208408f319e2906ecc4255f9f01bf3763dc670adb8b87ceeace90861",
+      "bytes": 417,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "src/core/lifecycle.rpr",
+      "blob_sha": "a7787df26f2ae5ae35f1cb8c8e252d617ac1f198d32b5cfeb7e066dbf0e3d1dc",
+      "bytes": 1070,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "src/core/pacts.rpr",
+      "blob_sha": "22d44d1c5a71c49aad915c0078f27781665f94d7559e340e8f7a7f752e498100",
+      "bytes": 4942,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "src/core/relations.rpr",
+      "blob_sha": "8a00bf61279bfa1716e030fed755ef6e53314127a37c45d19285effdabd8fa76",
+      "bytes": 1280,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "src/core/snapshot.rpr",
+      "blob_sha": "efb4ae43ee5cc0f2b93207dc99eef3ea49f4d2370d0d2e109899ef9708298b2f",
+      "bytes": 1047,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "src/integrations/covenant.rpr",
+      "blob_sha": "b0e6d4f6e23e9191dc53bf95770c54f03c915c5daa75dc2a767f95d8c28de045",
+      "bytes": 514,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "src/integrations/ide_context.rpr",
+      "blob_sha": "e6158e886a472075ae9ff474764a769faf275980f967cb5013e76a5a60a25dbe",
+      "bytes": 689,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "src/maintenance/ghost_branches.rpr",
+      "blob_sha": "90ea90707d841125fa2af72bc2d33b7abb4b28f91ae044bc9a58156e72a180bb",
+      "bytes": 423,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "src/security/audit.rpr",
+      "blob_sha": "b032c5dcc94883c9b94c34ded555f450ee037c9a9088cd502c371c7709764599",
+      "bytes": 600,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "application",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "src/ynifed/__init__.py",
+      "blob_sha": "185223c7f46128b2fe8e1492c043f1da92f6f1872add9768cf3d4af7034fbcce",
+      "bytes": 65,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/ynifed/__main__.py",
+      "blob_sha": "a3cca7e5753faab6bb0662fc6376938f82263d261e2a1a87d1bfca64d58dfd0f",
+      "bytes": 79,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/ynifed/archive.py",
+      "blob_sha": "d27c8909ee13c461da1d67d53508511aeadd86f7236bf717a77c183c0e3a7938",
+      "bytes": 6886,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/ynifed/cli.py",
+      "blob_sha": "6e3c9d5204a9bd344951b49dd23b2857189803bf6871069d2c6dbd07de7923c2",
+      "bytes": 16636,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/ynifed/domain.py",
+      "blob_sha": "9be3882da38f8cdbe68ae19e9bead120432692e056aac0358b86ed657852e634",
+      "bytes": 7821,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/ynifed/insights.py",
+      "blob_sha": "834fa141ea96741f77a1c1a0c29ba99d480ac23fa97472bba2b4dd8739dc219f",
+      "bytes": 19261,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/ynifed/lsp.py",
+      "blob_sha": "987381f0d99eceb06265edb0e3f22edf38e637725ff3c8fcee54d0c7c88293da",
+      "bytes": 8895,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/ynifed/storage.py",
+      "blob_sha": "c963545a91a4602bf4404f157be3afff677116f54e2207eedbb4489890365f80",
+      "bytes": 43850,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/ynifed_core/__init__.py",
+      "blob_sha": "db8c233906c409a1acc5ac0893a9889c7db2c5c0ae76b8b34c48bfa0d1e5b6f5",
+      "bytes": 88,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/ynifed_core/__main__.py",
+      "blob_sha": "9bbcea3128066fb7c8266169cf358735d8b625ac28e99b72aa17d25013937026",
+      "bytes": 48,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/ynifed_core/ast.py",
+      "blob_sha": "eed613683e8c464acbb957a5eaaa2fadef324695b4b6d45ef510f0ba0a561608",
+      "bytes": 1758,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/ynifed_core/cli.py",
+      "blob_sha": "c20fc60a8502699f39667ba29f862404ac6e44876bfc10a352d5cc9ec7cde059",
+      "bytes": 2511,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/ynifed_core/lexer.py",
+      "blob_sha": "e8f3e564bb9dca7f197b599aea153eb4e21c90fb74f3cd93d76a3bcdc798a913",
+      "bytes": 4554,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/ynifed_core/parser.py",
+      "blob_sha": "fac60587322cbc481caddc91de55d5997fe6d4fe61257af69aeac255df976ed2",
+      "bytes": 8244,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "src/ynifed_core/proof.py",
+      "blob_sha": "b38c5deefec382a54596aef6265e1165232282c010158716290117e0d528cdf3",
+      "bytes": 24927,
+      "extension": ".py",
+      "language": "Python",
+      "role": "application",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "tests/reaper_contracts.rpr",
+      "blob_sha": "77a67a2fd0ba33c49eb4765d299cdafcaf48fff49d53642deffd7f802e009c89",
+      "bytes": 9909,
+      "extension": ".rpr",
+      "language": "Reaper",
+      "role": "test",
+      "migration_status": "existing-reaper-source"
+    },
+    {
+      "path": "tests/test_archive.py",
+      "blob_sha": "06c3c4d3ad309c7aa3828b38e6fadd81f27c01f72c31d783338e3280e8beed69",
+      "bytes": 1863,
+      "extension": ".py",
+      "language": "Python",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "tests/test_archive_domain.py",
+      "blob_sha": "1c7618012f40c44c07b4b4989c5c07f57e55466b0bcad9d462f4d030da522afc",
+      "bytes": 3513,
+      "extension": ".py",
+      "language": "Python",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "tests/test_cli.py",
+      "blob_sha": "a9b0e4c6b2c4eede4b2f721b38272cedcc3691e507ac79dc370fbd663dfc756b",
+      "bytes": 7707,
+      "extension": ".py",
+      "language": "Python",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "tests/test_insights.py",
+      "blob_sha": "1e47fd8feb8d01d3ef2ad5f33740c31fef05208954dc8c245f6962b9e13b3b8e",
+      "bytes": 7075,
+      "extension": ".py",
+      "language": "Python",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "tests/test_lsp.py",
+      "blob_sha": "a6a1b3c0a3009cf7f5328a6a5bd471208c1b6dda741baab2377b1628869db495",
+      "bytes": 4115,
+      "extension": ".py",
+      "language": "Python",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "tests/test_reaper_contracts.py",
+      "blob_sha": "4bf7780367388970ee884f63c4c9bb5002e5bb789bb8ff9665dec6ff621d6667",
+      "bytes": 6119,
+      "extension": ".py",
+      "language": "Python",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "tests/test_storage.py",
+      "blob_sha": "54689f5ac29f528fd66a00ce4d360e172358f42e9427c915052f8324422e21e7",
+      "bytes": 11200,
+      "extension": ".py",
+      "language": "Python",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "tests/test_workstream_map_contract.py",
+      "blob_sha": "3403e024007f02b13328dad5fe116d97822236c96ef5c0ceb23d387d92247666",
+      "bytes": 2361,
+      "extension": ".py",
+      "language": "Python",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "tests/test_ynifed_core.py",
+      "blob_sha": "d0aed690b3519da81087aaf00a9cd37034e0af012323c93908dc55cf245e9305",
+      "bytes": 4892,
+      "extension": ".py",
+      "language": "Python",
+      "role": "test",
+      "migration_status": "legacy-unmigrated"
+    },
+    {
+      "path": "tools/realization_gate.c",
+      "blob_sha": "18450f484e2778d8cd0c280faa3ce8b17079caa631bccfd7869ff32ce6c212f2",
+      "bytes": 14510,
+      "extension": ".c",
+      "language": "C",
+      "role": "tooling",
+      "migration_status": "legacy-unmigrated"
+    }
+  ]
+}
