@@ -1,0 +1,13 @@
+import "domain_contract_v1.rpr" as repository
+
+make revision := "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+make digest := "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+make snapshot := ["demo/repository", revision, 1000, 4, 2, 3, false, digest]
+make edge := ["repo-a", "repo-b", "depends_on", 900, true, false]
+assert(repository["repository_snapshot_valid"](snapshot), "well-formed repository snapshot must be accepted")
+assert(repository["repository_relation_valid"](edge), "acyclic existing relation must be accepted")
+assert(not repository["repository_relation_valid"](["repo-a", "repo-a", "depends_on", 900, true, false]), "self relation must be denied")
+make timeline := [["e1", 100, "commit", "sha-a"], ["e2", 200, "pull-request", "sha-b"]]
+assert(repository["repository_timeline_valid"](timeline), "monotonic timeline must be accepted")
+assert(not repository["repository_timeline_valid"]([["e1", 200, "commit", "sha-a"], ["e2", 100, "commit", "sha-b"]]), "time-reversed timeline must be denied")
+emit "YNIFED_REAPER_ECOSYSTEM_CONTRACT_V1:PASS"
