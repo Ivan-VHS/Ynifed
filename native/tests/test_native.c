@@ -107,17 +107,17 @@ int main(void) {
     {
         static const char invalid_utf8[] =
             "federation \"\xc0\xaf\" version \"1\" { }";
-        write_fixture("build/invalid-utf8.yni", invalid_utf8, sizeof(invalid_utf8) - 1u);
-        CHECK(!ynifed_parse_file("build/invalid-utf8.yni", document, error, sizeof(error)));
-        (void)remove("build/invalid-utf8.yni");
+        write_fixture("native-invalid-utf8.yni", invalid_utf8, sizeof(invalid_utf8) - 1u);
+        CHECK(!ynifed_parse_file("native-invalid-utf8.yni", document, error, sizeof(error)));
+        (void)remove("native-invalid-utf8.yni");
     }
     /* Embedded NUL bytes must not truncate source parsing. */
     {
         static const char nul_source[] =
             "federation \"nul\" version \"1\" { }\0ignored";
         write_fixture("native-embedded-nul.yni", nul_source, sizeof(nul_source) - 1u);
-        CHECK(!ynifed_parse_file("build/embedded-nul.yni", document, error, sizeof(error)));
-        (void)remove("build/embedded-nul.yni");
+        CHECK(!ynifed_parse_file("native-embedded-nul.yni", document, error, sizeof(error)));
+        (void)remove("native-embedded-nul.yni");
     }
     /* Duplicate resource blocks are ambiguous and must fail closed. */
     {
@@ -127,8 +127,8 @@ int main(void) {
             "limits { bundle_bytes 100; max_repositories 1; max_links 1; max_contracts 1; max_depth 1; }"
             "}";
         write_fixture("native-duplicate-limits.yni", duplicate_limits, sizeof(duplicate_limits) - 1u);
-        CHECK(!ynifed_parse_file("build/duplicate-limits.yni", document, error, sizeof(error)));
-        (void)remove("build/duplicate-limits.yni");
+        CHECK(!ynifed_parse_file("native-duplicate-limits.yni", document, error, sizeof(error)));
+        (void)remove("native-duplicate-limits.yni");
     }
     /* Direction and interface identity are both part of the Kaskad boundary. */
     {
