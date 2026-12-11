@@ -38,6 +38,9 @@ class YnifedWorkbench(tk.Tk):
         self.selected_id: str | None = None
         self.selected_version: int | None = None
         self._build()
+        self.bind("<Control-n>", lambda _event: self.capture())
+        self.bind("<Control-r>", lambda _event: self.refresh())
+        self.bind("<Control-f>", lambda _event: self.project_filter_entry.focus_set())
         self.refresh()
 
     def _apply_ivhs_theme(self) -> None:
