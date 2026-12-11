@@ -1,0 +1,54 @@
+# Ynifed decision archive UI profile v1.
+# Reaper source expresses the workflow; Ynifed owns archive and YNI graph semantics.
+
+export craft ui_profile() {
+    yield {
+        "schema": "ivan-vhs.ui-profile.v1",
+        "id": "ynifed.decision-workbench",
+        "title": "Ynifed Decision Workbench",
+        "shared_shell": "https://github.com/Ivan-VHS/Reaper/blob/main/studio/shell_component_catalog.rpr",
+        "navigation": ["inbox", "decisions", "alternatives", "timeline", "repository_graph", "audit", "export"],
+        "panels": [
+            {"id": "decision_inbox", "purpose": "capture_unresolved_questions"},
+            {"id": "decision_editor", "purpose": "context_options_and_selected_rationale"},
+            {"id": "alternatives_board", "purpose": "compare_options_and_tradeoffs"},
+            {"id": "timeline", "purpose": "versioned_lifecycle_and_temporal_links"},
+            {"id": "repository_graph", "purpose": "bounded_y ni_manifest_inspection"},
+            {"id": "audit_viewer", "purpose": "append_only_integrity_chain"},
+            {"id": "provenance_panel", "purpose": "source_refs_and_review_state"}
+        ],
+        "capabilities": ["decision.read", "decision.capture", "decision.edit", "decision.archive", "timeline.read", "graph.inspect", "audit.verify", "archive.export"],
+        "restrictions": ["local_archive_host_io", "no_remote_repository_mutation", "no_git_fetch_from_reaper_contract", "audit_chain_is_integrity_not_signature"],
+        "visualization": {"primary": "decision_timeline", "secondary": "alternative_comparison", "graph": "read_only"},
+        "host_boundary": {"archive_store": "ynifed_owned", "filesystem_io": "host_adapter", "repository_graph": "bounded_read_only"}
+    }
+}
+
+export craft profile_valid(profile) {
+    when profile["schema"] != "ivan-vhs.ui-profile.v1" or profile["id"] != "ynifed.decision-workbench" {
+        yield false
+    }
+    when size(profile["panels"]) != 7 or size(profile["navigation"]) != 7 {
+        yield false
+    }
+    yield profile["host_boundary"]["repository_graph"] == "bounded_read_only"
+}
+
+export craft action_decision(action, capability_granted, confirmed) {
+    when kind(action) != "text" or kind(capability_granted) != "boolean" or kind(confirmed) != "boolean" {
+        yield "deny-invalid-request"
+    }
+    when action == "remote.repository.mutate" or action == "git.push" or action == "git.merge" or action == "git.delete_branch" {
+        yield "deny-archive-boundary"
+    }
+    when action != "decision.read" and action != "decision.capture" and action != "decision.edit" and action != "decision.archive" and action != "timeline.read" and action != "graph.inspect" and action != "audit.verify" and action != "archive.export" {
+        yield "deny-unknown-action"
+    }
+    when capability_granted != true {
+        yield "deny-capability"
+    }
+    when (action == "decision.archive" or action == "audit.verify" or action == "archive.export") and confirmed != true {
+        yield "deny-confirmation"
+    }
+    yield "dispatch-ynifed-archive-adapter"
+}
