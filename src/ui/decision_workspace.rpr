@@ -1,0 +1,79 @@
+# Ynifed decision archive view model; this remains a source-level Reaper contract.
+import "../core/snapshot.rpr" as snapshots
+import "../core/graph.rpr" as graph
+import "../core/lifecycle.rpr" as lifecycle
+import "../security/audit.rpr" as audit
+
+export make YNIFED_VIEW_SCHEMA := "reaper.ynifed-decision-workspace.v1"
+
+export craft navigation_catalog() {
+    yield [
+        ["capture", "Capture decisions"],
+        ["snapshots", "Snapshots"],
+        ["alternatives", "Alternatives"],
+        ["timeline", "Timeline"],
+        ["graph", "Relations graph"],
+        ["audit", "Audit trail"],
+        ["analysis", "Impact analysis"],
+        ["export", "Local export"]
+    ]
+}
+
+export craft view_nodes() {
+    yield [
+        ["yn.root", "", "decision_archive", "shell", "Ynifed Decision Archive", "", "visible", 0],
+        ["yn.rail", "yn.root", "navigation_rail", "global_rail", "Decision archive navigation", "", "visible", 1],
+        ["yn.header", "yn.root", "command_header", "command_header", "Project and decision context", "Ctrl+K", "visible", 2],
+        ["yn.capture", "yn.root", "capture_form", "section_primary", "Capture a decision", "", "visible", 3],
+        ["yn.timeline", "yn.root", "decision_timeline", "section_primary", "Temporal decision history", "", "available", 4],
+        ["yn.primary", "yn.root", "primary_surface", "section_primary", "Snapshot and alternatives workspace", "", "visible", 5],
+        ["yn.inspector", "yn.root", "context_inspector", "section_inspector", "Lifecycle and provenance", "Ctrl+I", "visible", 6],
+        ["yn.graph", "yn.root", "relation_graph", "graph_mode", "Directed decision relations", "Ctrl+Shift+G", "available", 7],
+        ["yn.audit", "yn.root", "audit_panel", "section_inspector", "Immutable audit evidence", "", "available", 8],
+        ["yn.drawer", "yn.root", "impact_drawer", "bottom_drawer", "Read-only impact trace", "Ctrl+J", "collapsed", 9],
+        ["yn.status", "yn.root", "status_bar", "status_bar", "Archive revision and provenance state", "", "visible", 0]
+    ]
+}
+
+export craft navigation_valid() {
+    each item in navigation_catalog() {
+        when kind(item) != "list" or size(item) != 2 { yield false }
+        when size(trim(item[0])) == 0 or size(trim(item[1])) == 0 { yield false }
+    }
+    yield size(navigation_catalog()) == 8
+}
+
+export craft view_model_valid() {
+    make nodes := view_nodes()
+    when kind(nodes) != "list" or size(nodes) != 11 { yield false }
+    vary ids := []
+    vary focus := []
+    each node in nodes {
+        when kind(node) != "list" or size(node) != 8 { yield false }
+        when contains(ids, node[0]) { yield false }
+        when node[1] != "" and not contains(ids, node[1]) { yield false }
+        when size(trim(node[4])) == 0 { yield false }
+        when node[7] > 0 and contains(focus, node[7]) { yield false }
+        when node[7] > 0 { change focus := push(focus, node[7]) }
+        change ids := push(ids, node[0])
+    }
+    yield navigation_valid()
+}
+
+export craft command_disposition(command) {
+    when contains(["capture", "branch", "relate", "evolve", "timeline", "snapshot.inspect", "audit.inspect", "impact.trace"], command) {
+        yield "route_to_archive_domain"
+    }
+    when command == "network.fetch" or command == "peer.source.execute" or command == "peer.repository.write" {
+        yield "deny_external_effect"
+    }
+    when command == "export.local" { yield "route_to_local_export_contract" }
+    yield "deny_unknown_command"
+}
+
+export craft source_contracts_present() {
+    yield kind(snapshots["snapshot_validate"]) == "function"
+        and kind(graph["graph_relation_valid"]) == "function"
+        and kind(lifecycle["lifecycle_status_valid"]) == "function"
+        and kind(audit["audit_entry_valid"]) == "function"
+}
