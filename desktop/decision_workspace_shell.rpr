@@ -1,0 +1,91 @@
+# Ynifed decision-context workspace shell.
+# Reaper owns shell policy; YNI and its archive semantics remain Ynifed-owned.
+
+export craft app_id() {
+    yield "ynifed-decision-workspace"
+}
+
+export craft page_valid(page) {
+    when kind(page) != "text" {
+        yield false
+    }
+    yield page == "snapshots" or page == "alternatives" or page == "timeline" or page == "relations" or page == "evidence" or page == "impact" or page == "audit" or page == "export" or page == "settings"
+}
+
+export craft page_capability(page) {
+    when not page_valid(page) {
+        yield ""
+    }
+    when page == "audit" {
+        yield "ynifed.audit.read"
+    }
+    when page == "export" {
+        yield "ynifed.archive.export"
+    }
+    yield "ynifed.snapshot.read"
+}
+
+export craft action_valid(page, action) {
+    when not page_valid(page) or kind(action) != "text" {
+        yield false
+    }
+    when page == "snapshots" {
+        yield action == "list" or action == "inspect" or action == "preview-create" or action == "create-snapshot"
+    }
+    when page == "alternatives" {
+        yield action == "list" or action == "inspect" or action == "preview-add" or action == "add-alternative"
+    }
+    when page == "timeline" {
+        yield action == "list" or action == "inspect" or action == "filter" or action == "compare-time"
+    }
+    when page == "relations" {
+        yield action == "list" or action == "inspect" or action == "preview-link" or action == "add-relation"
+    }
+    when page == "evidence" or page == "impact" or page == "audit" {
+        yield action == "list" or action == "inspect" or action == "verify-local" or action == "export-report"
+    }
+    when page == "export" {
+        yield action == "preview-export" or action == "export-archive"
+    }
+    yield action == "inspect" or action == "save-preferences"
+}
+
+export craft command_decision(page, action, capability_granted, confirmed) {
+    when not action_valid(page, action) {
+        yield "deny-unknown-action"
+    }
+    when kind(capability_granted) != "boolean" or kind(confirmed) != "boolean" {
+        yield "deny-invalid-authority"
+    }
+    when capability_granted != true {
+        yield "deny-capability"
+    }
+    when action == "preview-create" or action == "preview-add" or action == "preview-link" or action == "preview-export" {
+        yield "allow-preview-only"
+    }
+    when action == "create-snapshot" or action == "add-alternative" or action == "add-relation" or action == "export-archive" or action == "save-preferences" {
+        when confirmed != true {
+            yield "deny-confirmation-required"
+        }
+        yield "request-transactional-archive-operation"
+    }
+    when action == "export-report" {
+        when confirmed != true {
+            yield "deny-confirmation-required"
+        }
+        yield "allow-confirmed-report-export"
+    }
+    yield "allow-read-only"
+}
+
+export craft network_access_allowed() {
+    yield false
+}
+
+export craft repository_write_allowed() {
+    yield false
+}
+
+export craft yni_execution_allowed() {
+    yield false
+}
