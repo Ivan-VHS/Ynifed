@@ -13,3 +13,10 @@ assert(not shell["decision_snapshot_valid"](["", "title", "project-a", 1, 10]), 
 assert(shell["shell_component_valid"]("audit-chain-viewer"), "audit chain viewer is registered")
 assert(not shell["shell_component_valid"]("repository-push-button"), "remote push UI is absent")
 emit "YNIFED_REAPER_ARCHIVE_SHELL:PASS"
+
+make manifest := shell["shell_manifest"]()
+assert(manifest["schema"] == "vhs.application-shell.v1", "Ynifed shell manifest schema")
+assert(manifest["layout"] == "decision-context-workbench", "Ynifed layout is decision-centric")
+assert(size(manifest["navigation"]) == 10, "Ynifed navigation is complete")
+assert(manifest["interaction"]["storage"] == "local", "Ynifed uses local archive storage")
+assert(manifest["interaction"]["network_sync"] == false, "Ynifed does not imply network sync")
