@@ -1,0 +1,13 @@
+# Reaper integration contract checks for Ynifed.
+import "../integrations/reaper/decision_ui_profile.rpr" as profile
+
+make model := profile["ui_profile"]()
+assert(model["theme"]["token_set"] == "ivhs-triad-22", "profile uses the shared visual tokens")
+assert(model["theme"]["token_set"] == "ivhs-triad-22", "profile uses the shared visual tokens")
+assert(profile["profile_valid"](model), "decision archive UI profile is valid")
+assert(model["restrictions"][3] == "audit_chain_is_integrity_not_signature", "audit chain is not misrepresented as a signature")
+assert(profile["action_decision"]("decision.capture", true, false) == "dispatch-ynifed-archive-adapter", "new decisions enter the archive adapter")
+assert(profile["action_decision"]("audit.verify", true, false) == "deny-confirmation", "audit verification requires an explicit action")
+assert(profile["action_decision"]("remote.repository.mutate", true, true) == "deny-archive-boundary", "decision archive cannot mutate Git repositories")
+assert(profile["action_decision"]("git.push", true, true) == "deny-archive-boundary", "push is outside Ynifed's scope")
+emit "YNIFED_DECISION_UI_PROFILE:PASS"
