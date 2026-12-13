@@ -57,6 +57,7 @@ void yfa_init(yfa_store *store) {
 static yfa_status apply_record(yfa_store *store, const yfa_record *record, const char *op) {
     size_t index;
     if (store == NULL || record == NULL || !record->present) return YFA_INVALID;
+    if (store->history_count >= YFA_HISTORY_MAX) return YFA_FULL;
     index = find_record(store->records, store->count, record->id);
     if (index == store->count) {
         if (store->count >= YFA_RECORD_MAX) return YFA_FULL;
@@ -109,6 +110,7 @@ yfa_status yfa_restore(yfa_store *store, uint64_t target, const char *actor) {
     for (i = 0u; i < store->history_count; ++i)
         if (store->history[i].revision == target) snapshot = &store->history[i];
     if (snapshot == NULL) return YFA_MISSING;
+    if (store->history_count >= YFA_HISTORY_MAX) return YFA_FULL;
     memcpy(store->records, snapshot->records, sizeof(store->records));
     store->count = snapshot->count;
     return append_history(store, actor, "restore");
