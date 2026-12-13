@@ -19,8 +19,9 @@ on:
       - "AGENTS.md"
       - ".vhs/workstream-map.v1.json"
   push:
-    branches: ["main"]
+    branches: ["main", "feat/**"]
     paths:
+      - "src/integrations/reaper_federation_main.rpr"
       - "src/catalog/**"
       - "src/contracts/**"
       - "src/query/**"
