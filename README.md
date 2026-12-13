@@ -15,6 +15,11 @@ Ynifed brings together independently bounded components: the legacy Python decis
 [![Native C11 hardening](https://github.com/Ivan-VHS/Ynifed/actions/workflows/native-c11-hardening.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/Ynifed/actions/workflows/native-c11-hardening.yml)
 [![Native function access](https://github.com/Ivan-VHS/Ynifed/actions/workflows/function-access-c.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/Ynifed/actions/workflows/function-access-c.yml)
 
+
+## Repository handbook
+
+Руководство по компонентам: [старт](docs/handbook/index.md) · [обучение](docs/handbook/LEARNING_PATH.md) · [архитектура и владение](docs/handbook/ARCHITECTURE_MAP.md) · [качество](docs/handbook/QUALITY_AND_COMPLETION.md).
+
 ## Desktop application
 
 [**Download Ynifed Workbench — Windows x64**](https://github.com/Ivan-VHS/Ynifed/releases)
