@@ -38,7 +38,7 @@
 - [Contract-first architecture](contract_architecture.md) — Pact model, preconditions, invariants, effects, resource bounds and evidence levels.
 - [Reaper language design](reaper_language_design.md) — source contract integration and parser/runtime limitations.
 
-YNI native checks execute only the declarative language's local parser, validator and graph traversal. The compiler source lives in `src/ynifed_core/`, while the pre-existing archive adapters (`src/ynifed/`), Reaper source contracts, and the YNI front end remain distinct implementation/evidence surfaces. No native Reaper execution, live peer synchronization or 500 MiB archive round-trip is implied.
+YNI native checks execute only the declarative language's local parser, validator and graph traversal. The compiler source lives in `src/ynifed/proof/`, while the pre-existing archive adapters (`src/ynifed/`), Reaper source contracts, and the YNI front end remain distinct implementation/evidence surfaces. No native Reaper execution, live peer synchronization or 500 MiB archive round-trip is implied.
 
 ## Documentation quality
 
