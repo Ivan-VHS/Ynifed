@@ -131,6 +131,8 @@ The primary YNI test entry point remains make -C native test.
 - [Archive API reference](docs/api_reference.md)
 - [Architecture and boundaries](docs/architecture.md)
 - [Documentation index](docs/README.md)
+- [Unified documentation standard](docs/UNIFIED_DOCUMENTATION_STANDARD.md)
+- [Documentation control](docs/DOCUMENTATION_CONTROL.md)
 
 Ynifed is distributed under the [MIT License](LICENSE). Preserve archive formats, lifecycle semantics, graph validation, YNI grammar and proof behavior when changing the corresponding components.
 
