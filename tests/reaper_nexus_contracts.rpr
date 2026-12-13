@@ -1,0 +1,209 @@
+import "../src/catalog/model.rpr" as catalog
+import "../src/contracts/contract.rpr" as contracts
+import "../src/query/nql.rpr" as nql
+import "../src/security/secret_metadata.rpr" as secret_metadata
+
+make source_id := "local:ynifed-workspace"
+make revision := "abc1234567890"
+
+make library_id := catalog["catalog_entity_identity"](source_id, "src/core/library.rpr", "library")
+make app_id := catalog["catalog_entity_identity"](source_id, "apps/workbench.rpr", "application")
+
+make library := {
+    "id": library_id,
+    "name": "Core Library",
+    "unit_type": "library",
+    "source_id": source_id,
+    "source_type": "local",
+    "source_revision": revision,
+    "path": "src/core/library.rpr",
+    "owner": "Ivan-VHS",
+    "version": "0.1.0",
+    "lifecycle": "active",
+    "language": "Reaper",
+    "domain": "core",
+    "criticality": "critical",
+    "maturity": "alpha",
+    "build_state": "unknown",
+    "license": "MIT",
+    "updated_at": 200,
+    "dependencies": [],
+    "provides": ["catalog.read"],
+    "consumes": [],
+    "required_env_names": ["GITHUB_TOKEN_NAME"],
+    "has_tests": true,
+    "has_docs": true
+}
+
+make application := {
+    "id": app_id,
+    "name": "Ynifed Workbench",
+    "unit_type": "application",
+    "source_id": source_id,
+    "source_type": "local",
+    "source_revision": revision,
+    "path": "apps/workbench.rpr",
+    "owner": "Ivan-VHS",
+    "version": "0.1.0",
+    "lifecycle": "active",
+    "language": "Reaper",
+    "domain": "desktop",
+    "criticality": "high",
+    "maturity": "alpha",
+    "build_state": "not_configured",
+    "license": "MIT",
+    "updated_at": 300,
+    "dependencies": [library_id],
+    "provides": ["workbench.open"],
+    "consumes": ["catalog.read"],
+    "required_env_names": [],
+    "has_tests": true,
+    "has_docs": false
+}
+
+make seed := {
+    "schema": "ynifed.catalog.seed.v1",
+    "source_id": source_id,
+    "source_type": "local",
+    "revision": revision,
+    "observed_at": 400,
+    "entities": [library, application]
+}
+
+assert(catalog["catalog_entity_valid"](library), "valid library rejected")
+assert(catalog["catalog_entity_valid"](application), "valid application rejected")
+assert(catalog["catalog_manifest_valid"](seed), "valid catalog manifest rejected")
+assert(catalog["catalog_dependencies_resolve"](seed.entities), "valid dependency rejected")
+assert(catalog["catalog_graph_acyclic"](seed.entities), "acyclic graph rejected")
+assert(not catalog["catalog_entity_ids_unique"]([library, library]), "duplicate IDs accepted")
+assert(not secret_metadata["secret_metadata_names_valid"](["GITHUB_TOKEN=raw-secret"]), "secret value accepted as metadata")
+
+make bad_path := {
+    "id": library_id,
+    "name": "Traversal",
+    "unit_type": "library",
+    "source_id": source_id,
+    "source_type": "local",
+    "source_revision": revision,
+    "path": "../outside.rpr",
+    "owner": "Ivan-VHS",
+    "version": "0.1.0",
+    "lifecycle": "active",
+    "language": "Reaper",
+    "domain": "core",
+    "criticality": "low",
+    "maturity": "alpha",
+    "build_state": "unknown",
+    "license": "MIT",
+    "updated_at": 200,
+    "dependencies": [],
+    "provides": [],
+    "consumes": [],
+    "required_env_names": [],
+    "has_tests": false,
+    "has_docs": false
+}
+assert(not catalog["catalog_entity_valid"](bad_path), "path traversal accepted")
+
+make cycle_a := {
+    "id": catalog["catalog_entity_identity"](source_id, "a.rpr", "library"),
+    "name": "A",
+    "unit_type": "library",
+    "source_id": source_id,
+    "source_type": "local",
+    "source_revision": revision,
+    "path": "a.rpr",
+    "owner": "Ivan-VHS",
+    "version": "1",
+    "lifecycle": "active",
+    "language": "Reaper",
+    "domain": "test",
+    "criticality": "low",
+    "maturity": "alpha",
+    "build_state": "unknown",
+    "license": "MIT",
+    "updated_at": 1,
+    "dependencies": [catalog["catalog_entity_identity"](source_id, "b.rpr", "library")],
+    "provides": [],
+    "consumes": [],
+    "required_env_names": [],
+    "has_tests": false,
+    "has_docs": false
+}
+make cycle_b := {
+    "id": catalog["catalog_entity_identity"](source_id, "b.rpr", "library"),
+    "name": "B",
+    "unit_type": "library",
+    "source_id": source_id,
+    "source_type": "local",
+    "source_revision": revision,
+    "path": "b.rpr",
+    "owner": "Ivan-VHS",
+    "version": "1",
+    "lifecycle": "active",
+    "language": "Reaper",
+    "domain": "test",
+    "criticality": "low",
+    "maturity": "alpha",
+    "build_state": "unknown",
+    "license": "MIT",
+    "updated_at": 1,
+    "dependencies": [catalog["catalog_entity_identity"](source_id, "a.rpr", "library")],
+    "provides": [],
+    "consumes": [],
+    "required_env_names": [],
+    "has_tests": false,
+    "has_docs": false
+}
+assert(not catalog["catalog_graph_acyclic"]([cycle_a, cycle_b]), "dependency cycle accepted")
+
+make plan := {
+    "schema": nql["NQL_PLAN_SCHEMA"],
+    "steps": [
+        {"op": "filter", "field": "criticality", "value": "critical"},
+        {"op": "order", "by": "priority", "direction": "asc"},
+        {"op": "limit", "count": 10}
+    ]
+}
+make query_result := nql["nql_execute"](seed.entities, plan)
+assert(size(query_result) == 1, "NQL pipeline did not filter critical entities")
+assert(query_result[0].id == library_id, "NQL returned the wrong entity")
+assert(nql["nql_plan_valid"](plan), "valid NQL plan rejected")
+assert(not nql["nql_plan_valid"]({"schema": "ynifed.nql.plan.v1", "steps": [{"op": "shell"}]}), "unknown NQL operation accepted")
+
+make old_provider := {
+    "id": "contract:catalog.v1",
+    "provider_id": "catalog-service",
+    "interface": "json",
+    "version": "1.0.0",
+    "schema_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "fields": ["id", "name", "version"],
+    "operations": ["get", "list"],
+    "events": ["entity.updated"],
+    "max_latency_ms": 250
+}
+make new_provider := {
+    "id": "contract:catalog.v1",
+    "provider_id": "catalog-service",
+    "interface": "json",
+    "version": "1.1.0",
+    "schema_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "fields": ["id", "version"],
+    "operations": ["get"],
+    "events": [],
+    "max_latency_ms": 250
+}
+make consumer := {
+    "id": "consumer:workbench",
+    "consumer_id": "workbench",
+    "contract_id": "contract:catalog.v1",
+    "required_fields": ["id", "name"],
+    "required_operations": ["get", "list"],
+    "required_events": ["entity.updated"]
+}
+assert(contracts["contract_provider_valid"](old_provider), "valid provider contract rejected")
+assert(contracts["contract_consumer_compatible"](old_provider, consumer), "valid consumer requirements rejected")
+assert(not contracts["contract_consumer_compatible"](new_provider, consumer), "breaking provider change passed")
+assert(contracts["contract_change_classification"](old_provider, new_provider, [consumer]) == "breaking", "breaking change not classified")
+
+emit "YNIFED_REAPER_NEXUS_CONTRACTS:PASS"

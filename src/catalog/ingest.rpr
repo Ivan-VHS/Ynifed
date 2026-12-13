@@ -1,0 +1,18 @@
+# Reaper read-only host boundary for normalized, revision-pinned manifests.
+import "model.rpr" as catalog
+
+# The source file is read only. This function never rewrites, normalizes in
+# place, or logs input values.
+export craft catalog_manifest_read(path) {
+    when kind(path) != "text" or size(path) < 1 {
+        yield nothing
+    }
+    when not path_is_file(path) {
+        yield nothing
+    }
+    make manifest := read_json(path)
+    when not catalog["catalog_manifest_valid"](manifest) {
+        yield nothing
+    }
+    yield manifest
+}

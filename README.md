@@ -133,3 +133,14 @@ This repository follows the [Ivan-VHS brand standard](https://github.com/Ivan-VH
 
 - [Getting started](GETTING_STARTED.md) — build, run, and verify the first supported workflow.
 - [FAQ](FAQ.md) — answers to common beginner questions and project boundaries.
+
+
+## Reaper-only Ynifed Nexus foundation
+
+The new Nexus application logic is being built in Reaper `.rpr` modules. The first reviewable slice adds a stable catalogue entity model, normalized read-only manifest validation, dependency graph checks, provider/consumer contract compatibility rules and a bounded NQL plan evaluator.
+
+- [Nexus vision and five-subsystem architecture](docs/YNIFED_NEXUS_VISION_V1.md)
+- [Reaper-only implementation decision](docs/decisions/0001-reaper-only-nexus.md)
+- [Stage 1 implementation report and limitations](docs/YNIFED_NEXUS_STAGE1_REPORT.md)
+
+The pinned-Reaper workflow checks and executes the new fixture through the reference interpreter and bytecode VM. This increment does **not** yet provide automatic directory/GitHub discovery, a new durable Reaper database, a SQL/PostgreSQL adapter or Covenant Studio. The existing Python SQLite/archive and C11 YNI code remain compatibility components; they are not described as Reaper ports.

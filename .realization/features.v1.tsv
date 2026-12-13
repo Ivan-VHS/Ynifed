@@ -7,3 +7,7 @@ host-io-native-adapter-port	BLOCKED	-	-	docs/advanced_capabilities.md	Replace re
 covenant-semantic-analysis	PARTIAL	-	-	README.md	Keep lexical Covenant and temporal diff heuristics labelled as advisory; implement semantic analysis only with defined fixtures and a trusted parser
 ide-extension-package	BLOCKED	-	-	README.md	Ship and test a distributable IDE extension package; LSP hover support alone is not a marketplace or editor installation
 decision-history-acceptance-evidence	PARTIAL	-	-	docs/advanced_capabilities.md	Tie each accepted lifecycle transition to exact diff test output revision and review evidence
+ynifed-nexus-reaper-catalog	PARTIAL	src/catalog/model.rpr;src/catalog/ingest.rpr	tests/reaper_nexus_contracts.rpr; .github/workflows/reaper-nexus-conformance.yml	Reaper-only normalized manifest intake	Directory enumeration and durable Reaper storage are not available yet
+ynifed-nexus-contract-consumers	PARTIAL	src/contracts/contract.rpr	tests/reaper_nexus_contracts.rpr	Consumer-required fields operations and events	No source schema extraction or persistent contract history
+ynifed-nql-plan-evaluator	PARTIAL	src/query/nql.rpr	tests/reaper_nexus_contracts.rpr	Deterministic bounded plan operations	No text parser type checker optimizer or SQL translator
+ynifed-nexus-ide-and-sql	BLOCKED	-	-	docs/YNIFED_NEXUS_VISION_V1.md	Requires Reaper LSP/database/network host interfaces before implementation
