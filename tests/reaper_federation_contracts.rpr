@@ -1,0 +1,14 @@
+import "../src/integrations/reaper_federation.rpr" as federation
+
+make peer := ["Ivan-VHS/Pytyliki", "native-mechanisms", "pytyliki.native.v1", ["contract.read", "evidence.read"], false, "source:workstream-map"]
+assert(federation["peer_contract_valid"](peer), "well-formed native peer contract")
+assert(not federation["peer_contract_valid"](["Ivan-VHS/OPlague", "inspection", "oplague.v1", ["driver.install"], false, "source:map"]), "forbidden peer effect rejected")
+assert(not federation["peer_contract_valid"](["Ivan-VHS/DAK", "os", "dak.v1", ["contract.read"], true, "source:map"]), "peer code execution flag rejected")
+assert(federation["peer_link_valid"]("Ivan-VHS/Reaper", "Ivan-VHS/Pytyliki", "pytyliki.native.v1", "contract.read"), "declared directed contract link")
+assert(not federation["peer_link_valid"]("Ivan-VHS/Reaper", "Ivan-VHS/Reaper", "self.v1", "contract.read"), "self-link rejected")
+assert(not federation["peer_link_valid"]("Ivan-VHS/Reaper", "Ivan-VHS/Pytyliki", "pytyliki.native.v1", "native.execute"), "peer execution is not a federation effect")
+assert(federation["peer_contract_set_valid"]([peer]), "unique peer contract set")
+assert(not federation["peer_contract_set_valid"]([peer, peer]), "duplicate peer identity rejected")
+assert(federation["impact_trace_admission"]("Ivan-VHS/Reaper", "Ivan-VHS/DAK", "dak.application.v1", true) == "admit-read-only-impact-trace", "impact trace is read-only")
+assert(federation["impact_trace_admission"]("Ivan-VHS/Reaper", "Ivan-VHS/DAK", "dak.application.v1", false) == "unknown-evidence-not-a-pass", "missing evidence remains unknown")
+emit "YNIFED_REAPER_FEDERATION:PASS"
