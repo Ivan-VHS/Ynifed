@@ -1,0 +1,21 @@
+schema_version = 1
+
+[terms.YNI]
+name = "YNI manifest language"
+definition = "A declared language and schema surface for representing federated project or workstream manifests."
+
+[terms.manifest]
+name = "Federation manifest"
+definition = "A versioned record of components, dependencies, capabilities and declared evidence within an ecosystem."
+
+[terms.ynq]
+name = "YNQ language surface"
+definition = "An experimental typed database-value and bounded-probe surface whose maturity is distinct from the archive and native YNI front end."
+
+[terms.nexus]
+name = "Nexus layer"
+definition = "A separately owned integration and contract layer with explicit boundaries to adapters, archives and language front ends."
+
+[terms.proof_engine]
+name = "Proof engine"
+definition = "A component that checks declared proof obligations and reports evidence under its bounded supported semantics."
