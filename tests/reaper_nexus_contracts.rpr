@@ -1,4 +1,5 @@
 import "../src/catalog/model.rpr" as catalog
+import "../src/catalog/ingest.rpr" as ingest
 import "../src/contracts/contract.rpr" as contracts
 import "../src/query/nql.rpr" as nql
 import "../src/security/secret_metadata.rpr" as secret_metadata
@@ -73,10 +74,15 @@ make seed := {
 assert(catalog["catalog_entity_valid"](library), "valid library rejected")
 assert(catalog["catalog_entity_valid"](application), "valid application rejected")
 assert(catalog["catalog_manifest_valid"](seed), "valid catalog manifest rejected")
+make checked_in_manifest := ingest["catalog_manifest_read"](absolute_path("../examples/nexus/catalog.seed.v1.json"))
+assert(kind(checked_in_manifest) == "map", "checked-in JSON manifest could not be loaded")
+assert(catalog["catalog_manifest_valid"](checked_in_manifest), "checked-in JSON manifest rejected")
 assert(catalog["catalog_dependencies_resolve"](seed.entities), "valid dependency rejected")
 assert(catalog["catalog_graph_acyclic"](seed.entities), "acyclic graph rejected")
 assert(not catalog["catalog_entity_ids_unique"]([library, library]), "duplicate IDs accepted")
 assert(not secret_metadata["secret_metadata_names_valid"](["GITHUB_TOKEN=raw-secret"]), "secret value accepted as metadata")
+assert(not secret_metadata["secret_metadata_name_valid"]("1TOKEN"), "digit-prefixed environment name accepted")
+assert(not secret_metadata["secret_metadata_name_valid"]("TOKEN-NAME"), "invalid environment-name character accepted")
 
 make bad_path := {
     "id": library_id,

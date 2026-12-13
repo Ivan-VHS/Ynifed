@@ -36,7 +36,7 @@ export craft catalog_relative_path_valid(path) {
     when kind(path) != "text" or size(path) < 1 or size(path) > 1024 {
         yield false
     }
-    when starts_with(path, "/") or contains(path, "..") or contains(path, ":") {
+    when starts_with(path, "/") or starts_with(path, "\\") or contains(path, "..") or contains(path, ":") {
         yield false
     }
     yield true
