@@ -71,3 +71,19 @@ The source is limited to 256 KiB, a physical line to 2,047 bytes, a token/string
 This alpha does not yet provide durable database files, WAL, MVCC, distributed transactions, concurrent writers, a graph storage engine, incremental subscriptions, branchable snapshots, hypothetical-world overlays, query-cost guarantees, privacy budgets/differential privacy, migration rollback proofs, interpolation, native code generation or an independently checkable proof certificate. It does not guarantee query latency or memory use beyond its declared input/capacity bounds.
 
 The next architecture stages are: canonical typed expression AST and HIR/MIR/LIR separation; provenance DAGs across derived values; immutable snapshot/event log with deterministic replay; transactional persistent storage; query dependency graphs and incremental deltas; scenario overlays; resource-cost model; privacy/effect checking; schema-consumer compatibility and migration verification.
+
+ 
+## Candidate and composite keys (alpha extension)
+
+The storage profile accepts named key declarations before the first record:
+
+~~~text
+PRIMARY_KEY Account.owner_region owner region
+UNIQUE Account.email_address email
+~~~
+
+A PRIMARY_KEY declares the entity's one composite primary key. UNIQUE declares an additional candidate-key constraint. Each declaration names one or more fields; repeated fields or duplicate constraint names are rejected. An entity may declare at most one primary key and up to 16 total named key constraints.
+
+Every complete record is checked against prior records of the same entity. A primary-key or unique-key collision rejects the entire source program with a contract diagnostic whose violated_invariant identifies the named constraint. Values are compared using their already validated field types; MONEY comparisons use exact minor units and QUANTITY comparisons remain scoped to the declared unit.
+
+This is source-loaded validation over the bounded in-memory alpha, not a disk-backed index or concurrent uniqueness guarantee. The existing implicit uniqueness check for a field named id remains compatible.

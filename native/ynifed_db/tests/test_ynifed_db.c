@@ -17,9 +17,13 @@ static const char valid_program[] =
     "FIELD Account.id ID\n"
     "FIELD Account.balance MONEY USD\n"
     "FIELD Account.owner TEXT\n"
+    "FIELD Account.region TEXT\n"
+    "FIELD Account.email TEXT\n"
+    "PRIMARY_KEY Account.owner_region owner region\n"
+    "UNIQUE Account.email_address email\n"
     "INVARIANT Account.nonnegative_balance balance >= 0.00 USD\n"
-    "RECORD Account id = \"acct-1\" balance = 1250.50 USD owner = \"core\"\n"
-    "RECORD Account id = \"acct-2\" balance = 25.00 USD owner = \"utility\"\n"
+    "RECORD Account id = \"acct-1\" balance = 1250.50 USD owner = \"core\" region = \"north\" email = \"alpha@example.test\"\n"
+    "RECORD Account id = \"acct-2\" balance = 25.00 USD owner = \"core\" region = \"south\" email = \"bravo@example.test\"\n"
     "PROBE Account FILTER_PREDICATE balance >= 100.00 USD AND owner == \"core\" EXPLAIN\n";
 
 static int run_capture(const char *source, size_t length,
@@ -48,14 +52,16 @@ int main(void) {
         "ENTITY Account\n"
         "FIELD Account.id ID\n"
         "FIELD Account.balance MONEY USD\n"
+        "FIELD Account.region TEXT\n"
         "INVARIANT Account.balance_nonnegative balance >= 0.00 USD\n"
-        "RECORD Account id = \"acct-bad\" balance = -1.00 USD\n";
+        "RECORD Account id = \"acct-bad\" balance = -1.00 USD region = \"north\"\n";
     static const char invalid_unit[] =
         "DATABASE Ynifed VERSION 0.1\n"
         "ENTITY Account\n"
         "FIELD Account.id ID\n"
         "FIELD Account.balance MONEY USD\n"
-        "RECORD Account id = \"acct-1\" balance = 10.00 USD\n"
+        "FIELD Account.region TEXT\n"
+        "RECORD Account id = \"acct-1\" balance = 10.00 USD region = \"north\"\n"
         "PROBE Account FILTER_PREDICATE balance >= 1.00 EUR\n";
     static const char missing_field[] =
         "DATABASE Ynifed VERSION 0.1\n"
@@ -100,6 +106,38 @@ int main(void) {
     CHECK(strcmp(error.violated_invariant, "complete_record") == 0,
           "missing-field diagnostic must name complete_record");
 
-    (void)puts("YNIFED_DB_TESTS:PASS cases=4");
+    {
+        char duplicate_primary[sizeof(valid_program) + 1u];
+        char duplicate_unique[sizeof(valid_program) + 1u];
+        (void)snprintf(duplicate_primary, sizeof(duplicate_primary), "%s", valid_program);
+        {
+            char *region = strstr(duplicate_primary, "region = \"south\"");
+            CHECK(region != NULL, "primary key fixture anchor must exist");
+            (void)memcpy(region, "region = \"north\"", strlen("region = \"north\""));
+        }
+        CHECK(!ynifed_db_validate_source(duplicate_primary,
+              strlen(duplicate_primary), &error),
+              "duplicate composite primary key must be rejected");
+        CHECK(error.code == YNIFED_DB_CONTRACT,
+              "primary key conflict must be a contract error");
+        CHECK(strcmp(error.violated_invariant, "owner_region") == 0,
+              "primary key error must identify its constraint");
+
+        (void)snprintf(duplicate_unique, sizeof(duplicate_unique), "%s", valid_program);
+        {
+            char *email = strstr(duplicate_unique, "bravo@example.test");
+            CHECK(email != NULL, "unique key fixture anchor must exist");
+            (void)memcpy(email, "alpha@example.test", strlen("alpha@example.test"));
+        }
+        CHECK(!ynifed_db_validate_source(duplicate_unique,
+              strlen(duplicate_unique), &error),
+              "duplicate unique key must be rejected");
+        CHECK(error.code == YNIFED_DB_CONTRACT,
+              "unique key conflict must be a contract error");
+        CHECK(strcmp(error.violated_invariant, "email_address") == 0,
+              "unique key error must identify its constraint");
+    }
+
+    (void)puts("YNIFED_DB_TESTS:PASS cases=6");
     return 0;
 }

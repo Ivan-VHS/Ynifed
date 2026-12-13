@@ -33,7 +33,7 @@
     {
       "id": "ynifed-database-language",
       "artifact": "Ynifed Data Language (.ynq): typed database schema, invariant-governed records and bounded storage probes",
-      "status": "C11 parser, typed predicate-plan representation and deterministic in-memory alpha executor; no durable database engine or Reaper NQL bridge is shipped."
+      "status": "C11 parser, typed predicate-plan representation, deterministic in-memory executor, named single/composite primary keys and unique constraints; no durable database engine or Reaper NQL bridge is shipped."
     }
   ],
   "workstreams": {
@@ -45,7 +45,8 @@
         "typed inter-repository declarations and effect restrictions",
         "native parser conformance and positive/negative language fixtures",
         "Reaper source-level domain contract compatibility",
-        "Ynifed Data Language .ynq grammar, storage value types, invariant checks, PROBE and EXPLAIN conformance"
+        "Ynifed Data Language .ynq grammar, storage value types, invariant checks, PROBE and EXPLAIN conformance",
+        "Ynifed Data Language .ynq named unique and composite primary-key declarations with typed in-memory duplicate validation"
       ],
       "path_anchors": [
         "language/",
@@ -120,7 +121,8 @@
     "The 500 MiB bundle limit is a declared resource ceiling; no binary packer or streaming 500 MiB round-trip is claimed.",
     "Keep existing archive IDs, lifecycle, WAL, backups, EVSP compatibility and audit-chain continuity.",
     "New Ynifed Nexus application/domain/contract/query logic is Reaper .rpr only; legacy Python archive and C11 YNI frontend remain compatibility surfaces until parity is proven.",
-    "Ynifed Data Language .ynq is a database/storage-only DSL. Nexus application logic, business contracts, workflows and NQL plans remain Reaper-owned; .ynq is not a durable database engine or a general-purpose peer language."
+    "Ynifed Data Language .ynq is a database/storage-only DSL. Nexus application logic, business contracts, workflows and NQL plans remain Reaper-owned; .ynq is not a durable database engine or a general-purpose peer language.",
+    "The .ynq alpha checks named candidate and composite primary keys only against records loaded in the same bounded source; no durable or concurrent uniqueness index is claimed."
   ],
   "primary_language_track": "reaper",
   "language_track": {
