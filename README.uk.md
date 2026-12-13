@@ -1,5 +1,9 @@
 # Ynifed
 
+![Ynifed — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
+
+**IVAN-VHS / IMPERIAL NOIR & GLASS.** Проєкт є частиною інженерного портфеля зі спільною візуальною оболонкою; архів рішень Ynifed, федеративні контракти та межі типізованих даних залишаються визначальними. [Стандарт бренду портфеля](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md).
+
 ![Ivan-VHS](assets/ivan-vhs-brand.svg)
 
 **Архів інженерних рішень, мова графів репозиторіїв YNI та прототип компілятора для перевірки контрактів.**
