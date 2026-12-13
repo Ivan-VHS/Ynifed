@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added the local knowledge graph, project-specific learning paths, glossary and offline knowledge CLI; the repository-completeness workflow now validates these contracts.
+
 ## Unreleased — Native inter-repository language preview
 
 - Added YNI v1, a bounded declarative `.yni` language for repository topology, directed links, typed contracts, evidence maturity and read-only impact traces.
