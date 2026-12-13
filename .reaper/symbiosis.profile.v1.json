@@ -1,0 +1,83 @@
+{
+  "schema": "ivan-vhs.repo-lang-symbiosis.profile.v1",
+  "version": "1.0.0",
+  "repository": {
+    "id": "ynifed",
+    "full_name": "Ivan-VHS/Ynifed",
+    "project_name": "Ynifed"
+  },
+  "role": "YNI federation language, YNQ data language and contract-proof compiler prototype",
+  "language_surfaces": [
+    {
+      "name": "YNI v1",
+      "kind": "federation-language",
+      "maturity": "implemented",
+      "role": "C11 lexer/parser, graph validator and read-only tracer"
+    },
+    {
+      "name": "YNQ",
+      "kind": "data-language",
+      "maturity": "partial",
+      "role": "Typed storage and bounded deterministic probes"
+    },
+    {
+      "name": "Reaper (.rpr)",
+      "kind": "application-query-language",
+      "maturity": "partial",
+      "role": "Nexus catalogue and query plans"
+    },
+    {
+      "name": "Python",
+      "kind": "legacy-host",
+      "maturity": "implemented",
+      "role": "Legacy archive and proof-compiler frontend"
+    }
+  ],
+  "domain": {
+    "id": "federated-contracts-and-decision-archive",
+    "summary": "Repository federation, typed storage declarations, query plans and decision history."
+  },
+  "language_to_repository": {
+    "status": "implemented",
+    "contracts": [
+      {
+        "id": "ynifed.yni.v1",
+        "summary": "Validate typed repository identities and bounded federation relationship graphs.",
+        "binding": "native-c11-compiler",
+        "maturity": "implemented",
+        "evidence": [
+          "README.md"
+        ]
+      }
+    ]
+  },
+  "repository_to_language": {
+    "status": "partial",
+    "target_surfaces": [
+      "Reaper Nexus (.rpr)",
+      "YNI / YNQ contracts"
+    ],
+    "exports": [
+      {
+        "id": "repo.ynifed.nexus-query",
+        "summary": "Expose provider/consumer catalogues and query plans through Reaper-owned Nexus contracts.",
+        "binding": "reaper-module",
+        "maturity": "partial",
+        "evidence": [
+          "README.md"
+        ]
+      }
+    ]
+  },
+  "task_evolution": {
+    "mode": "proposal-first",
+    "live_grammar_mutation": false,
+    "apply_stage": "reviewed-build-time",
+    "required_evidence": [
+      "base_revision",
+      "patch_sha256",
+      "conformance_test_ids",
+      "review_evidence_id"
+    ]
+  }
+}
