@@ -1,0 +1,20 @@
+# Human Agency capability contract. Descriptive federation manifest only.
+federation "ynifed-human-agency" version "1.0.0" {
+    matrix directed_complete;
+    limits {
+        bundle_bytes 1048576;
+        max_repositories 2;
+        max_links 2;
+        max_contracts 1;
+        max_depth 1;
+    }
+    repository "ynifed" url "https://github.com/Ivan-VHS/Ynifed" role "typed-data-and-contracts";
+    repository "reaper" url "https://github.com/Ivan-VHS/Reaper" role "application-action-plans";
+    link "ynifed" -> "reaper" transport "bounded-json" interface "ynifed.agency-state.v1" maturity "implemented";
+    link "reaper" -> "ynifed" transport "reaper-language-contract" interface "ynifed.nql-plan.v1" maturity "specified_only";
+    contract "ynifed-reaper-agency" from "ynifed" to "reaper" version "1.0.0" status "implemented" {
+        requires "state-export-is-versioned";
+        ensures "application-plans-have-explicit-capabilities";
+        effect "bounded_local_state";
+    }
+}
