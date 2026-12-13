@@ -46,7 +46,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/Reaper
-          ref: 4cfb0a4bae6edd41d9e111eaa19ef5d23d251e5f
+          # Temporary exact-head integration pin; advance to Reaper/main after PR #844 is merged.
+          ref: f7fc37a7b3ca34c15eaf177ca83ff5be42fc9aab
           path: Reaper
       - name: Set up Python for Reaper reference runtime
         uses: actions/setup-python@v7
