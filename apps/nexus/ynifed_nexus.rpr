@@ -1,0 +1,18 @@
+# Ynifed Nexus v1 — Reaper command-line catalogue preview.
+import "../../src/catalog/ingest.rpr" as ingest
+import "../../src/catalog/model.rpr" as catalog
+
+make manifest_path := absolute_path("../../examples/nexus/catalog.seed.v1.json")
+make manifest := ingest["catalog_manifest_read"](manifest_path)
+assert(kind(manifest) == "map", "NEXUS_E_MANIFEST: unable to read normalized catalogue manifest")
+assert(catalog["catalog_manifest_valid"](manifest), "NEXUS_E_MANIFEST: manifest validation failed")
+
+make entities := catalog["catalog_sorted_entities"](manifest.entities)
+emit "Ynifed Nexus / Catalogue v1"
+emit "Source: " ++ manifest.source_id ++ " @ " ++ manifest.revision
+emit "Units: " ++ text(size(entities))
+each entity in entities {
+    emit "- " ++ entity.name ++ " [" ++ entity.unit_type ++ " / " ++ entity.criticality ++ "]"
+    emit "  " ++ entity.id
+}
+emit "NEXUS_CATALOG_SMOKE:PASS"

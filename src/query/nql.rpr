@@ -1,0 +1,146 @@
+# NQL v1 plan evaluator. Plans are validated data, not a textual parser yet.
+import "../catalog/model.rpr" as catalog
+
+export make NQL_PLAN_SCHEMA := "ynifed.nql.plan.v1"
+export make NQL_FILTER_FIELDS := [
+    "domain", "criticality", "maturity", "lifecycle", "unit_type",
+    "language", "owner", "source_id", "build_state"
+]
+
+export craft nql_step_valid(step) {
+    when kind(step) != "map" or not has_key(step, "op") {
+        yield false
+    }
+    when kind(step.op) != "text" {
+        yield false
+    }
+    when step.op == "filter" {
+        when not has_key(step, "field") or not has_key(step, "value") {
+            yield false
+        }
+        yield (step.field in NQL_FILTER_FIELDS)
+            and kind(step.value) == "text"
+            and size(step.value) > 0
+    }
+    when step.op == "depends_on" {
+        yield has_key(step, "target")
+            and kind(step.target) == "text"
+            and size(step.target) > 0
+    }
+    when step.op == "updated_before" {
+        yield has_key(step, "timestamp")
+            and kind(step.timestamp) == "number"
+            and is_finite(step.timestamp)
+            and step.timestamp >= 0
+    }
+    when step.op == "order" {
+        when not has_key(step, "by") or not has_key(step, "direction") {
+            yield false
+        }
+        yield (step.by == "priority" or step.by == "name")
+            and (step.direction == "asc" or step.direction == "desc")
+    }
+    when step.op == "limit" {
+        when not has_key(step, "count") or kind(step.count) != "number" {
+            yield false
+        }
+        yield is_finite(step.count)
+            and to_int(step.count) == step.count
+            and step.count >= 1
+            and step.count <= 128
+    }
+    yield false
+}
+
+export craft nql_plan_valid(plan) {
+    when kind(plan) != "map" or not has_key(plan, "schema") or not has_key(plan, "steps") {
+        yield false
+    }
+    when plan.schema != NQL_PLAN_SCHEMA or kind(plan.steps) != "list" {
+        yield false
+    }
+    when size(plan.steps) > 16 {
+        yield false
+    }
+    each step in plan.steps {
+        when not nql_step_valid(step) {
+            yield false
+        }
+    }
+    yield true
+}
+
+export craft nql_matches_filter(entity, field, value) {
+    yield has_key(entity, field) and get(entity, field) == value
+}
+
+export craft nql_filter_entities(entities, field, value) {
+    vary output := []
+    each entity in entities {
+        when nql_matches_filter(entity, field, value) {
+            change output := push(output, entity)
+        }
+    }
+    yield output
+}
+
+export craft nql_sort_name_key(entity) {
+    yield [lower(entity.name), entity.id]
+}
+
+export craft nql_take(entities, count) {
+    vary output := []
+    vary seen := 0
+    each entity in entities {
+        when seen < count {
+            change output := push(output, entity)
+            change seen := seen + 1
+        }
+    }
+    yield output
+}
+
+export craft nql_apply_step(entities, step) {
+    when step.op == "filter" {
+        yield nql_filter_entities(entities, step.field, step.value)
+    }
+    when step.op == "depends_on" {
+        vary output := []
+        each entity in entities {
+            when step.target in entity.dependencies {
+                change output := push(output, entity)
+            }
+        }
+        yield output
+    }
+    when step.op == "updated_before" {
+        vary output := []
+        each entity in entities {
+            when entity.updated_at <= step.timestamp {
+                change output := push(output, entity)
+            }
+        }
+        yield output
+    }
+    when step.op == "order" {
+        when step.by == "priority" {
+            yield sort_by(entities, catalog["catalog_priority_sort_key"], step.direction)
+        }
+        yield sort_by(entities, nql_sort_name_key, step.direction)
+    }
+    when step.op == "limit" {
+        yield nql_take(entities, to_int(step.count))
+    }
+    yield entities
+}
+
+export craft nql_execute(entities, plan) {
+    when not catalog["catalog_entities_valid"](entities) or not nql_plan_valid(plan) {
+        yield []
+    }
+    vary current := entities
+    each step in plan.steps {
+        change current := nql_apply_step(current, step)
+    }
+    yield current
+}

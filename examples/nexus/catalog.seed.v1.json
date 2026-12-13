@@ -1,0 +1,37 @@
+{
+  "schema": "ynifed.catalog.seed.v1",
+  "source_id": "github:Ivan-VHS/Ynifed",
+  "source_type": "github",
+  "revision": "e39265f132509d5dd267368f53c2410cdd1bfd6f5a28b2afab77786dcff5caa5",
+  "observed_at": 1797156000,
+  "entities": [
+    {
+      "id": "ynifed://github:ivan-vhs/ynifed::src/catalog/model.rpr#library",
+      "name": "Ynifed Reaper Catalog Model",
+      "unit_type": "library",
+      "source_id": "github:Ivan-VHS/Ynifed",
+      "source_type": "github",
+      "source_revision": "e39265f132509d5dd267368f53c2410cdd1bfd6f5a28b2afab77786dcff5caa5",
+      "path": "src/catalog/model.rpr",
+      "owner": "Ivan-VHS",
+      "version": "0.1.0",
+      "lifecycle": "active",
+      "language": "Reaper",
+      "domain": "catalog",
+      "criticality": "high",
+      "maturity": "alpha",
+      "build_state": "unknown",
+      "license": "MIT",
+      "updated_at": 1797156000,
+      "dependencies": [],
+      "provides": [
+        "catalog.entity.validate",
+        "catalog.graph.validate"
+      ],
+      "consumes": [],
+      "required_env_names": [],
+      "has_tests": true,
+      "has_docs": true
+    }
+  ]
+}
