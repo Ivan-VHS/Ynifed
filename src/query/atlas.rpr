@@ -247,10 +247,35 @@ export craft atlas_foreign_key_valid(database, source_table, foreign_key) {
         yield false
     }
     make target_column := atlas_column_find(target_table.columns, foreign_key.target_column)
-    when kind(target_column) != "map" {
+    when kind(target_column) != "map" or not target_column.primary_key {
         yield false
     }
     yield source_column.type == target_column.type
+}
+
+export craft atlas_foreign_key_data_valid(database, source_table, foreign_key) {
+    make target_table := atlas_table_find(database, foreign_key.target_table)
+    each source_row in source_table.rows {
+        make reference_value := get(source_row, foreign_key.column, nothing)
+        when kind(reference_value) == "nothing" {
+            make source_column := atlas_column_find(source_table.columns, foreign_key.column)
+            when not source_column.nullable {
+                yield false
+            }
+        }
+        when kind(reference_value) != "nothing" {
+            vary found_target := false
+            each target_row in target_table.rows {
+                when get(target_row, foreign_key.target_column, nothing) == reference_value {
+                    change found_target := true
+                }
+            }
+            when not found_target {
+                yield false
+            }
+        }
+    }
+    yield true
 }
 
 export craft atlas_foreign_keys_valid(database, table) {
@@ -261,7 +286,8 @@ export craft atlas_foreign_keys_valid(database, table) {
         yield false
     }
     each foreign_key in table.foreign_keys {
-        when not atlas_foreign_key_valid(database, table, foreign_key) {
+        when not atlas_foreign_key_valid(database, table, foreign_key)
+            or not atlas_foreign_key_data_valid(database, table, foreign_key) {
             yield false
         }
     }
@@ -399,6 +425,11 @@ export craft atlas_field_type(source_table, joined_table, field_path) {
             when kind(column) != "map" { yield "missing" }
             yield column.type
         }
+        make nested_column := atlas_column_find(source_table.columns, parts[0])
+        when kind(nested_column) == "map"
+            and (nested_column.type == "map" or nested_column.type == "any") {
+            yield "any"
+        }
         yield "missing"
     }
     make column := atlas_column_find(source_table.columns, field_path)
@@ -479,6 +510,11 @@ export craft atlas_join_step_valid(source_table, joined_table, step) {
 
 export craft atlas_filter_match(row, step) {
     make actual := atlas_value_at(row, step.field)
+    when kind(actual) == "nothing" {
+        when step.operator == "is_null" { yield true }
+        when step.operator == "not_null" { yield false }
+        yield false
+    }
     when step.operator == "eq" { yield actual == step.value }
     when step.operator == "ne" { yield actual != step.value }
     when step.operator == "lt" { yield actual < step.value }
@@ -821,6 +857,13 @@ export craft atlas_as_of(database, table_name, id_field, id_value, timestamp_fie
         or kind(atlas_column_find(table.columns, timestamp_field)) != "map" {
         yield nothing
     }
+    make timestamp_column := atlas_column_find(table.columns, timestamp_field)
+    when timestamp_column.type != "integer" and timestamp_column.type != "number" {
+        yield nothing
+    }
+    when to_int(timestamp_us) != timestamp_us {
+        yield nothing
+    }
     vary selected := nothing
     each row in table.rows {
         when get(row, id_field, nothing) == id_value
@@ -860,6 +903,11 @@ export craft atlas_graph_reachability(database, start_id, max_depth, max_nodes, 
     make relation_table := atlas_table_find(database, "relations")
     when kind(root) != "map" or kind(relation_table) != "map" {
         yield {"ok": false, "error": "ATLAS_E_GRAPH_ROOT"}
+    }
+    each stored_edge in relation_table.rows {
+        when not (stored_edge.relation_type in ATLAS_RELATION_TYPES) {
+            yield {"ok": false, "error": "ATLAS_E_GRAPH_RELATION"}
+        }
     }
     vary visited := [start_id]
     vary pending := [{"id": start_id, "depth": 0}]

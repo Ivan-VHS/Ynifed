@@ -235,12 +235,13 @@ make atlas_filter_plan := {
         {"op": "order", "field": "timestamp_created", "direction": "asc"},
         {"op": "limit", "count": 20}
     ],
-    "select": ["snapshot_id", "content", "project_context"]
+    "select": ["snapshot_id", "content", "project_context", "metadata.owner"]
 }
 assert(atlas["atlas_query_plan_valid"](atlas_store, atlas_filter_plan), "Atlas filter plan rejected")
 make atlas_filter_result := atlas["atlas_query_execute"](atlas_store, atlas_filter_plan)
 assert(atlas_filter_result.ok and atlas_filter_result.row_count == 2, "Atlas filter execution failed")
 assert(atlas_filter_result.rows[0][0] == "s-001", "Atlas ordering is not deterministic")
+assert(atlas_filter_result.rows[0][3] == "Atlas Team", "Atlas nested-field projection failed")
 make atlas_filter_repeat := atlas["atlas_query_execute"](atlas_store, atlas_filter_plan)
 assert(atlas_filter_result.rows == atlas_filter_repeat.rows, "Atlas query output is not repeatable")
 
@@ -298,6 +299,23 @@ make atlas_bad_type_plan := {
     "select": ["snapshot_id"]
 }
 assert(not atlas["atlas_query_plan_valid"](atlas_store, atlas_bad_type_plan), "Atlas accepted a typed predicate mismatch")
+
+
+make atlas_relations_table := atlas["atlas_table_find"](atlas_store, "relations")
+make atlas_bad_fk_rows := {
+    "name": "relations",
+    "columns": atlas_relations_table.columns,
+    "rows": [
+        {"relation_id": "r-invalid", "source_id": "missing-snapshot", "target_id": "s-001", "relation_type": "extends", "context_note": nothing}
+    ]
+}
+make atlas_source_fk := {
+    "column": "source_id",
+    "target_table": "snapshots",
+    "target_column": "snapshot_id"
+}
+assert(not atlas["atlas_foreign_key_data_valid"](atlas_store, atlas_bad_fk_rows, atlas_source_fk), "Atlas accepted a dangling foreign-key value")
+
 make atlas_report := atlas["atlas_integrity_report"](atlas_store)
 assert(atlas_report.ok and atlas_report.table_count == 3 and atlas_report.row_count == 8, "Atlas integrity report mismatch")
 
