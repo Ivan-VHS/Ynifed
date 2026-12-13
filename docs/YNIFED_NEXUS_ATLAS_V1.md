@@ -6,9 +6,9 @@
 
 ## Delivered in this increment
 
-- **Specification-first store contract:** versioned top-level schema, stable table and column declarations, nullability, primary-key uniqueness, foreign-key type references, typed values and bounded row/table/column counts.
+- **Specification-first store contract:** versioned top-level schema, stable table and column declarations, nullability, primary-key uniqueness, foreign-key target typing and row-reference integrity, typed values and bounded row/table/column counts.
 - **Schema catalog:** deterministic enumeration of table names, column descriptors, declared primary keys, declared foreign keys, descriptive index metadata and row counts. Index declarations are descriptive metadata; this version does not build physical indexes.
-- **Typed query plans:** validated plan objects support equality/inequality/range/text/list/null predicates, one bounded inner/left equijoin, deterministic ordering, grouping with count/sum/avg/min/max, projection and limits. Plans have a fixed schema and operation budget.
+- **Typed query plans:** validated plan objects support equality/inequality/range/text/list/null predicates, one bounded inner/left equijoin, dotted nested-field access, deterministic ordering, grouping with count/sum/avg/min/max, projection and limits. Plans have a fixed schema and operation budget.
 - **Relational and document views:** records remain maps; map/list columns retain nested JSON values. Point lookup returns a document without flattening nested data.
 - **Graph view:** bounded breadth-first traversal over the relations table. Unknown relation kinds, missing roots, dangling endpoints, depth/node exhaustion and malformed data fail closed.
 - **Temporal view:** as-of lookup selects the latest retained row for a key whose timestamp does not exceed the requested point in time.
