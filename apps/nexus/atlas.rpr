@@ -1,0 +1,37 @@
+# Atlas — Reaper-native query workspace over an explicit, revision-pinned JSON store.
+import "../../src/query/atlas.rpr" as atlas
+
+make store_path := absolute_path("../../examples/nexus/atlas.seed.v1.json")
+make store := read_json(store_path)
+assert(atlas["atlas_database_valid"](store), "ATLAS_E_STORE: invalid normalized store")
+
+make schema := atlas["atlas_schema_catalog"](store)
+assert(schema.ok, "ATLAS_E_SCHEMA: catalogue creation failed")
+emit "Ynifed Atlas / Query Workspace v1"
+emit "Tables: " ++ text(schema.table_count)
+each table in schema.tables {
+    emit "- " ++ table.name ++ " [" ++ text(table.row_count) ++ " rows]"
+}
+
+make plan := {
+    "schema": atlas["ATLAS_QUERY_SCHEMA"],
+    "source": "snapshots",
+    "steps": [
+        {"op": "filter", "field": "project_context", "operator": "eq", "value": "Atlas"},
+        {"op": "order", "field": "timestamp_created", "direction": "asc"},
+        {"op": "limit", "count": 64}
+    ],
+    "select": ["snapshot_id", "content", "project_context"]
+}
+make result := atlas["atlas_query_execute"](store, plan)
+assert(result.ok, "ATLAS_E_QUERY: query plan rejected")
+each row in result.rows {
+    emit "- " ++ row[0] ++ ": " ++ row[1]
+}
+
+make graph := atlas["atlas_graph_reachability"](
+    store, "s-003", 4, 32, ["extends", "depends_on"]
+)
+assert(graph.ok, "ATLAS_E_GRAPH: bounded traversal rejected")
+emit "Graph nodes: " ++ text(graph.node_count)
+emit "ATLAS_QUERY_WORKSPACE:PASS"

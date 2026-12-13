@@ -1,0 +1,923 @@
+# Atlas v1: typed query plans over an explicit, revision-pinned normalized store.
+# This is a deterministic Reaper semantic layer, not yet a durable database engine.
+
+export make ATLAS_STORE_SCHEMA := "ynifed.atlas.store.v1"
+export make ATLAS_QUERY_SCHEMA := "ynifed.atlas.query.v1"
+export make ATLAS_MAX_TABLES := 32
+export make ATLAS_MAX_COLUMNS := 64
+export make ATLAS_MAX_ROWS := 512
+export make ATLAS_MAX_STEPS := 16
+export make ATLAS_MAX_FIELDS := 32
+export make ATLAS_MAX_GRAPH_DEPTH := 16
+export make ATLAS_MAX_GRAPH_NODES := 256
+export make ATLAS_VALUE_TYPES := ["text", "integer", "number", "boolean", "map", "list", "any"]
+export make ATLAS_RELATION_TYPES := ["extends", "depends_on", "blocks", "references"]
+export make ATLAS_AGGREGATES := ["count", "sum", "avg", "min", "max"]
+
+export craft atlas_identifier_valid(value) {
+    when kind(value) != "text" or size(value) < 1 or size(value) > 128 {
+        yield false
+    }
+    make initial := first(value)
+    when contains("0123456789", initial) {
+        yield false
+    }
+    each character in value {
+        when not contains("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_", character) {
+            yield false
+        }
+    }
+    yield true
+}
+
+export craft atlas_value_type_valid(value, declared_type, is_nullable) {
+    when kind(value) == "nothing" {
+        yield is_nullable
+    }
+    when declared_type == "any" {
+        yield true
+    }
+    when declared_type == "text" {
+        yield kind(value) == "text" and size(value) <= 65536
+    }
+    when declared_type == "integer" {
+        yield kind(value) == "number"
+            and is_finite(value)
+            and to_int(value) == value
+    }
+    when declared_type == "number" {
+        yield kind(value) == "number" and is_finite(value)
+    }
+    when declared_type == "boolean" {
+        yield kind(value) == "boolean"
+    }
+    when declared_type == "map" {
+        yield kind(value) == "map"
+    }
+    when declared_type == "list" {
+        yield kind(value) == "list" and size(value) <= ATLAS_MAX_ROWS
+    }
+    yield false
+}
+
+export craft atlas_column_valid(column) {
+    when kind(column) != "map" {
+        yield false
+    }
+    when not has_key(column, "name")
+        or not has_key(column, "type")
+        or not has_key(column, "nullable")
+        or not has_key(column, "primary_key") {
+        yield false
+    }
+    when not atlas_identifier_valid(column.name)
+        or not (column.type in ATLAS_VALUE_TYPES) {
+        yield false
+    }
+    yield kind(column.nullable) == "boolean"
+        and kind(column.primary_key) == "boolean"
+}
+
+export craft atlas_column_find(columns, field_name) {
+    vary found := nothing
+    each column in columns {
+        when column.name == field_name {
+            change found := column
+        }
+    }
+    yield found
+}
+
+export craft atlas_column_names(columns) {
+    vary names := []
+    each column in columns {
+        change names := push(names, column.name)
+    }
+    yield names
+}
+
+export craft atlas_row_valid(row, columns) {
+    when kind(row) != "map" {
+        yield false
+    }
+    each column in columns {
+        when has_key(row, column.name) {
+            when not atlas_value_type_valid(get(row, column.name), column.type, column.nullable) {
+                yield false
+            }
+        }
+        when not has_key(row, column.name) and not column.nullable {
+            yield false
+        }
+    }
+    each field_name in row {
+        when not (field_name in atlas_column_names(columns)) {
+            yield false
+        }
+    }
+    yield true
+}
+
+export craft atlas_primary_key_name(columns) {
+    vary key_name := ""
+    vary key_count := 0
+    each column in columns {
+        when column.primary_key {
+            change key_name := column.name
+            change key_count := key_count + 1
+        }
+    }
+    when key_count != 1 {
+        yield nothing
+    }
+    yield key_name
+}
+
+export craft atlas_key_unique(rows, key_name) {
+    vary position := 0
+    each row in rows {
+        when get(row, key_name, nothing) == nothing {
+            yield false
+        }
+        vary other_position := 0
+        each other in rows {
+            when other_position > position and get(row, key_name) == get(other, key_name) {
+                yield false
+            }
+            change other_position := other_position + 1
+        }
+        change position := position + 1
+    }
+    yield true
+}
+
+export craft atlas_index_valid(index_record, columns) {
+    when kind(index_record) != "map" {
+        yield false
+    }
+    when not has_key(index_record, "name")
+        or not has_key(index_record, "columns")
+        or not has_key(index_record, "unique") {
+        yield false
+    }
+    when not atlas_identifier_valid(index_record.name)
+        or kind(index_record.unique) != "boolean"
+        or kind(index_record.columns) != "list"
+        or size(index_record.columns) < 1
+        or size(index_record.columns) > 16 {
+        yield false
+    }
+    each field_name in index_record.columns {
+        when kind(atlas_column_find(columns, field_name)) != "map" {
+            yield false
+        }
+    }
+    yield true
+}
+
+export craft atlas_table_valid(table) {
+    when kind(table) != "map" {
+        yield false
+    }
+    when not has_key(table, "name")
+        or not has_key(table, "columns")
+        or not has_key(table, "rows") {
+        yield false
+    }
+    when not atlas_identifier_valid(table.name)
+        or kind(table.columns) != "list"
+        or kind(table.rows) != "list"
+        or size(table.columns) < 1
+        or size(table.columns) > ATLAS_MAX_COLUMNS
+        or size(table.rows) > ATLAS_MAX_ROWS {
+        yield false
+    }
+    vary seen_columns := []
+    each column in table.columns {
+        when not atlas_column_valid(column) or column.name in seen_columns {
+            yield false
+        }
+        change seen_columns := push(seen_columns, column.name)
+    }
+    each row in table.rows {
+        when not atlas_row_valid(row, table.columns) {
+            yield false
+        }
+    }
+    make primary_key := atlas_primary_key_name(table.columns)
+    when kind(primary_key) == "nothing" {
+        yield false
+    }
+    when not atlas_key_unique(table.rows, primary_key) {
+        yield false
+    }
+    when has_key(table, "indexes") {
+        when kind(table.indexes) != "list" or size(table.indexes) > 128 {
+            yield false
+        }
+        each index_record in table.indexes {
+            when not atlas_index_valid(index_record, table.columns) {
+                yield false
+            }
+        }
+    }
+    yield true
+}
+
+export craft atlas_table_find(database, table_name) {
+    vary found := nothing
+    each table in database.tables {
+        when table.name == table_name {
+            change found := table
+        }
+    }
+    yield found
+}
+
+export craft atlas_foreign_key_valid(database, source_table, foreign_key) {
+    when kind(foreign_key) != "map"
+        or not has_key(foreign_key, "column")
+        or not has_key(foreign_key, "target_table")
+        or not has_key(foreign_key, "target_column") {
+        yield false
+    }
+    make source_column := atlas_column_find(source_table.columns, foreign_key.column)
+    make target_table := atlas_table_find(database, foreign_key.target_table)
+    when kind(source_column) != "map" or kind(target_table) != "map" {
+        yield false
+    }
+    make target_column := atlas_column_find(target_table.columns, foreign_key.target_column)
+    when kind(target_column) != "map" {
+        yield false
+    }
+    yield source_column.type == target_column.type
+}
+
+export craft atlas_foreign_keys_valid(database, table) {
+    when not has_key(table, "foreign_keys") {
+        yield true
+    }
+    when kind(table.foreign_keys) != "list" or size(table.foreign_keys) > 128 {
+        yield false
+    }
+    each foreign_key in table.foreign_keys {
+        when not atlas_foreign_key_valid(database, table, foreign_key) {
+            yield false
+        }
+    }
+    yield true
+}
+
+export craft atlas_database_valid(database) {
+    when kind(database) != "map" {
+        yield false
+    }
+    when not has_key(database, "schema")
+        or not has_key(database, "source_id")
+        or not has_key(database, "source_revision")
+        or not has_key(database, "observed_at")
+        or not has_key(database, "tables") {
+        yield false
+    }
+    when database.schema != ATLAS_STORE_SCHEMA {
+        yield false
+    }
+    when kind(database.source_id) != "text"
+        or size(database.source_id) < 3
+        or size(database.source_id) > 256 {
+        yield false
+    }
+    when kind(database.source_revision) != "text"
+        or size(database.source_revision) < 7
+        or size(database.source_revision) > 128 {
+        yield false
+    }
+    when kind(database.observed_at) != "number"
+        or not is_finite(database.observed_at)
+        or database.observed_at < 0
+        or to_int(database.observed_at) != database.observed_at {
+        yield false
+    }
+    when kind(database.tables) != "list"
+        or size(database.tables) < 1
+        or size(database.tables) > ATLAS_MAX_TABLES {
+        yield false
+    }
+    vary table_names := []
+    each table in database.tables {
+        when not atlas_table_valid(table) or table.name in table_names {
+            yield false
+        }
+        change table_names := push(table_names, table.name)
+    }
+    each table in database.tables {
+        when not atlas_foreign_keys_valid(database, table) {
+            yield false
+        }
+    }
+    yield true
+}
+
+export craft atlas_table_summary(table) {
+    yield {
+        "name": table.name,
+        "columns": table.columns,
+        "indexes": get(table, "indexes", []),
+        "foreign_keys": get(table, "foreign_keys", []),
+        "primary_key": atlas_primary_key_name(table.columns),
+        "row_count": size(table.rows)
+    }
+}
+
+export craft atlas_schema_catalog(database) {
+    when not atlas_database_valid(database) {
+        yield {"ok": false, "error": "ATLAS_E_STORE_INVALID"}
+    }
+    make table_summaries := map(database.tables, atlas_table_summary)
+    yield {
+        "ok": true,
+        "schema": database.schema,
+        "source_id": database.source_id,
+        "source_revision": database.source_revision,
+        "table_count": size(table_summaries),
+        "tables": table_summaries
+    }
+}
+
+export craft atlas_document_get(database, table_name, key_field, key_value) {
+    when not atlas_database_valid(database) {
+        yield nothing
+    }
+    make table := atlas_table_find(database, table_name)
+    when kind(table) != "map"
+        or kind(atlas_column_find(table.columns, key_field)) != "map" {
+        yield nothing
+    }
+    vary found := nothing
+    each row in table.rows {
+        when get(row, key_field, nothing) == key_value {
+            change found := row
+        }
+    }
+    yield found
+}
+
+export craft atlas_path_value(value, path_parts) {
+    when size(path_parts) == 0 {
+        yield value
+    }
+    when kind(value) != "map" or not has_key(value, first(path_parts)) {
+        yield nothing
+    }
+    make next_value := get(value, first(path_parts))
+    yield atlas_path_value(next_value, rest(path_parts))
+}
+
+export craft atlas_value_at(row, field_path) {
+    when kind(field_path) != "text" or size(field_path) < 1 {
+        yield nothing
+    }
+    yield atlas_path_value(row, split(field_path, "."))
+}
+
+export craft atlas_field_type(source_table, joined_table, field_path) {
+    when field_path == "group_value" {
+        yield "any"
+    }
+    when field_path == "aggregate_value" {
+        yield "number"
+    }
+    make parts := split(field_path, ".")
+    when size(parts) > 1 {
+        when parts[0] == "left" {
+            make column := atlas_column_find(source_table.columns, parts[1])
+            when kind(column) != "map" { yield "missing" }
+            yield column.type
+        }
+        when parts[0] == "right" and kind(joined_table) == "map" {
+            make column := atlas_column_find(joined_table.columns, parts[1])
+            when kind(column) != "map" { yield "missing" }
+            yield column.type
+        }
+        yield "missing"
+    }
+    make column := atlas_column_find(source_table.columns, field_path)
+    when kind(column) != "map" { yield "missing" }
+    yield column.type
+}
+
+export craft atlas_field_known(source_table, joined_table, field_path) {
+    yield atlas_field_type(source_table, joined_table, field_path) != "missing"
+}
+
+export craft atlas_filter_step_valid(step, source_table, joined_table) {
+    when not has_key(step, "field")
+        or not has_key(step, "operator") {
+        yield false
+    }
+    when not atlas_field_known(source_table, joined_table, step.field) {
+        yield false
+    }
+    when step.operator == "is_null" or step.operator == "not_null" {
+        yield not has_key(step, "value")
+    }
+    when not has_key(step, "value") {
+        yield false
+    }
+    make field_type := atlas_field_type(source_table, joined_table, step.field)
+    when step.operator == "eq" or step.operator == "ne" {
+        yield atlas_value_type_valid(step.value, field_type, false)
+    }
+    when step.operator == "lt" or step.operator == "lte"
+        or step.operator == "gt" or step.operator == "gte" {
+        yield (field_type == "integer" or field_type == "number" or field_type == "text")
+            and atlas_value_type_valid(step.value, field_type, false)
+    }
+    when step.operator == "contains" {
+        when field_type == "text" {
+            yield kind(step.value) == "text"
+        }
+        when field_type == "list" {
+            yield kind(step.value) == "text" or kind(step.value) == "number"
+                or kind(step.value) == "boolean"
+        }
+        yield false
+    }
+    when step.operator == "in" or step.operator == "not_in" {
+        when kind(step.value) != "list" or size(step.value) < 1 or size(step.value) > 128 {
+            yield false
+        }
+        each candidate in step.value {
+            when not atlas_value_type_valid(candidate, field_type, false) {
+                yield false
+            }
+        }
+        yield true
+    }
+    yield false
+}
+
+export craft atlas_join_step_valid(source_table, joined_table, step) {
+    when kind(joined_table) != "map" {
+        yield false
+    }
+    when not has_key(step, "left_field")
+        or not has_key(step, "right_field")
+        or not has_key(step, "kind") {
+        yield false
+    }
+    when step.kind != "inner" and step.kind != "left" {
+        yield false
+    }
+    make left_column := atlas_column_find(source_table.columns, step.left_field)
+    make right_column := atlas_column_find(joined_table.columns, step.right_field)
+    when kind(left_column) != "map" or kind(right_column) != "map" {
+        yield false
+    }
+    yield left_column.type == right_column.type
+}
+
+export craft atlas_filter_match(row, step) {
+    make actual := atlas_value_at(row, step.field)
+    when step.operator == "eq" { yield actual == step.value }
+    when step.operator == "ne" { yield actual != step.value }
+    when step.operator == "lt" { yield actual < step.value }
+    when step.operator == "lte" { yield actual <= step.value }
+    when step.operator == "gt" { yield actual > step.value }
+    when step.operator == "gte" { yield actual >= step.value }
+    when step.operator == "contains" { yield contains(actual, step.value) }
+    when step.operator == "in" { yield actual in step.value }
+    when step.operator == "not_in" { yield not (actual in step.value) }
+    when step.operator == "is_null" { yield kind(actual) == "nothing" }
+    when step.operator == "not_null" { yield kind(actual) != "nothing" }
+    yield false
+}
+
+export craft atlas_filter_rows(rows, step) {
+    vary selected := []
+    each row in rows {
+        when atlas_filter_match(row, step) {
+            change selected := push(selected, row)
+        }
+    }
+    yield selected
+}
+
+export craft atlas_join_rows(left_rows, right_rows, left_field, right_field, join_kind) {
+    vary joined := []
+    each left_row in left_rows {
+        vary matched := false
+        each right_row in right_rows {
+            when atlas_value_at(left_row, left_field) == atlas_value_at(right_row, right_field) {
+                change joined := push(joined, {"left": left_row, "right": right_row})
+                change matched := true
+            }
+            when size(joined) > ATLAS_MAX_ROWS {
+                yield nothing
+            }
+        }
+        when not matched and join_kind == "left" {
+            change joined := push(joined, {"left": left_row, "right": nothing})
+        }
+        when size(joined) > ATLAS_MAX_ROWS {
+            yield nothing
+        }
+    }
+    yield joined
+}
+
+export craft atlas_value_before(left_value, right_value, direction) {
+    when kind(left_value) != kind(right_value) {
+        yield false
+    }
+    when kind(left_value) == "number" {
+        when direction == "asc" { yield left_value < right_value }
+        yield left_value > right_value
+    }
+    when kind(left_value) == "text" {
+        when direction == "asc" { yield lower(left_value) < lower(right_value) }
+        yield lower(left_value) > lower(right_value)
+    }
+    yield false
+}
+
+export craft atlas_insert_sorted(rows, candidate, field_path, direction) {
+    vary output := []
+    vary inserted := false
+    each current in rows {
+        when not inserted and atlas_value_before(
+            atlas_value_at(candidate, field_path),
+            atlas_value_at(current, field_path),
+            direction
+        ) {
+            change output := push(output, candidate)
+            change inserted := true
+        }
+        change output := push(output, current)
+    }
+    when not inserted {
+        change output := push(output, candidate)
+    }
+    yield output
+}
+
+export craft atlas_order_rows(rows, field_path, direction) {
+    vary ordered := []
+    each candidate in rows {
+        change ordered := atlas_insert_sorted(ordered, candidate, field_path, direction)
+    }
+    yield ordered
+}
+
+export craft atlas_group_rows(rows, step) {
+    vary buckets := []
+    each row in rows {
+        make group_key := atlas_value_at(row, step.by)
+        vary found_group := false
+        vary updated_buckets := []
+        each bucket in buckets {
+            when bucket.group_value == group_key {
+                change updated_buckets := push(updated_buckets, {
+                    "group_value": group_key,
+                    "items": push(bucket.items, row)
+                })
+                change found_group := true
+            }
+            when bucket.group_value != group_key {
+                change updated_buckets := push(updated_buckets, bucket)
+            }
+        }
+        when not found_group {
+            change updated_buckets := push(updated_buckets, {
+                "group_value": group_key,
+                "items": [row]
+            })
+        }
+        change buckets := updated_buckets
+        when size(buckets) > ATLAS_MAX_ROWS {
+            yield nothing
+        }
+    }
+    vary output := []
+    each bucket in buckets {
+        vary aggregate_value := 0
+        when step.aggregate == "count" {
+            change aggregate_value := size(bucket.items)
+        }
+        when step.aggregate == "sum" or step.aggregate == "avg" {
+            vary values := []
+            each item in bucket.items {
+                change values := push(values, atlas_value_at(item, step.value_field))
+            }
+            change aggregate_value := sum(values)
+            when step.aggregate == "avg" {
+                change aggregate_value := aggregate_value / size(values)
+            }
+        }
+        when step.aggregate == "min" or step.aggregate == "max" {
+            change aggregate_value := atlas_value_at(first(bucket.items), step.value_field)
+            each item in rest(bucket.items) {
+                make value := atlas_value_at(item, step.value_field)
+                when step.aggregate == "min" and value < aggregate_value {
+                    change aggregate_value := value
+                }
+                when step.aggregate == "max" and value > aggregate_value {
+                    change aggregate_value := value
+                }
+            }
+        }
+        change output := push(output, {
+            "group_value": bucket.group_value,
+            "aggregate_value": aggregate_value
+        })
+    }
+    yield output
+}
+
+export craft atlas_query_plan_valid(database, plan) {
+    when not atlas_database_valid(database) or kind(plan) != "map" {
+        yield false
+    }
+    when not has_key(plan, "schema")
+        or not has_key(plan, "source")
+        or not has_key(plan, "steps")
+        or not has_key(plan, "select") {
+        yield false
+    }
+    when plan.schema != ATLAS_QUERY_SCHEMA
+        or kind(plan.steps) != "list"
+        or size(plan.steps) > ATLAS_MAX_STEPS
+        or kind(plan.select) != "list"
+        or size(plan.select) < 1
+        or size(plan.select) > ATLAS_MAX_FIELDS {
+        yield false
+    }
+    make source_table := atlas_table_find(database, plan.source)
+    when kind(source_table) != "map" {
+        yield false
+    }
+    vary joined_table := nothing
+    vary grouped := false
+    each step in plan.steps {
+        when kind(step) != "map" or not has_key(step, "op") {
+            yield false
+        }
+        when grouped and step.op != "order" and step.op != "limit" {
+            yield false
+        }
+        when step.op == "filter" {
+            when not atlas_filter_step_valid(step, source_table, joined_table) {
+                yield false
+            }
+        }
+        when step.op == "join" {
+            when kind(joined_table) == "map" or grouped {
+                yield false
+            }
+            make candidate_table := atlas_table_find(database, get(step, "table", ""))
+            when not atlas_join_step_valid(source_table, candidate_table, step) {
+                yield false
+            }
+            change joined_table := candidate_table
+        }
+        when step.op == "order" {
+            when not has_key(step, "field")
+                or not has_key(step, "direction")
+                or (step.direction != "asc" and step.direction != "desc") {
+                yield false
+            }
+            when not atlas_field_known(source_table, joined_table, step.field) {
+                when not grouped {
+                    yield false
+                }
+            }
+            make value_type := atlas_field_type(source_table, joined_table, step.field)
+            when not grouped and value_type != "text"
+                and value_type != "integer" and value_type != "number" {
+                yield false
+            }
+        }
+        when step.op == "limit" {
+            when not has_key(step, "count")
+                or kind(step.count) != "number"
+                or not is_finite(step.count)
+                or to_int(step.count) != step.count
+                or step.count < 1
+                or step.count > ATLAS_MAX_ROWS {
+                yield false
+            }
+        }
+        when step.op == "group" {
+            when kind(joined_table) == "map" or grouped
+                or not has_key(step, "by")
+                or not has_key(step, "aggregate") {
+                yield false
+            }
+            make group_column := atlas_column_find(source_table.columns, step.by)
+            when kind(group_column) != "map" {
+                yield false
+            }
+            when not (step.aggregate in ATLAS_AGGREGATES) {
+                yield false
+            }
+            when step.aggregate != "count" {
+                when not has_key(step, "value_field") {
+                    yield false
+                }
+                make value_column := atlas_column_find(source_table.columns, step.value_field)
+                when kind(value_column) != "map" {
+                    yield false
+                }
+                when (step.aggregate == "sum" or step.aggregate == "avg")
+                    and value_column.type != "integer" and value_column.type != "number" {
+                    yield false
+                }
+                when (step.aggregate == "min" or step.aggregate == "max")
+                    and value_column.type != "integer" and value_column.type != "number"
+                    and value_column.type != "text" {
+                    yield false
+                }
+            }
+            change grouped := true
+        }
+        when step.op != "filter" and step.op != "join"
+            and step.op != "order" and step.op != "limit"
+            and step.op != "group" {
+            yield false
+        }
+    }
+    each field_path in plan.select {
+        when kind(field_path) != "text" {
+            yield false
+        }
+        when grouped {
+            when field_path != "group_value" and field_path != "aggregate_value" {
+                yield false
+            }
+        }
+        when not grouped and not atlas_field_known(source_table, joined_table, field_path) {
+            yield false
+        }
+    }
+    yield true
+}
+
+export craft atlas_query_execute(database, plan) {
+    when not atlas_query_plan_valid(database, plan) {
+        yield {"ok": false, "error": "ATLAS_E_QUERY_INVALID"}
+    }
+    make source_table := atlas_table_find(database, plan.source)
+    vary current_rows := source_table.rows
+    each step in plan.steps {
+        when step.op == "filter" {
+            change current_rows := atlas_filter_rows(current_rows, step)
+        }
+        when step.op == "join" {
+            make right_table := atlas_table_find(database, step.table)
+            change current_rows := atlas_join_rows(
+                current_rows, right_table.rows, step.left_field, step.right_field, step.kind
+            )
+        }
+        when step.op == "order" {
+            change current_rows := atlas_order_rows(current_rows, step.field, step.direction)
+        }
+        when step.op == "limit" {
+            change current_rows := take(current_rows, to_int(step.count))
+        }
+        when step.op == "group" {
+            change current_rows := atlas_group_rows(current_rows, step)
+        }
+        when kind(current_rows) == "nothing" {
+            yield {"ok": false, "error": "ATLAS_E_QUERY_BUDGET"}
+        }
+    }
+    vary projected_rows := []
+    each row in current_rows {
+        vary values := []
+        each field_path in plan.select {
+            change values := push(values, atlas_value_at(row, field_path))
+        }
+        change projected_rows := push(projected_rows, values)
+    }
+    yield {
+        "ok": true,
+        "columns": plan.select,
+        "rows": projected_rows,
+        "row_count": size(projected_rows),
+        "source": plan.source
+    }
+}
+
+export craft atlas_as_of(database, table_name, id_field, id_value, timestamp_field, timestamp_us) {
+    when not atlas_database_valid(database)
+        or kind(timestamp_us) != "number"
+        or not is_finite(timestamp_us)
+        or timestamp_us < 0 {
+        yield nothing
+    }
+    make table := atlas_table_find(database, table_name)
+    when kind(table) != "map"
+        or kind(atlas_column_find(table.columns, id_field)) != "map"
+        or kind(atlas_column_find(table.columns, timestamp_field)) != "map" {
+        yield nothing
+    }
+    vary selected := nothing
+    each row in table.rows {
+        when get(row, id_field, nothing) == id_value
+            and get(row, timestamp_field, timestamp_us + 1) <= timestamp_us {
+            when kind(selected) == "nothing"
+                or get(row, timestamp_field) > get(selected, timestamp_field) {
+                change selected := row
+            }
+        }
+    }
+    yield selected
+}
+
+export craft atlas_graph_reachability(database, start_id, max_depth, max_nodes, relation_types) {
+    when not atlas_database_valid(database)
+        or kind(max_depth) != "number"
+        or not is_finite(max_depth)
+        or to_int(max_depth) != max_depth
+        or max_depth < 0
+        or max_depth > ATLAS_MAX_GRAPH_DEPTH
+        or kind(max_nodes) != "number"
+        or not is_finite(max_nodes)
+        or to_int(max_nodes) != max_nodes
+        or max_nodes < 1
+        or max_nodes > ATLAS_MAX_GRAPH_NODES
+        or kind(relation_types) != "list"
+        or size(relation_types) < 1
+        or size(relation_types) > 16 {
+        yield {"ok": false, "error": "ATLAS_E_GRAPH_BOUNDS"}
+    }
+    each relation_type in relation_types {
+        when not (relation_type in ATLAS_RELATION_TYPES) {
+            yield {"ok": false, "error": "ATLAS_E_GRAPH_RELATION"}
+        }
+    }
+    make root := atlas_document_get(database, "snapshots", "snapshot_id", start_id)
+    make relation_table := atlas_table_find(database, "relations")
+    when kind(root) != "map" or kind(relation_table) != "map" {
+        yield {"ok": false, "error": "ATLAS_E_GRAPH_ROOT"}
+    }
+    vary visited := [start_id]
+    vary pending := [{"id": start_id, "depth": 0}]
+    vary nodes := [root]
+    vary edges := []
+    vary cursor := 0
+    loop while cursor < size(pending) {
+        make current := pending[cursor]
+        change cursor := cursor + 1
+        when current.depth < max_depth {
+            each edge in relation_table.rows {
+                when edge.source_id == current.id and edge.relation_type in relation_types {
+                    change edges := push(edges, edge)
+                    when not (edge.target_id in visited) {
+                        when size(visited) >= max_nodes {
+                            yield {"ok": false, "error": "ATLAS_E_GRAPH_BUDGET"}
+                        }
+                        make target := atlas_document_get(
+                            database, "snapshots", "snapshot_id", edge.target_id
+                        )
+                        when kind(target) != "map" {
+                            yield {"ok": false, "error": "ATLAS_E_GRAPH_DANGLING_EDGE"}
+                        }
+                        change visited := push(visited, edge.target_id)
+                        change nodes := push(nodes, target)
+                        change pending := push(pending, {
+                            "id": edge.target_id,
+                            "depth": current.depth + 1
+                        })
+                    }
+                }
+            }
+        }
+    }
+    yield {
+        "ok": true,
+        "start_id": start_id,
+        "node_count": size(nodes),
+        "edge_count": size(edges),
+        "nodes": nodes,
+        "edges": edges
+    }
+}
+
+export craft atlas_integrity_report(database) {
+    when not atlas_database_valid(database) {
+        yield {"ok": false, "error": "ATLAS_E_STORE_INVALID"}
+    }
+    vary row_count := 0
+    each table in database.tables {
+        change row_count := row_count + size(table.rows)
+    }
+    yield {
+        "ok": true,
+        "engine": "normalized-json-query-plane",
+        "durability": "read-only-seed-input",
+        "table_count": size(database.tables),
+        "row_count": row_count,
+        "source_revision": database.source_revision
+    }
+}
