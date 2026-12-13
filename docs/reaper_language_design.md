@@ -52,3 +52,12 @@ Attempts to execute or parse Ynifed .rpr sources stop inside these upstream comp
 The Python CLI, analysis helpers, EVSP serializer and SQLite adapter are the executable application layer. Reaper .rpr modules are source-level domain contracts with static consistency checks only; their parsing, runtime execution and a native Reaper application backend remain unverified.
 
 The next compatibility gate is real parser and runtime execution of every .rpr module against a pinned, repaired Reaper revision. Only then can CI replace source-level checks with actual contract execution and report runtime-verified Reaper guarantees.
+
+
+## Reaper-only Nexus application slice (2026-12-13)
+
+The new Ynifed Nexus feature request selects Reaper as the only implementation language for new application/domain/contract/query logic. The first slice lives in `src/catalog/`, `src/contracts/`, `src/query/` and `src/security/secret_metadata.rpr`. A separate workflow pins a specific Reaper revision and exercises the new fixture through the reference interpreter and bytecode VM.
+
+This does not retroactively change the verification status of the older Reaper archive contracts. `tests/test_reaper_contracts.py` remains a source consistency check for that legacy set. The new Nexus fixture is a distinct runtime execution test.
+
+Reaper currently lacks the host APIs required for general directory enumeration and an HTTP/TLS client, and this repository does not provide a Reaper-native SQLite/WAL service. Therefore the current manifest intake is deliberately read-only and normalized. The current NQL module validates/evaluates a plan object; it is not yet a textual NQL parser or SQL adapter. These gaps are tracked in the Nexus stage report and must not be described as completed capabilities.

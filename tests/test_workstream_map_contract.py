@@ -24,9 +24,9 @@ class WorkstreamMapContractTests(unittest.TestCase):
 
     def test_repository_and_canonical_language_identity(self) -> None:
         self.assertEqual(self.work_map['repository'], 'Ivan-VHS/Ynifed')
-        self.assertEqual(self.work_map['primary_language_track'], 'ynifed')
-        self.assertEqual(self.work_map['language_track']['id'], 'ynifed')
-        self.assertEqual(self.work_map['language_track']['intended_identity'], 'decision_context_language')
+        self.assertEqual(self.work_map['primary_language_track'], 'reaper')
+        self.assertEqual(self.work_map['language_track']['id'], 'reaper')
+        self.assertEqual(self.work_map['language_track']['intended_identity'], 'general_purpose_systems_language')
 
     def test_all_three_workstreams_are_present(self) -> None:
         self.assertEqual(
@@ -46,6 +46,8 @@ class WorkstreamMapContractTests(unittest.TestCase):
         self.assertGreaterEqual(len(track['source_surfaces']), 1)
         self.assertGreaterEqual(len(track['next_gap']), 10)
         self.assertGreaterEqual(len(track['not_claimed']), 1)
+        self.assertTrue(any('.rpr' in surface for surface in track['source_surfaces']))
+        self.assertTrue(any('Python' in item and 'C11' in item for item in track['not_claimed']))
         self.assertGreaterEqual(len(self.work_map['language_task_policy']), 20)
 
 
