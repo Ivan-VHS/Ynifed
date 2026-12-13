@@ -1,0 +1,198 @@
+{
+  "schema": "ivhs.control-center.v1",
+  "repo": "Ivan-VHS/Ynifed",
+  "product": "Ynifed",
+  "center": "Decision Mesh Control Center",
+  "tagline": "Единый центр решений, доказательств, архивов и федеративных контрактов.",
+  "description": "Связывает локальный Decision Archive, YNI federation language, Ynifed Data Language, Nexus и ограниченный compiler prototype без смешения зон ответственности.",
+  "mainApplication": {
+    "name": "Ynifed Workbench",
+    "path": "desktop/ynifed_desktop.py",
+    "role": "Локальный desktop-интерфейс для решений, SQLite-архива и истории изменений.",
+    "status": "host"
+  },
+  "groups": [
+    {
+      "id": "apps",
+      "title": "Системные приложения",
+      "items": [
+        {
+          "name": "Ynifed Nexus",
+          "path": "apps/nexus/ynifed_nexus.rpr",
+          "detail": "Reaper-приложение каталогов и NQL-планов.",
+          "status": "partial"
+        },
+        {
+          "name": "Decision Archive CLI",
+          "path": "src/ynifed/__main__.py",
+          "detail": "Командная поверхность локального архива.",
+          "status": "primary"
+        },
+        {
+          "name": "Ynifed Core CLI",
+          "path": "src/ynifed_core/__main__.py",
+          "detail": "Ограниченный языковой/compiler prototype.",
+          "status": "partial"
+        }
+      ]
+    },
+    {
+      "id": "helpers",
+      "title": "Вспомогательные приложения",
+      "items": [
+        {
+          "name": "Build",
+          "path": "scripts/build.sh",
+          "detail": "Сборка проекта.",
+          "status": "tool"
+        },
+        {
+          "name": "Test",
+          "path": "scripts/test.sh",
+          "detail": "Локальные тесты.",
+          "status": "tool"
+        },
+        {
+          "name": "Backup",
+          "path": "scripts/backup.sh",
+          "detail": "Резервное копирование данных.",
+          "status": "tool"
+        },
+        {
+          "name": "Identity Validator",
+          "path": "scripts/verify_ivhs_brand.py",
+          "detail": "Проверка брендовой целостности.",
+          "status": "tool"
+        }
+      ]
+    },
+    {
+      "id": "systems",
+      "title": "Системы и подсистемы",
+      "items": [
+        {
+          "name": "Decision Graph",
+          "path": "src/core/graph.rpr",
+          "detail": "Связи решений и provenance.",
+          "status": "partial"
+        },
+        {
+          "name": "Catalog Ingest",
+          "path": "src/catalog/ingest.rpr",
+          "detail": "Ввод и нормализация каталогов.",
+          "status": "partial"
+        },
+        {
+          "name": "NQL Query Layer",
+          "path": "src/query/nql.rpr",
+          "detail": "Ограниченная доменная форма запросов.",
+          "status": "partial"
+        },
+        {
+          "name": "Native YNI Core",
+          "path": "native/src/ynifed.c",
+          "detail": "C11-федеративные контракты.",
+          "status": "partial"
+        },
+        {
+          "name": "Native Database",
+          "path": "native/ynifed_db/src/main.c",
+          "detail": "Native database surface.",
+          "status": "partial"
+        }
+      ]
+    },
+    {
+      "id": "frameworks",
+      "title": "Фреймворки и контракты",
+      "items": [
+        {
+          "name": "Ynifed Core",
+          "path": "src/ynifed_core",
+          "detail": "Lexer, parser и compiler prototype.",
+          "status": "partial"
+        },
+        {
+          "name": "Database Layer",
+          "path": "database",
+          "detail": "Модель данных и примеры.",
+          "status": "partial"
+        },
+        {
+          "name": "Workstream Map",
+          "path": ".vhs/workstream-map.v1.json",
+          "detail": "Машиночитаемая карта развития.",
+          "status": "docs"
+        },
+        {
+          "name": "Python Package",
+          "path": "pyproject.toml",
+          "detail": "Пакет локального архива и API.",
+          "status": "primary"
+        }
+      ]
+    },
+    {
+      "id": "design",
+      "title": "Графика и дизайн",
+      "items": [
+        {
+          "name": "IVHS Color System",
+          "path": "design-system/ivhs-color-system-v1.css",
+          "detail": "Общие цветовые токены.",
+          "status": "primary"
+        },
+        {
+          "name": "Ivan-VHS Brand",
+          "path": "assets/ivan-vhs-brand.svg",
+          "detail": "Общий брендовый знак.",
+          "status": "docs"
+        },
+        {
+          "name": "Desktop Workbench",
+          "path": "desktop/ynifed_desktop.py",
+          "detail": "Пользовательская визуальная поверхность.",
+          "status": "host"
+        }
+      ]
+    },
+    {
+      "id": "layers",
+      "title": "Остальные программные слои",
+      "items": [
+        {
+          "name": "Source Contracts",
+          "path": "src/contracts",
+          "detail": "Доменные и межслойные контракты.",
+          "status": "partial"
+        },
+        {
+          "name": "Native Tests",
+          "path": "native/tests",
+          "detail": "Проверки C11-компонентов.",
+          "status": "partial"
+        },
+        {
+          "name": "Integrations",
+          "path": "integrations",
+          "detail": "Ограниченные взаимодействия с соседними проектами.",
+          "status": "partial"
+        },
+        {
+          "name": "CI Workflows",
+          "path": ".github/workflows",
+          "detail": "Сборка, conformance и quality gates.",
+          "status": "tool"
+        }
+      ]
+    }
+  ],
+  "links": {
+    "repo": "https://github.com/Ivan-VHS/Ynifed",
+    "readme": "https://github.com/Ivan-VHS/Ynifed/blob/main/README.md",
+    "architecture": "https://github.com/Ivan-VHS/Ynifed/blob/main/ARCHITECTURE.md",
+    "actions": "https://github.com/Ivan-VHS/Ynifed/actions",
+    "releases": "https://github.com/Ivan-VHS/Ynifed/releases",
+    "security": "https://github.com/Ivan-VHS/Ynifed/security"
+  }
+}
