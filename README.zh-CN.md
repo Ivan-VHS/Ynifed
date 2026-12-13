@@ -1,5 +1,9 @@
 # Ynifed
 
+![Ynifed — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
+
+**IVAN-VHS / IMPERIAL NOIR & GLASS.** 本项目采用统一的作品集视觉外壳，同时保留 Ynifed 决策档案、联邦契约与类型化数据边界。[作品集品牌规范](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md)。
+
 ![Ivan-VHS](assets/ivan-vhs-brand.svg)
 
 **工程决策档案、YNI 仓库图语言以及契约证明编译器原型。**
