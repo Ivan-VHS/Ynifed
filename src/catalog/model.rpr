@@ -1,0 +1,289 @@
+# Reaper-only entity and manifest model for Ynifed Nexus.
+import "../security/secret_metadata.rpr" as secret_metadata
+
+export make VALID_SOURCE_TYPES := ["local", "github"]
+export make VALID_UNIT_TYPES := [
+    "service", "library", "application", "mobile_app", "script",
+    "package", "database_schema", "configuration", "container",
+    "helm_chart", "kubernetes_resource", "utility", "unknown"
+]
+export make VALID_LIFECYCLE := ["planned", "active", "deprecated", "abandoned", "ghost"]
+export make VALID_CRITICALITY := ["low", "medium", "high", "critical"]
+export make VALID_MATURITY := ["unknown", "alpha", "beta", "stable", "deprecated"]
+export make VALID_BUILD_STATES := ["unknown", "not_configured", "passing", "failing"]
+
+export craft catalog_text_field_valid(record, field, minimum, maximum) {
+    when kind(record) != "map" or not has_key(record, field) {
+        yield false
+    }
+    make value := get(record, field)
+    yield kind(value) == "text" and size(value) >= minimum and size(value) <= maximum
+}
+
+export craft catalog_text_list_valid(values, maximum_items, maximum_text) {
+    when kind(values) != "list" or size(values) > maximum_items {
+        yield false
+    }
+    each value in values {
+        when kind(value) != "text" or size(value) < 1 or size(value) > maximum_text {
+            yield false
+        }
+    }
+    yield true
+}
+
+export craft catalog_relative_path_valid(path) {
+    when kind(path) != "text" or size(path) < 1 or size(path) > 1024 {
+        yield false
+    }
+    when starts_with(path, "/") or starts_with(path, "\\") or contains(path, "..") or contains(path, ":") {
+        yield false
+    }
+    yield true
+}
+
+export craft catalog_entity_identity(source_id, path, unit_type) {
+    when kind(source_id) != "text" or size(source_id) < 3 {
+        yield ""
+    }
+    when not catalog_relative_path_valid(path) or kind(unit_type) != "text" {
+        yield ""
+    }
+    yield "ynifed://" ++ lower(source_id) ++ "::" ++ path ++ "#" ++ lower(unit_type)
+}
+
+export craft catalog_entity_valid(entity) {
+    when kind(entity) != "map" {
+        yield false
+    }
+    each field in [
+        "id", "name", "unit_type", "source_id", "source_type", "source_revision",
+        "path", "owner", "version", "lifecycle", "language", "domain",
+        "criticality", "maturity", "build_state", "license"
+    ] {
+        when not catalog_text_field_valid(entity, field, 1, 1024) {
+            yield false
+        }
+    }
+    when entity.id != catalog_entity_identity(entity.source_id, entity.path, entity.unit_type) {
+        yield false
+    }
+    when not (entity.source_type in VALID_SOURCE_TYPES) {
+        yield false
+    }
+    when not (entity.unit_type in VALID_UNIT_TYPES) {
+        yield false
+    }
+    when not (entity.lifecycle in VALID_LIFECYCLE) {
+        yield false
+    }
+    when not (entity.criticality in VALID_CRITICALITY) {
+        yield false
+    }
+    when not (entity.maturity in VALID_MATURITY) {
+        yield false
+    }
+    when not (entity.build_state in VALID_BUILD_STATES) {
+        yield false
+    }
+    when size(entity.source_revision) < 7 or size(entity.source_revision) > 128 {
+        yield false
+    }
+    when not catalog_relative_path_valid(entity.path) {
+        yield false
+    }
+    when kind(entity.updated_at) != "number" or not is_finite(entity.updated_at) {
+        yield false
+    }
+    when entity.updated_at < 0 or to_int(entity.updated_at) != entity.updated_at {
+        yield false
+    }
+    when kind(entity.has_tests) != "boolean" or kind(entity.has_docs) != "boolean" {
+        yield false
+    }
+    when not catalog_text_list_valid(entity.dependencies, 64, 512) {
+        yield false
+    }
+    when not catalog_text_list_valid(entity.provides, 128, 256) {
+        yield false
+    }
+    when not catalog_text_list_valid(entity.consumes, 128, 256) {
+        yield false
+    }
+    when not secret_metadata["secret_metadata_names_valid"](entity.required_env_names) {
+        yield false
+    }
+    yield true
+}
+
+export craft catalog_find_entity(entity_id, entities) {
+    vary found := nothing
+    each entity in entities {
+        when entity.id == entity_id {
+            change found := entity
+            break
+        }
+    }
+    yield found
+}
+
+export craft catalog_entity_exists(entity_id, entities) {
+    yield kind(catalog_find_entity(entity_id, entities)) == "map"
+}
+
+export craft catalog_entity_ids_unique(entities) {
+    vary position := 0
+    each entity in entities {
+        vary other_position := 0
+        each other in entities {
+            when other_position > position and entity.id == other.id {
+                yield false
+            }
+            change other_position := other_position + 1
+        }
+        change position := position + 1
+    }
+    yield true
+}
+
+export craft catalog_dependencies_resolve(entities) {
+    each entity in entities {
+        each dependency in entity.dependencies {
+            when dependency == entity.id or not catalog_entity_exists(dependency, entities) {
+                yield false
+            }
+        }
+    }
+    yield true
+}
+
+# The traversal has a hard work budget and depth ceiling. Exhaustion rejects the
+# manifest; it never treats an incomplete walk as proof that the graph is safe.
+export craft catalog_cycle_walk(entity_id, entities, trail, depth, remaining) {
+    when remaining < 1 or depth > 64 {
+        yield [false, 0]
+    }
+    when entity_id in trail {
+        yield [false, remaining - 1]
+    }
+    make entity := catalog_find_entity(entity_id, entities)
+    when kind(entity) != "map" {
+        yield [false, remaining - 1]
+    }
+    vary budget := remaining - 1
+    make next_trail := push(trail, entity_id)
+    each dependency in entity.dependencies {
+        make visit := catalog_cycle_walk(dependency, entities, next_trail, depth + 1, budget)
+        when not visit[0] {
+            yield visit
+        }
+        change budget := visit[1]
+    }
+    yield [true, budget]
+}
+
+export craft catalog_graph_acyclic(entities) {
+    when kind(entities) != "list" or size(entities) > 256 {
+        yield false
+    }
+    vary budget := 8192
+    each entity in entities {
+        make visit := catalog_cycle_walk(entity.id, entities, [], 0, budget)
+        when not visit[0] {
+            yield false
+        }
+        change budget := visit[1]
+    }
+    yield true
+}
+
+export craft catalog_entities_valid(entities) {
+    when kind(entities) != "list" or size(entities) > 256 {
+        yield false
+    }
+    each entity in entities {
+        when not catalog_entity_valid(entity) {
+            yield false
+        }
+    }
+    yield catalog_entity_ids_unique(entities)
+        and catalog_dependencies_resolve(entities)
+        and catalog_graph_acyclic(entities)
+}
+
+export craft catalog_manifest_valid(manifest) {
+    when kind(manifest) != "map" {
+        yield false
+    }
+    when not has_key(manifest, "schema")
+        or not has_key(manifest, "source_id")
+        or not has_key(manifest, "source_type")
+        or not has_key(manifest, "revision")
+        or not has_key(manifest, "observed_at")
+        or not has_key(manifest, "entities") {
+        yield false
+    }
+    when manifest.schema != "ynifed.catalog.seed.v1" {
+        yield false
+    }
+    when not catalog_text_field_valid(manifest, "source_id", 3, 256)
+        or not catalog_text_field_valid(manifest, "source_type", 1, 32)
+        or not catalog_text_field_valid(manifest, "revision", 7, 128) {
+        yield false
+    }
+    when not (manifest.source_type in VALID_SOURCE_TYPES) {
+        yield false
+    }
+    when kind(manifest.observed_at) != "number"
+        or not is_finite(manifest.observed_at)
+        or manifest.observed_at < 0
+        or to_int(manifest.observed_at) != manifest.observed_at {
+        yield false
+    }
+    when not catalog_entities_valid(manifest.entities) {
+        yield false
+    }
+    each entity in manifest.entities {
+        when entity.source_id != manifest.source_id
+            or entity.source_type != manifest.source_type
+            or entity.source_revision != manifest.revision {
+            yield false
+        }
+    }
+    yield true
+}
+
+export craft catalog_criticality_rank(value) {
+    when value == "critical" { yield 0 }
+    when value == "high" { yield 1 }
+    when value == "medium" { yield 2 }
+    when value == "low" { yield 3 }
+    yield 4
+}
+
+export craft catalog_maturity_rank(value) {
+    when value == "stable" { yield 0 }
+    when value == "beta" { yield 1 }
+    when value == "alpha" { yield 2 }
+    when value == "unknown" { yield 3 }
+    when value == "deprecated" { yield 4 }
+    yield 5
+}
+
+export craft catalog_priority_sort_key(entity) {
+    yield [
+        catalog_criticality_rank(entity.criticality),
+        catalog_maturity_rank(entity.maturity),
+        -entity.updated_at,
+        lower(entity.domain),
+        lower(entity.name),
+        entity.id
+    ]
+}
+
+export craft catalog_sorted_entities(entities) {
+    when not catalog_entities_valid(entities) {
+        yield []
+    }
+    yield sort_by(entities, catalog_priority_sort_key, "asc")
+}
