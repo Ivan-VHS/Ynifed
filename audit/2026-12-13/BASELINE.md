@@ -39,3 +39,8 @@ The CSV lists every tracked file in the captured tree. Owner area and role are p
 3. Mark maturity accurately (implemented, experimental, planned, unsupported); do not merge separate language/runtime surfaces by naming similarity.
 4. Consolidate only with migration, compatibility and recovery tests.
 5. Complete independent security/license review and release verification before tagging.
+
+
+## Main-branch protection remediation
+
+- P1: [#90 — enforce default-branch review and required CI protection](https://github.com/Ivan-VHS/Ynifed/issues/90). This issue is an administrator action; branch protection/ruleset writes are not available through the connected GitHub integration in this session.
