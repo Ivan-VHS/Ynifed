@@ -49,3 +49,8 @@ The CSV lists every tracked file in the captured tree. Owner area and role are p
 ## Security policy
 
 Added `SECURITY.md` in this audit branch to define private vulnerability reporting, safe evidence handling and project-specific security invariants. GitHub private vulnerability reporting is conditional: use it only when the repository setting is enabled; no contact address or response-time guarantee is invented.
+
+
+## Security policy
+
+- Added `SECURITY.md` in this audit branch for private vulnerability reporting, safe evidence handling and local data boundaries. No reporting address or response-time SLA is invented.
