@@ -14,6 +14,7 @@ on:
       - "examples/nexus/**"
       - "docs/YNIFED_NEXUS_*.md"
       - "docs/decisions/**"
+      - "src/integrations/reaper_federation_main.rpr"
       - ".github/workflows/reaper-nexus-conformance.yml"
       - "AGENTS.md"
       - ".vhs/workstream-map.v1.json"
@@ -93,3 +94,14 @@ jobs:
         run: |
           python -m reaper tests/reaper_federation_contracts.rpr
           python -m reaper --engine vm tests/reaper_federation_contracts.rpr
+
+      - name: Check Reaper federation CLI entry point
+        working-directory: Ynifed
+        run: python -m reaper --check src/integrations/reaper_federation_main.rpr
+      - name: Execute Reaper federation CLI entry point on tree-walk and VM
+        working-directory: Ynifed
+        run: |
+          python -m reaper src/integrations/reaper_federation_main.rpr | tee federation-main.txt
+          grep -qx "YNIFED_REAPER_FEDERATION_APP:READY" federation-main.txt
+          python -m reaper --engine vm src/integrations/reaper_federation_main.rpr | tee federation-main-vm.txt
+          grep -qx "YNIFED_REAPER_FEDERATION_APP:READY" federation-main-vm.txt
