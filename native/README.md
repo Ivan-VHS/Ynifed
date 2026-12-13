@@ -29,3 +29,8 @@ ctest --test-dir build/ynifed-asan --output-on-failure
 ```
 
 GCC and Clang use `-Wall -Wextra -Wpedantic -Werror`; MSVC uses `/W4 /WX`. The native hardening workflow tests GCC, Clang with sanitizers and MSVC. Hardware and target-specific ABI claims remain outside this host-only frontend.
+
+
+## Ynifed Data Language (.ynq)
+
+The separate database-language profile lives in ynifed_db/. It provides bounded C11 parsing, typed field/unit checks, invariant validation and deterministic in-memory PROBE/EXPLAIN. Run it together with the YNI regression suite using make -C native test. It is not the Reaper NQL evaluator and does not provide durable Chronicle storage.
