@@ -1,0 +1,48 @@
+# Ynifed Data Language v0.2 — active-entity schema and bounded SEEK.
+VAULT Commerce VERSION 2
+
+WEAVE Customer
+WEAVE Order
+
+FACET Customer.id UUID ROOT
+FACET Customer.email TEXT SOLO
+FACET Customer.name TEXT REQUIRED
+FACET Customer.age WHOLE REQUIRED
+FACET Customer.active FLAG
+FACET Customer.balance MONEY UAH
+FACET Customer.status ENUM CHOICES active blocked REQUIRED
+FACET Customer.joined MOMENT
+FACET Customer.profile JSON
+
+FACET Order.id UUID ROOT
+FACET Order.customer_id UUID REQUIRED
+FACET Order.total MONEY UAH
+FACET Order.status ENUM CHOICES new paid cancelled REQUIRED
+
+SEAL Customer.identity PRIMARY id
+SEAL Customer.email_key UNIQUE email
+SEAL Customer.name_age COMPOSITE name age
+SEAL Order.identity PRIMARY id
+SEAL Order.customer FOREIGN customer_id -> Customer.id ON_DELETE DENY
+
+BEACON Customer.email_index ON email UNIQUE BTREE
+BEACON Order.status_index ON status HASH
+
+BOND Customer.orders ONE_TO_MANY Order VIA id -> customer_id ON_DELETE CASCADE
+
+VOW Customer.adult age >= 18
+VOW Customer.balance_nonnegative balance >= 0.00 UAH
+
+GRAIN Customer id = "00000000-0000-4000-8000-000000000001" email = "ada@example.test" name = "Ada" age = 37 active = true balance = 1250.50 UAH status = "active" joined = "2026-12-13T08:00:00Z" profile = "{\"tier\":\"gold\"}"
+GRAIN Customer id = "00000000-0000-4000-8000-000000000002" email = "lin@example.test" name = "Lin" age = 22 active = false balance = 42.00 UAH status = "blocked" joined = "2026-12-12T08:00:00Z" profile = "{\"tier\":\"basic\"}"
+GRAIN Order id = "10000000-0000-4000-8000-000000000001" customer_id = "00000000-0000-4000-8000-000000000001" total = 950.00 UAH status = "paid"
+
+SEEK Customer WHERE age >= 21 ORDER BY name ASC LIMIT 10 PROJECT id name email EXPLAIN
+SEEK Order AGGREGATE SUM total
+
+OATH transfer ISOLATION SERIALIZABLE ACID TIMEOUT 5000 MS
+
+ROLE analyst
+GRANT analyst READ Customer id name
+DENY analyst READ Customer email
+MASK analyst Customer email

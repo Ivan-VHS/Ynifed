@@ -32,8 +32,8 @@
     },
     {
       "id": "ynifed-database-language",
-      "artifact": "Ynifed Data Language (.ynq): typed database schema, invariant-governed records and bounded storage probes",
-      "status": "C11 parser, typed predicate-plan representation and deterministic in-memory alpha executor; no durable database engine or Reaper NQL bridge is shipped."
+      "artifact": "Ynifed Data Language (.ynq): v0.1 compatibility syntax plus v0.2 VAULT/WEAVE/FACET/GRAIN schemas, typed values, key and relation contracts, bounded SEEK queries",
+      "status": "C11 .ynq v0.2 alpha adds typed schema/value validation, primary/unique/composite/foreign key checks, BEACON/BOND metadata checks, VOW row contracts, bounded filter/project/order/limit/aggregate queries, OATH contract validation and role-policy metadata. The evaluator is deterministic and in-memory; no physical indexes, durable transaction engine, auth enforcement, replication or graph runtime is claimed."
     }
   ],
   "workstreams": {
@@ -45,7 +45,7 @@
         "typed inter-repository declarations and effect restrictions",
         "native parser conformance and positive/negative language fixtures",
         "Reaper source-level domain contract compatibility",
-        "Ynifed Data Language .ynq grammar, storage value types, invariant checks, PROBE and EXPLAIN conformance"
+        "Ynifed Data Language .ynq v0.1 compatibility plus v0.2 typed schema, identity/key/relation contracts, query evaluation and conformance tests"
       ],
       "path_anchors": [
         "language/",
@@ -81,7 +81,7 @@
         "Six-repository topology with 30 directed non-self relationships",
         "Typed peer contracts, transport/effect rules and evidence maturity ledger",
         "Read-only impact/reachability traces across declared links",
-        "Bounded database-layer .ynq declarations and invariant validation, without Nexus application or NQL plan ownership"
+        "Bounded database-layer .ynq declarations, typed schema, key/relation contracts and in-memory query evaluation; no durable engine or Reaper NQL ownership"
       ],
       "path_anchors": [
         "src/ynifed/",
@@ -120,7 +120,7 @@
     "The 500 MiB bundle limit is a declared resource ceiling; no binary packer or streaming 500 MiB round-trip is claimed.",
     "Keep existing archive IDs, lifecycle, WAL, backups, EVSP compatibility and audit-chain continuity.",
     "New Ynifed Nexus application/domain/contract/query logic is Reaper .rpr only; legacy Python archive and C11 YNI frontend remain compatibility surfaces until parity is proven.",
-    "Ynifed Data Language .ynq is a database/storage-only DSL. Nexus application logic, business contracts, workflows and NQL plans remain Reaper-owned; .ynq is not a durable database engine or a general-purpose peer language."
+    "Ynifed Data Language .ynq remains a database/storage-only DSL. v0.2 adds typed schema, key/relation, query and declarative transaction/access contracts with bounded in-memory evaluation; Nexus application logic, workflows and NQL remain Reaper-owned. Physical indexes, durable ACID execution, auth enforcement, network transport, replication, graph traversal and ETL/analytics runtimes are not claimed."
   ],
   "primary_language_track": "reaper",
   "language_track": {
@@ -134,16 +134,16 @@
       "src/security/secret_metadata.rpr — names-only environment metadata validation",
       "Legacy src/ynifed/ Python archive and native/ C11 YNI frontend remain separate compatibility surfaces",
       "apps/nexus/ynifed_nexus.rpr — runnable CLI catalogue preview over the checked-in manifest",
-      "Ynifed Data Language .ynq — separate database/storage profile for typed values, record invariants and bounded probes; not Nexus business logic or Reaper NQL"
+      "Ynifed Data Language .ynq — separate C11 database/storage profile: v0.1 compatibility parser plus v0.2 VAULT/WEAVE/FACET/GRAIN, typed values, key/relation contracts, VOW, bounded SEEK and declarative OATH/ROLE metadata; not Nexus business logic or Reaper NQL"
     ],
-    "current_status": "Nexus domain and query-plan slices are authored in Reaper .rpr. They are runtime-verified only by the pinned Reaper reference and VM CI workflow. A runnable CLI manifest preview is included. No local directory crawler, remote Git transport, new Reaper-native database, SQL wire adapter or Covenant Studio is shipped in this increment. A separate .ynq database-language alpha provides bounded C11 parsing, typed unit/currency checks, invariant validation, in-memory PROBE and EXPLAIN; it is not the Reaper NQL evaluator.",
-    "next_gap": "Add bounded directory enumeration, HTTP/TLS and secret-handle host capabilities to Reaper; then build local/GitHub read-only enumeration, a durable storage transaction API and end-to-end recovery tests. The .ynq storage DSL still needs a versioned host/storage boundary before it can connect to any future durable Chronicle engine.",
+    "current_status": "Nexus domain and query-plan slices are authored in Reaper .rpr. They are runtime-verified only by the pinned Reaper reference and VM CI workflow. A runnable CLI manifest preview is included. No local directory crawler, remote Git transport, new Reaper-native database, SQL wire adapter or Covenant Studio is shipped in this increment. A separate .ynq v0.2 C11 alpha extends the compatible v0.1 parser with VAULT/WEAVE/FACET/GRAIN, typed fields, keys, foreign references, relationship/index metadata, VOW, bounded SEEK, OATH contracts and role metadata; execution remains in-memory and is not the Reaper NQL evaluator.",
+    "next_gap": "Add bounded directory enumeration, HTTP/TLS and secret-handle host capabilities to Reaper; then build local/GitHub read-only enumeration, a durable storage transaction API and end-to-end recovery tests. The .ynq DSL next needs logical/physical query-plan separation, joins and graph traversal, then a separately reviewed host/storage boundary before any durable Chronicle/WAL/MVCC engine.",
     "not_claimed": [
       "The existing Python SQLite archive and C11 YNI frontend are not Reaper ports.",
       "The NQL v1 slice is a validated plan evaluator, not a textual parser, type checker or SQL adapter.",
       "A normalized manifest validator is not a local/GitHub repository crawler.",
       "No new WAL/MVCC database, PostgreSQL wire protocol, CI merge gate or web/desktop IDE is claimed.",
-      "Ynifed Data Language .ynq is an in-memory database DSL alpha, not Chronicle/WAL/MVCC storage and not an implementation of Reaper-owned NQL or Nexus application behavior."
+      "Ynifed Data Language .ynq v0.2 is a bounded in-memory database-language alpha; OATH and ROLE are declarative contracts, BEACON is metadata, and no physical indexes, durable ACID, auth enforcement, replication, SQL wire protocol or graph/event/analytics runtime is claimed."
     ]
   },
   "language_task_policy": "For language work, inspect the owned source profile and tests, then choose the earliest unimplemented stage that blocks the requested capability. Do not infer execution maturity from a specification, parser, static check or manifest alone; preserve single ownership and versioned interfaces."

@@ -14,7 +14,8 @@
 
 ## Database/storage language
 
-- [Ynifed Data Language v0.1](YNIFED_DATA_LANGUAGE_V0_1.md) — .ynq declarations, typed units/currencies, record invariants, bounded PROBE, EXPLAIN, resource limits and non-claims. This is distinct from Reaper-owned NQL and Chronicle storage.
+- [Ynifed Data Language v0.2](YNIFED_DATA_LANGUAGE_V0_2.md) — VAULT/WEAVE/FACET/GRAIN schema, typed values, identity/key/relation contracts, bounded SEEK queries, OATH contracts, role metadata, limits and explicit non-claims.
+- [Ynifed Data Language v0.1 compatibility profile](YNIFED_DATA_LANGUAGE_V0_1.md) — original DATABASE/ENTITY/FIELD/RECORD/PROBE syntax retained through the same C11 API.
 
 ## Native federation language
 

@@ -70,7 +70,7 @@ jobs:
         run: cmake -S native -B build/native -DYNIFED_ENABLE_SANITIZERS=${{ matrix.sanitizers }} -DYNIFED_C_STANDARD=${{ matrix.c_standard }} -DCMAKE_C_COMPILER=${{ matrix.cc }} -DCMAKE_BUILD_TYPE=Debug
       - name: Static analysis (Clang)
         if: matrix.compiler == 'clang'
-        run: clang --analyze -std=c11 -Wall -Wextra -Wpedantic -I native/include native/src/ynifed.c native/src/main.c native/tests/test_native.c
+        run: clang --analyze -std=c11 -Wall -Wextra -Wpedantic -I native/include -I native/ynifed_db/include native/src/ynifed.c native/src/main.c native/tests/test_native.c native/ynifed_db/src/ynifed_db.c native/ynifed_db/src/ynifed_db_v2.c native/ynifed_db/src/main.c native/ynifed_db/tests/test_ynifed_db.c native/ynifed_db/tests/test_ynifed_db_v2.c
       - name: Build
         run: cmake --build build/native --config Debug --parallel 2
       - name: Test
