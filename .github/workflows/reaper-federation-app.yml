@@ -1,0 +1,71 @@
+name: Reaper federation application
+
+on:
+  pull_request:
+    paths:
+      - "src/integrations/reaper_federation.rpr"
+      - "src/integrations/reaper_federation_main.rpr"
+      - "tests/reaper_federation_contracts.rpr"
+      - ".vhs/tasks/reaper-delivery-ynifed-federation-contracts.json"
+      - ".github/workflows/reaper-federation-app.yml"
+  push:
+    branches: ["feat/**"]
+    paths:
+      - "src/integrations/reaper_federation.rpr"
+      - "src/integrations/reaper_federation_main.rpr"
+      - "tests/reaper_federation_contracts.rpr"
+      - ".github/workflows/reaper-federation-app.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  federation-application:
+    name: Reaper peer-contract application
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Configure Git SHA-256 object format
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Check out Ynifed
+        uses: actions/checkout@v7
+        with:
+          path: Ynifed
+      - name: Check out pinned Reaper toolchain
+        uses: actions/checkout@v7
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: 4cfb0a4bae6edd41d9e111eaa19ef5d23d251e5f
+          path: Reaper
+      - name: Set up Python for Reaper reference runtime
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install pinned Reaper reference runtime
+        working-directory: Reaper
+        run: python -m pip install --disable-pip-version-check --editable .
+      - name: Check Reaper federation modules
+        working-directory: Ynifed
+        run: |
+          python -m reaper --check src/integrations/reaper_federation.rpr
+          python -m reaper --check tests/reaper_federation_contracts.rpr
+          python -m reaper --check src/integrations/reaper_federation_main.rpr
+      - name: Execute Reaper federation contract checks
+        working-directory: Ynifed
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m reaper tests/reaper_federation_contracts.rpr | tee federation-contracts.txt
+          grep -qx "YNIFED_REAPER_FEDERATION:PASS" federation-contracts.txt
+          python -m reaper --engine vm tests/reaper_federation_contracts.rpr | tee federation-contracts-vm.txt
+          grep -qx "YNIFED_REAPER_FEDERATION:PASS" federation-contracts-vm.txt
+      - name: Execute Reaper federation CLI application
+        working-directory: Ynifed
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m reaper src/integrations/reaper_federation_main.rpr | tee federation-app.txt
+          grep -qx "YNIFED_REAPER_FEDERATION_APP:READY" federation-app.txt
+          python -m reaper --engine vm src/integrations/reaper_federation_main.rpr | tee federation-app-vm.txt
+          grep -qx "YNIFED_REAPER_FEDERATION_APP:READY" federation-app-vm.txt
