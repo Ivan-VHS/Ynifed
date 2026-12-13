@@ -2,9 +2,9 @@
 
 ![Ivan-VHS](assets/ivan-vhs-brand.svg)
 
-**Engineering decision archive, YNI repository-graph language and contract-proof compiler prototype.**
+**Engineering decision archive, YNI federation language, Ynifed Data Language and contract-proof compiler prototype.**
 
-Ynifed brings together three related but independently bounded tools: a Python archive for versioned engineering decisions, a C11 language for describing repository identities and relationships, and an alpha compiler prototype that checks supported function contracts.
+Ynifed brings together independently bounded components: the legacy Python decision archive, the C11 YNI federation-manifest language, the database-only Ynifed Data Language (.ynq) alpha, the Reaper-owned Nexus application/query layer and the Ynifed-Core proof compiler. These surfaces have separate owners and execution boundaries.
 
 [![CI](https://github.com/Ivan-VHS/Ynifed/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/Ynifed/actions/workflows/ci.yml)
 [![Native C11 hardening](https://github.com/Ivan-VHS/Ynifed/actions/workflows/native-c11-hardening.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/Ynifed/actions/workflows/native-c11-hardening.yml)
@@ -25,9 +25,11 @@ Run from source with `python desktop/ynifed_desktop.py`.
 |---|---|---|
 | Decision Archive | Store decisions, alternatives, context, lifecycle and source references | Python package with SQLite persistence and versioned exports |
 | YNI v1 | Describe repository identities and typed relationships; validate and trace bounded graphs | C11 lexer, parser, validator and read-only tracer |
+| Ynifed Data Language | Declare typed storage entities, enforce record invariants and run bounded data probes | C11 parser, typed predicates and deterministic in-memory executor for .ynq |
+| Ynifed Nexus | Catalogue, provider/consumer contracts and application-level NQL plans | Reaper .rpr; keep app/domain/query-plan ownership here |
 | Ynifed-Core | Parse a supported .ynf subset and check function contracts | Python frontend and proof engine; optional Z3 adapter |
 
-These components do not share an execution model. The archive is not a compiler runtime. YNI does not fetch repository contents, authenticate with Git hosting, load peer code or mutate remote repositories.
+These components do not share an execution model. The archive is not a compiler runtime. YNI does not fetch repository contents, authenticate with Git hosting, load peer code or mutate remote repositories. .ynq is a storage-language alpha, not the Reaper-owned NQL plan language and not a durable database engine.
 
 ## Install
 
@@ -77,6 +79,18 @@ native/build/ynifed-native trace language/examples/ivan-vhs-federation.yni dak p
 
 YNI traces declared graph relationships with a bounded path depth. It does not inspect repository source code or perform remote repository operations.
 
+## Query typed data with Ynifed Data Language
+
+The database-only .ynq profile declares entities, typed fields, units/currencies, invariants, complete records and PROBE predicates. It rejects invalid records and mismatched units before query execution. EXPLAIN reports the source record, schema version, matched predicates and invariants checked at ingestion.
+
+~~~sh
+make -C native test
+native/build/ynifed-db validate database/examples/portfolio.ynq
+native/build/ynifed-db run database/examples/portfolio.ynq
+~~~
+
+This alpha evaluates bounded, source-loaded records in memory. It is separate from Reaper NQL and does not provide a durable Chronicle backend, WAL, MVCC, distributed transactions, snapshots, subscriptions, query-cost guarantees or privacy budgets.
+
 ## Check a Ynifed-Core module
 
 ~~~sh
@@ -111,6 +125,7 @@ The primary YNI test entry point remains make -C native test.
 - [Proof Engine](docs/PROOF_ENGINE.md)
 - [Compiler bootstrap roadmap](docs/BOOTSTRAP_ROADMAP.md)
 - [YNI language v1](docs/yni_language_v1.md)
+- [Ynifed Data Language v0.1](docs/YNIFED_DATA_LANGUAGE_V0_1.md)
 - [Native federation architecture](docs/native_federation_architecture.md)
 - [Decision archive guide](docs/user_guide.md)
 - [Archive API reference](docs/api_reference.md)
@@ -149,4 +164,4 @@ Run the Reaper CLI catalogue preview with the pinned Reaper toolchain installed:
 python -m reaper apps/nexus/ynifed_nexus.rpr
 ```
 
-The pinned-Reaper workflow checks and executes the regression fixture and CLI preview through the reference interpreter and bytecode VM. This increment does **not** yet provide automatic directory/GitHub discovery, a new durable Reaper database, a SQL/PostgreSQL adapter or Covenant Studio. The existing Python SQLite/archive and C11 YNI code remain compatibility components; they are not described as Reaper ports.
+The pinned-Reaper workflow checks and executes the regression fixture and CLI preview through the reference interpreter and bytecode VM. This increment does **not** yet provide automatic directory/GitHub discovery, a new durable Reaper database, a SQL/PostgreSQL adapter or Covenant Studio. The existing Python SQLite/archive and C11 YNI code remain compatibility components; they are not described as Reaper ports. The separate .ynq alpha is restricted to typed database values and bounded in-memory probes; it does not implement Nexus business logic or NQL.

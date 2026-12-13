@@ -1,0 +1,13 @@
+{
+  "schema": "vhs.task-language-plan.v1",
+  "task_id": "ynifed-data-language-v0-1",
+  "repository": "Ivan-VHS/Ynifed",
+  "task_kind": "code",
+  "primary_workstream": "domain-integration-engineering",
+  "primary_language": "ynifed",
+  "selected_languages": [
+    "c",
+    "ynifed"
+  ],
+  "rationale": "Ynifed Data Language is a scoped database/storage DSL for typed records, units and invariant checks only; C11 implements the bounded parser and in-memory evaluator. Reaper remains authoritative for Nexus application logic, business contracts, workflows and NQL plans."
+}

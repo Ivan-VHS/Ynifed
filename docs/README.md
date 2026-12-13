@@ -12,6 +12,10 @@
 - [Proof Engine](PROOF_ENGINE.md) — verification conditions, solver protocol, soundness boundary and trusted computing base.
 - [Implementation roadmap](BOOTSTRAP_ROADMAP.md) — stages from the Alpha proof slice to native AOT and self-hosting.
 
+## Database/storage language
+
+- [Ynifed Data Language v0.1](YNIFED_DATA_LANGUAGE_V0_1.md) — .ynq declarations, typed units/currencies, record invariants, bounded PROBE, EXPLAIN, resource limits and non-claims. This is distinct from Reaper-owned NQL and Chronicle storage.
+
 ## Native federation language
 
 - [README](../README.md) — product overview, archive adapter, native YNI preview, build and commands.
