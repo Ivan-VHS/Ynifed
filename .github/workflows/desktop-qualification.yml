@@ -56,5 +56,5 @@ jobs:
         shell: pwsh
         run: |
           $python = (Get-Command python).Source
-          & pwsh -NoProfile -File ".dak-qa/tools/desktop-qa/Invoke-WindowQualification.ps1" -FilePath $python -ArgumentList @("desktop/ynifed_desktop.py") -WorkingDirectory (Resolve-Path ".").Path -StartupSeconds 25
+          & pwsh -NoProfile -File ".dak-qa/tools/desktop-qa/Invoke-WindowQualification.ps1" -FilePath $python -ArgumentList @("desktop/ynifed_desktop.py") -WorkingDirectory (Resolve-Path ".").Path -StartupSeconds 25 -WindowTitlePattern '^Ynifed · Decision Archive$'
           if ($LASTEXITCODE -ne 0) { throw "Ynifed live-window qualification failed." }
