@@ -42,11 +42,11 @@ class YnifedWorkbench(tk.Tk):
 
     def _apply_ivhs_theme(self) -> None:
         palette = {
-            "page": "#050505", "surface": "#141414", "raised": "#1F1F1F",
-            "active": "#2E2E2E", "ink": "#0A0A0A", "text": "#FFFFFF",
-            "secondary": "#F5EED6", "muted": "#D4D4D4", "border": "#4A4A4A",
+            "page": "#FCFBF7", "surface": "#FFFFFF", "raised": "#F2F2F0",
+            "active": "#FFF9B0", "ink": "#0A0A0A", "text": "#0A0A0A",
+            "secondary": "#2E2E2E", "muted": "#4A4A4A", "border": "#D4D4D4",
             "accent": "#FFE600", "hover": "#E09F00", "warning": "#FFC400",
-            "selection": "#2E2E2E",
+            "selection": "#FFF9B0",
         }
         self.configure(background=palette["page"])
         self.option_add("*Font", ("Segoe UI", 10))
@@ -60,7 +60,7 @@ class YnifedWorkbench(tk.Tk):
         style.configure("TLabel", background=palette["surface"], foreground=palette["text"])
         style.configure("TLabelFrame", background=palette["surface"], foreground=palette["ink"], bordercolor=palette["border"])
         style.configure("TLabelFrame.Label", background=palette["surface"], foreground=palette["ink"])
-        style.configure("TButton", background=palette["raised"], foreground=palette["text"], bordercolor=palette["border"], padding=(12, 8))
+        style.configure("TButton", background=palette["raised"], foreground=palette["ink"], bordercolor=palette["border"], padding=(14, 10))
         style.map("TButton", background=[("disabled", palette["active"]), ("pressed", palette["hover"]), ("active", palette["active"])], foreground=[("disabled", palette["muted"]), ("active", palette["ink"])])
         style.configure("Accent.TButton", background=palette["accent"], foreground=palette["ink"], bordercolor=palette["accent"], font=("Segoe UI Semibold", 10))
         style.map("Accent.TButton", background=[("pressed", palette["hover"]), ("active", palette["hover"])], foreground=[("disabled", palette["muted"])])
