@@ -120,9 +120,10 @@
       "src/contracts/*.rpr — provider/consumer contract checks and affected-consumer classification",
       "src/query/*.rpr — validated NQL pipeline plan evaluator",
       "src/security/secret_metadata.rpr — names-only environment metadata validation",
-      "Legacy src/ynifed/ Python archive and native/ C11 YNI frontend remain separate compatibility surfaces"
+      "Legacy src/ynifed/ Python archive and native/ C11 YNI frontend remain separate compatibility surfaces",
+      "apps/nexus/ynifed_nexus.rpr — runnable CLI catalogue preview over the checked-in manifest"
     ],
-    "current_status": "Nexus domain and query-plan slices are authored in Reaper .rpr. They are runtime-verified only by the pinned Reaper reference and VM CI workflow. No local directory crawler, remote Git transport, new Reaper-native database, SQL wire adapter or Covenant Studio is shipped in this increment.",
+    "current_status": "Nexus domain and query-plan slices are authored in Reaper .rpr. They are runtime-verified only by the pinned Reaper reference and VM CI workflow. A runnable CLI manifest preview is included. No local directory crawler, remote Git transport, new Reaper-native database, SQL wire adapter or Covenant Studio is shipped in this increment.",
     "next_gap": "Add bounded directory enumeration, HTTP/TLS and secret-handle host capabilities to Reaper; then build local/GitHub read-only enumeration, a durable storage transaction API and end-to-end recovery tests.",
     "not_claimed": [
       "The existing Python SQLite archive and C11 YNI frontend are not Reaper ports.",

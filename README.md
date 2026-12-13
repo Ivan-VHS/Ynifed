@@ -143,4 +143,10 @@ The new Nexus application logic is being built in Reaper `.rpr` modules. The fir
 - [Reaper-only implementation decision](docs/decisions/0001-reaper-only-nexus.md)
 - [Stage 1 implementation report and limitations](docs/YNIFED_NEXUS_STAGE1_REPORT.md)
 
-The pinned-Reaper workflow checks and executes the new fixture through the reference interpreter and bytecode VM. This increment does **not** yet provide automatic directory/GitHub discovery, a new durable Reaper database, a SQL/PostgreSQL adapter or Covenant Studio. The existing Python SQLite/archive and C11 YNI code remain compatibility components; they are not described as Reaper ports.
+Run the Reaper CLI catalogue preview with the pinned Reaper toolchain installed:
+
+```sh
+python -m reaper apps/nexus/ynifed_nexus.rpr
+```
+
+The pinned-Reaper workflow checks and executes the regression fixture and CLI preview through the reference interpreter and bytecode VM. This increment does **not** yet provide automatic directory/GitHub discovery, a new durable Reaper database, a SQL/PostgreSQL adapter or Covenant Studio. The existing Python SQLite/archive and C11 YNI code remain compatibility components; they are not described as Reaper ports.

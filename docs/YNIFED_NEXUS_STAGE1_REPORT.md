@@ -14,7 +14,8 @@
 - Provider/consumer contract validation with required fields, operations and events.
 - Affected-consumer detection and conservative compatibility classification.
 - NQL plan validation/evaluation for filter, dependency edge, historical timestamp bound, order and limit operations.
-- Positive and negative Reaper contract fixture plus a pinned-runtime CI workflow.
+- Runnable Reaper CLI catalogue preview over the checked-in JSON manifest.
+- Positive and negative Reaper contract fixture plus a pinned-runtime CI workflow exercising both tree-walk and VM engines.
 
 ## Not implemented
 
