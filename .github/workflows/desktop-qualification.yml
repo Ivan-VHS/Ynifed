@@ -1,0 +1,60 @@
+name: Ynifed desktop qualification
+
+on:
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "desktop/**"
+      - "src/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - ".github/workflows/desktop-qualification.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "desktop/**"
+      - "src/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - ".github/workflows/desktop-qualification.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-tk-live-window:
+    name: Tk · real window · Per-Monitor-V2 · monitors
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout DAK desktop qualification tools
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/DAK
+          ref: feat/native-desktop-window-qualification
+          path: .dak-qa
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Ynifed desktop and proof dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[proof]"
+
+      - name: Compile desktop source and run repository tests
+        run: |
+          python -m compileall -q desktop src
+          python -m unittest discover -s tests -v
+
+      - name: Inspect the real Ynifed window, DPI and monitor transitions
+        shell: pwsh
+        run: |
+          $python = (Get-Command python).Source
+          & pwsh -NoProfile -File ".dak-qa/tools/desktop-qa/Invoke-WindowQualification.ps1" -FilePath $python -ArgumentList @("desktop/ynifed_desktop.py") -WorkingDirectory (Resolve-Path ".").Path -StartupSeconds 25
+          if ($LASTEXITCODE -ne 0) { throw "Ynifed live-window qualification failed." }
