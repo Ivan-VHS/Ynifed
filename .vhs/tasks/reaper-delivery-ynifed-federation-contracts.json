@@ -1,0 +1,13 @@
+{
+  "schema": "vhs.task-language-plan.v1",
+  "task_id": "reaper-delivery-ynifed-federation-contracts",
+  "repository": "Ivan-VHS/Ynifed",
+  "task_kind": "code",
+  "primary_workstream": "domain-integration-engineering",
+  "primary_language": "reaper",
+  "selected_languages": [
+    "c",
+    "reaper"
+  ],
+  "rationale": "Reaper validates declared peer contracts and read-only impact references without changing Ynifed YNI grammar or its six-member federation."
+}
