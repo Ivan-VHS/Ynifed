@@ -1,5 +1,12 @@
 # Documentation index
 
+## Documentation governance
+
+- [Unified documentation standard](UNIFIED_DOCUMENTATION_STANDARD.md) — shared terminology, evidence and consolidation policy.
+- [Documentation control](DOCUMENTATION_CONTROL.md) — grammar, ABI, runtime and native-boundary gates.
+- [Compression and integrity](DOCUMENTATION_COMPRESSION_STANDARD.md) — lossless documentation editing.
+
+
 ## Shared ecosystem architecture
 
 - [Ivan-VHS ecosystem architecture v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_ECOSYSTEM_ARCHITECTURE_V1.md) — shared ownership, module boundaries, versioned contracts, compatibility and CI rules across the eight repositories.
@@ -11,6 +18,10 @@
 - [Ynifed-Core language specification v0.1](YNIFED_CORE_SPEC_V0_1.md) — lexical rules, grammar, contracts, types, effects, memory, concurrency, FFI, compiler pipeline and target policy.
 - [Proof Engine](PROOF_ENGINE.md) — verification conditions, solver protocol, soundness boundary and trusted computing base.
 - [Implementation roadmap](BOOTSTRAP_ROADMAP.md) — stages from the Alpha proof slice to native AOT and self-hosting.
+
+## Database/storage language
+
+- [Ynifed Data Language v0.1](YNIFED_DATA_LANGUAGE_V0_1.md) — .ynq declarations, typed units/currencies, record invariants, bounded PROBE, EXPLAIN, resource limits and non-claims. This is distinct from Reaper-owned NQL and Chronicle storage.
 
 ## Native federation language
 
