@@ -40,7 +40,7 @@ def capture_decision(
     except (ValueError, YnifedError) as exc:
         raise WorkbenchError("YNI-WB-E001", str(exc)) from exc
     return {"schema": RESULT_SCHEMA, "ok": True, "operation": "capture",
-            "snapshot": _record(snapshot)}
+            "snapshot": snapshot, "record": _record(snapshot)}
 
 
 def list_decisions(storage: Storage, project: str | None = None) -> dict[str, Any]:
@@ -54,7 +54,8 @@ def list_decisions(storage: Storage, project: str | None = None) -> dict[str, An
         "operation": "list",
         "project": project,
         "count": len(snapshots),
-        "snapshots": [_record(item) for item in snapshots],
+        "snapshots": snapshots,
+        "records": [_record(item) for item in snapshots],
     }
 
 
@@ -69,7 +70,7 @@ def load_decision(storage: Storage, snapshot_id: str) -> dict[str, Any]:
     except (OSError, ValueError, YnifedError) as exc:
         raise WorkbenchError("YNI-WB-E004", str(exc)) from exc
     return {"schema": RESULT_SCHEMA, "ok": True, "operation": "show",
-            "snapshot": _record(snapshot), "revisions": revisions}
+            "snapshot": snapshot, "record": _record(snapshot), "revisions": revisions}
 
 
 def evolve_decision(
@@ -88,7 +89,7 @@ def evolve_decision(
     except (OSError, ValueError, YnifedError) as exc:
         raise WorkbenchError("YNI-WB-E001", str(exc)) from exc
     return {"schema": RESULT_SCHEMA, "ok": True, "operation": "evolve",
-            "snapshot": _record(snapshot)}
+            "snapshot": snapshot, "record": _record(snapshot)}
 
 
 __all__ = [
