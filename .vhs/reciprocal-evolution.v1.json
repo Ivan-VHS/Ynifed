@@ -1,0 +1,39 @@
+{
+  "schema": "vhs.reciprocal-evolution.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/Ynifed",
+  "canonical_policy": "https://github.com/Ivan-VHS/Reaper/blob/main/docs/RECIPROCAL_REPOSITORY_LANGUAGE_EVOLUTION_V1.md",
+  "local_policy": "docs/RECIPROCAL_REPOSITORY_LANGUAGE_EVOLUTION_V1.md",
+  "language_owner": "reaper-contracts; no-independent-executable-language",
+  "language_maturity": "contract_only",
+  "reciprocal_directions": [
+    "repository_to_language",
+    "language_to_repository"
+  ],
+  "task_policy": "mandatory_assess_and_distill",
+  "evolution_policy": "when_a_missing_language_capability_blocks_sound_native_implementation_evolve_the_owning_language_in_the_same_task_where_feasible",
+  "repository_to_language": [
+    "Decision state, provenance, temporal diff, lifecycle and evidence relationships enrich Reaper's source-level workflow contracts, snapshot APIs and typed data models.",
+    "Stable domain invariants are distilled; user rationale and recorded facts remain data."
+  ],
+  "language_to_repository": [
+    "Reaper's typed contracts, deterministic snapshots, reconciliation and explicit source lineage become native capture and review workflows.",
+    "Any host adapter remains a documented compatibility boundary until a native replacement passes parity tests."
+  ],
+  "preservation": [
+    "Do not treat .yni/.ynf records as an executable general-purpose language or add a new runtime merely to satisfy this standard.",
+    "Do not alter historical decisions, evidence or source provenance through a language migration.",
+    "Keep adapters inspectable, deterministic and replaceable; no implicit network or external side effects."
+  ],
+  "transfer_gates": [
+    "single_owner",
+    "purpose_fit",
+    "maturity_evidence",
+    "compatibility",
+    "versioned_peer_contract_when_cross_repository",
+    "bounded_effects",
+    "positive_negative_boundary_tests",
+    "provenance_and_migration_parity"
+  ],
+  "no_transfer_policy": "record_reason; do_not_invent_a_language_or_duplicate_ownership"
+}
