@@ -8,6 +8,13 @@
     "role": "Decision context archive, temporal graph, source bindings and audit trail",
     "ownership": "Ynifed owns decision snapshots, alternatives, lifecycle transitions, temporal relationships, archive records and audit verification."
   },
+  "canonical_mesh": {
+    "repository": "Ivan-VHS/DAK",
+    "path": "federation/ivan-vhs-ecosystem-mesh.v1.json",
+    "url": "https://github.com/Ivan-VHS/DAK/blob/main/federation/ivan-vhs-ecosystem-mesh.v1.json",
+    "operator": "A^4",
+    "runtime_status": "architecture-analysis-only"
+  },
   "exports": [
     {
       "id": "ynifed.decision-snapshot",
@@ -57,12 +64,6 @@
       "status": "specified_not_runtime_certified"
     },
     {
-      "peer": "kaskad",
-      "capability": "Claim IDs, proof status and source provenance as read-only context",
-      "channel": "Stable IDs + local context reference",
-      "status": "specified_not_runtime_certified"
-    },
-    {
       "peer": "memento",
       "capability": "Task/sticker links and user-managed reminder references",
       "channel": "Local artifact/panel handoff",
@@ -76,9 +77,7 @@
       "peer_to_this": "User-selected repository, commit, PR and test references",
       "channel": "Local context handoff",
       "status": "specified_not_runtime_certified",
-      "guardrails": [
-        "No silent snapshot creation, Git ref mutation or remote sync."
-      ]
+      "guardrails": ["No silent snapshot creation, Git ref mutation or remote sync."]
     },
     {
       "peer": "reaper",
@@ -86,9 +85,7 @@
       "peer_to_this": "Source spans, diagnostic IDs and change-context references",
       "channel": "Local source binding",
       "status": "specified_not_runtime_certified",
-      "guardrails": [
-        "Ynifed remains authoritative for decision lifecycle."
-      ]
+      "guardrails": ["Ynifed remains authoritative for decision lifecycle."]
     },
     {
       "peer": "pytyliki",
@@ -96,9 +93,7 @@
       "peer_to_this": "Benchmark-run IDs, configuration and result provenance",
       "channel": "Local context handoff",
       "status": "specified_not_runtime_certified",
-      "guardrails": [
-        "Measurements are immutable observations; decisions remain user-owned."
-      ]
+      "guardrails": ["Measurements are immutable observations; decisions remain user-owned."]
     },
     {
       "peer": "oplague",
@@ -106,9 +101,7 @@
       "peer_to_this": "Inspection case IDs, package snapshots and evidence digests",
       "channel": "Local context handoff",
       "status": "specified_not_runtime_certified",
-      "guardrails": [
-        "No install/repair action is exposed through the archive."
-      ]
+      "guardrails": ["No install/repair action is exposed through the archive."]
     },
     {
       "peer": "ventusample",
@@ -116,19 +109,7 @@
       "peer_to_this": "Creative-session decisions, preset/seed references and render provenance",
       "channel": "Local context handoff",
       "status": "specified_not_runtime_certified",
-      "guardrails": [
-        "Creative state is not silently rewritten by decision-history tooling."
-      ]
-    },
-    {
-      "peer": "kaskad",
-      "this_to_peer": "Decision trail and rationale references",
-      "peer_to_this": "Claim IDs, proof status and source provenance as read-only context",
-      "channel": "Stable IDs + local context reference",
-      "status": "specified_not_runtime_certified",
-      "guardrails": [
-        "Decision lifecycle cannot alter axioms, theorem statements or evidence status."
-      ]
+      "guardrails": ["Creative state is not silently rewritten by decision-history tooling."]
     },
     {
       "peer": "memento",
@@ -136,11 +117,22 @@
       "peer_to_this": "Task/sticker links and user-managed reminder references",
       "channel": "Local artifact/panel handoff",
       "status": "specified_not_runtime_certified",
-      "guardrails": [
-        "No implicit transition of either system's lifecycle."
-      ]
+      "guardrails": ["No implicit transition of either system's lifecycle."]
     }
   ],
+  "excluded_direct_peers": [
+    {
+      "peer": "kaskad",
+      "reason": "Kaskad mathematical artifacts are exchanged with Reaper only. No direct Ynifed-Kaskad runtime, build, native ABI, or proof-authority path is admitted."
+    }
+  ],
+  "local_federation_boundary": {
+    "source": "Reaper/federation/ivan-vhs-six-repo.v1.rpr",
+    "node_count": 6,
+    "directed_non_self_pair_count": 30,
+    "read_only_path_semantics": true,
+    "changed_by_system_mesh_profile": false
+  },
   "global_guardrails": [
     "This repository remains the authority for its own implementation, contract, data and release.",
     "Exchange only versioned, provenance-bearing artifacts or explicitly invoked local calls.",
