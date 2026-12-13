@@ -5,61 +5,145 @@
   "repository": "Ivan-VHS/Ynifed",
   "primary_workstream": "domain-integration-engineering",
   "language_surfaces": [
-    {"id": "reaper-contracts", "artifact": "Reaper source-level contracts for the decision archive domain", "status": "Source-level checks only; native Reaper parser/runtime execution is not claimed."},
-    {"id": "ynifed-native-federation-language", "artifact": "Ynifed Inter-Repository Contract Language (YNI) declarative .yni manifests", "status": "Bounded domain-specific DSL for topology, typed contracts, evidence maturity and read-only impact traces; not a general-purpose language."},
-    {"id": "ynifed-c11-frontend", "artifact": "C11 native lexer, parser, validator and graph tracer for YNI", "status": "Compiles and executes local validation and graph traversal; no network, peer-code execution or privileged effects."},
-    {"id": "archive-compatibility-adapter", "artifact": "Existing decision archive, SQLite and filesystem/Git compatibility adapters", "status": "Existing adapter behavior and persistence compatibility remain separately tested; this phase does not claim a complete C migration."}
+    {
+      "id": "reaper-contracts",
+      "artifact": "Reaper source-level contracts for the decision archive domain",
+      "status": "Source-level checks only; native Reaper parser/runtime execution is not claimed."
+    },
+    {
+      "id": "ynifed-native-federation-language",
+      "artifact": "Ynifed Inter-Repository Contract Language (YNI) declarative .yni manifests",
+      "status": "Bounded domain-specific DSL for topology, typed contracts, evidence maturity and read-only impact traces; not a general-purpose language."
+    },
+    {
+      "id": "ynifed-c11-frontend",
+      "artifact": "C11 native lexer, parser, validator and graph tracer for YNI",
+      "status": "Compiles and executes local validation and graph traversal; no network, peer-code execution or privileged effects."
+    },
+    {
+      "id": "archive-compatibility-adapter",
+      "artifact": "Existing decision archive, SQLite and filesystem/Git compatibility adapters",
+      "status": "Existing adapter behavior and persistence compatibility remain separately tested; this phase does not claim a complete C migration."
+    },
+    {
+      "id": "reaper-nexus-application",
+      "artifact": "New Ynifed Nexus catalogue, contract and NQL plan behavior authored in Reaper .rpr",
+      "status": "Partial Reaper implementation; pinned reference-runtime and VM CI evidence required; no directory/network/database server capability claimed."
+    },
+    {
+      "id": "ynifed-database-language",
+      "artifact": "Ynifed Data Language (.ynq): typed database schema, invariant-governed records and bounded storage probes",
+      "status": "C11 parser, typed predicate-plan representation and deterministic in-memory alpha executor; no durable database engine or Reaper NQL bridge is shipped."
+    }
   ],
   "workstreams": {
     "language-engineering": {
       "role": "supporting",
-      "owner": "Reaper owns the general language federation and policy; Ynifed owns only the bounded YNI manifest grammar and semantics.",
-      "scope": ["YNI v1 grammar, tokenizer, parser and diagnostics", "typed inter-repository declarations and effect restrictions", "native parser conformance and positive/negative language fixtures", "Reaper source-level domain contract compatibility"],
-      "path_anchors": ["language/", "native/", "docs/yni_language_v1.md", "docs/reaper_language_design.md"],
-      "delegates": ["Ivan-VHS/Reaper for general language semantics and federation policy"]
+      "owner": "Reaper remains the general-purpose language and application-policy owner. Ynifed owns the bounded YNI manifest grammar and the separate database/storage-only .ynq DSL; neither replaces Reaper.",
+      "scope": [
+        "YNI v1 grammar, tokenizer, parser and diagnostics",
+        "typed inter-repository declarations and effect restrictions",
+        "native parser conformance and positive/negative language fixtures",
+        "Reaper source-level domain contract compatibility",
+        "Ynifed Data Language .ynq grammar, storage value types, invariant checks, PROBE and EXPLAIN conformance"
+      ],
+      "path_anchors": [
+        "language/",
+        "native/",
+        "docs/yni_language_v1.md",
+        "docs/reaper_language_design.md",
+        "native/ynifed_db/",
+        "database/"
+      ],
+      "delegates": [
+        "Ivan-VHS/Reaper for general language semantics and federation policy"
+      ]
     },
     "hardware-native-engineering": {
       "role": "not-applicable",
       "owner": "No hardware, firmware, driver or OS implementation ownership",
-      "scope": ["Record peer ownership and read-only evidence as declarations; do not access or mutate hardware"],
+      "scope": [
+        "Record peer ownership and read-only evidence as declarations; do not access or mutate hardware"
+      ],
       "path_anchors": [],
-      "delegates": ["Ivan-VHS/Pytyliki for native hardware implementation", "Ivan-VHS/OPlague for read-only device and driver evidence", "Ivan-VHS/DAK for OS, kernel, boot and device integration"]
+      "delegates": [
+        "Ivan-VHS/Pytyliki for native hardware implementation",
+        "Ivan-VHS/OPlague for read-only device and driver evidence",
+        "Ivan-VHS/DAK for OS, kernel, boot and device integration"
+      ]
     },
     "domain-integration-engineering": {
       "role": "primary",
       "owner": "Ynifed",
-      "scope": ["Decision snapshots, alternatives, lifecycle and temporal relations", "Context bindings, audit chain, archives, backups and reproducible export", "Six-repository topology with 30 directed non-self relationships", "Typed peer contracts, transport/effect rules and evidence maturity ledger", "Read-only impact/reachability traces across declared links"],
-      "path_anchors": ["src/ynifed/", "src/analysis/", "src/analytics/", "src/integrations/", "src/maintenance/", "src/security/", "language/", "tests/", "docs/"],
-      "delegates": ["Ivan-VHS/Reaper for federation policy and Reaper source-level workflow contracts", "Peer repositories remain owners of their own implementations and interface evidence"]
+      "scope": [
+        "Decision snapshots, alternatives, lifecycle and temporal relations",
+        "Context bindings, audit chain, archives, backups and reproducible export",
+        "Six-repository topology with 30 directed non-self relationships",
+        "Typed peer contracts, transport/effect rules and evidence maturity ledger",
+        "Read-only impact/reachability traces across declared links",
+        "Bounded database-layer .ynq declarations and invariant validation, without Nexus application or NQL plan ownership"
+      ],
+      "path_anchors": [
+        "src/ynifed/",
+        "src/analysis/",
+        "src/analytics/",
+        "src/integrations/",
+        "src/maintenance/",
+        "src/security/",
+        "language/",
+        "tests/",
+        "docs/",
+        "native/ynifed_db/",
+        "database/"
+      ],
+      "delegates": [
+        "Ivan-VHS/Reaper for federation policy and Reaper source-level workflow contracts",
+        "Peer repositories remain owners of their own implementations and interface evidence"
+      ]
     }
   },
   "hardware_intent_route": {
     "default_primary_repository": "Ivan-VHS/Pytyliki",
     "default_primary_language": "pytyliki",
     "local_role": "Ynifed records the decision, relationship and evidence; it never implements hardware changes or initiates device operations.",
-    "handoff_conditions": ["Send implementation to Pytyliki and OS-target integration to DAK when applicable.", "Send read-only device/driver inventory to OPlague.", "Keep VentuSample's audio-domain algorithms in VentuSample and Kaskad's cross-repository scope mathematical only.", "Preserve durable records and provenance without claiming Ynifed executes hardware operations."]
+    "handoff_conditions": [
+      "Send implementation to Pytyliki and OS-target integration to DAK when applicable.",
+      "Send read-only device/driver inventory to OPlague.",
+      "Keep VentuSample's audio-domain algorithms in VentuSample and Kaskad's cross-repository scope mathematical only.",
+      "Preserve durable records and provenance without claiming Ynifed executes hardware operations."
+    ]
   },
   "guardrails": [
     "YNI is a bounded declarative DSL, not a general-purpose fifth language and not a shared peer runtime.",
     "The C11 front end validates local manifests and computes read-only graph routes only; it performs no remote access or peer-code execution.",
     "A penetration declaration is an auditable reachability/impact trace, never an access attempt or privilege grant.",
     "The 500 MiB bundle limit is a declared resource ceiling; no binary packer or streaming 500 MiB round-trip is claimed.",
-    "Keep existing archive IDs, lifecycle, WAL, backups, EVSP compatibility and audit-chain continuity."
+    "Keep existing archive IDs, lifecycle, WAL, backups, EVSP compatibility and audit-chain continuity.",
+    "New Ynifed Nexus application/domain/contract/query logic is Reaper .rpr only; legacy Python archive and C11 YNI frontend remain compatibility surfaces until parity is proven.",
+    "Ynifed Data Language .ynq is a database/storage-only DSL. Nexus application logic, business contracts, workflows and NQL plans remain Reaper-owned; .ynq is not a durable database engine or a general-purpose peer language."
   ],
-  "primary_language_track": "ynifed",
+  "primary_language_track": "reaper",
   "language_track": {
-    "id": "ynifed",
-    "display_name": "Ynifed",
-    "intended_identity": "decision_context_language",
+    "id": "reaper",
+    "display_name": "Reaper",
+    "intended_identity": "general_purpose_systems_language",
     "source_surfaces": [
-      "Decision-context model and host CLI (no independent source extension yet)",
-      "Reaper .rpr domain contracts hosted in the repository; Reaper remains the language owner"
+      "src/catalog/*.rpr — bounded entity model, normalized manifest validation, identity and dependency graph checks",
+      "src/contracts/*.rpr — provider/consumer contract checks and affected-consumer classification",
+      "src/query/*.rpr — validated NQL pipeline plan evaluator",
+      "src/security/secret_metadata.rpr — names-only environment metadata validation",
+      "Legacy src/ynifed/ Python archive and native/ C11 YNI frontend remain separate compatibility surfaces",
+      "apps/nexus/ynifed_nexus.rpr — runnable CLI catalogue preview over the checked-in manifest",
+      "Ynifed Data Language .ynq — separate database/storage profile for typed values, record invariants and bounded probes; not Nexus business logic or Reaper NQL"
     ],
-    "current_status": "Decision snapshots, temporal relations, archive, audit and host I/O are implemented in the existing project; an independent Ynifed grammar, parser and runtime are not shipped. Python remains the documented SQLite/filesystem/Git host adapter.",
-    "next_gap": "If the independent language track is to become executable, specify a minimal grammar and temporal/decision semantics first, then implement parser, typed model and conformance without replacing the durable archive.",
+    "current_status": "Nexus domain and query-plan slices are authored in Reaper .rpr. They are runtime-verified only by the pinned Reaper reference and VM CI workflow. A runnable CLI manifest preview is included. No local directory crawler, remote Git transport, new Reaper-native database, SQL wire adapter or Covenant Studio is shipped in this increment. A separate .ynq database-language alpha provides bounded C11 parsing, typed unit/currency checks, invariant validation, in-memory PROBE and EXPLAIN; it is not the Reaper NQL evaluator.",
+    "next_gap": "Add bounded directory enumeration, HTTP/TLS and secret-handle host capabilities to Reaper; then build local/GitHub read-only enumeration, a durable storage transaction API and end-to-end recovery tests. The .ynq storage DSL still needs a versioned host/storage boundary before it can connect to any future durable Chronicle engine.",
     "not_claimed": [
-      "Reaper .rpr files in this repository are not a Ynifed parser/runtime.",
-      "Ynifed records native/hardware decisions but does not implement hardware access."
+      "The existing Python SQLite archive and C11 YNI frontend are not Reaper ports.",
+      "The NQL v1 slice is a validated plan evaluator, not a textual parser, type checker or SQL adapter.",
+      "A normalized manifest validator is not a local/GitHub repository crawler.",
+      "No new WAL/MVCC database, PostgreSQL wire protocol, CI merge gate or web/desktop IDE is claimed.",
+      "Ynifed Data Language .ynq is an in-memory database DSL alpha, not Chronicle/WAL/MVCC storage and not an implementation of Reaper-owned NQL or Nexus application behavior."
     ]
   },
   "language_task_policy": "For language work, inspect the owned source profile and tests, then choose the earliest unimplemented stage that blocks the requested capability. Do not infer execution maturity from a specification, parser, static check or manifest alone; preserve single ownership and versioned interfaces."
