@@ -182,10 +182,10 @@ def _run(args: argparse.Namespace, db: Storage) -> int:
     if args.command == "capture":
         result = capture_decision(db, args.content, args.author, args.project, args.emotion)
         snap = result["snapshot"]
-        print(f"Snapshot created: {snap['snapshot_id']}")
-        print(f"Project: {snap['project_context']}")
-        if snap["emotional_markers"]:
-            print("Emotions: " + ", ".join(sorted(snap["emotional_markers"])))
+        print(f"Snapshot created: {snap.snapshot_id}")
+        print(f"Project: {snap.project_context}")
+        if snap.emotional_markers:
+            print("Emotions: " + ", ".join(sorted(snap.emotional_markers)))
         return 0
 
     if args.command == "branch":
@@ -231,13 +231,13 @@ def _run(args: argparse.Namespace, db: Storage) -> int:
         result = evolve_decision(db, args.snapshot_id, args.new_content,
                                  args.expected_version, args.emotion)
         snap = result["snapshot"]
-        print(f"Snapshot evolved: {snap['snapshot_id']} (version {snap['version']})")
-        print(f"Updated timestamp: {snap['timestamp_modified']}")
+        print(f"Snapshot evolved: {snap.snapshot_id} (version {snap.version})")
+        print(f"Updated timestamp: {snap.timestamp_modified}")
         return 0
 
     if args.command == "show":
         result = load_decision(db, args.snapshot_id)
-        document = result["snapshot"]
+        document = result["snapshot"].to_dict()
         document["revisions"] = result["revisions"]
         print(json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True))
         return 0
