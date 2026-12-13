@@ -7,6 +7,28 @@ from datetime import datetime
 from pathlib import Path
 import sqlite3
 import sys
+import ctypes
+
+
+def _enable_windows_per_monitor_v2() -> None:
+    """Set the process DPI context before Tk creates its first native window."""
+    if os.name != "nt":
+        return
+    try:
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        setter = user32.SetProcessDpiAwarenessContext
+        setter.argtypes = [ctypes.c_void_p]
+        setter.restype = ctypes.c_bool
+        if not setter(ctypes.c_void_p(-4)):  # DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+            error = ctypes.get_last_error()
+            if error != 5:  # ERROR_ACCESS_DENIED: already set by an executable manifest.
+                raise OSError(error, "SetProcessDpiAwarenessContext failed")
+    except AttributeError as exc:
+        raise RuntimeError("This Windows build requires the Per-Monitor-V2 DPI API.") from exc
+
+
+_enable_windows_per_monitor_v2()
+
 import tkinter as tk
 from tkinter import messagebox, simpledialog, ttk
 from tkinter.scrolledtext import ScrolledText
