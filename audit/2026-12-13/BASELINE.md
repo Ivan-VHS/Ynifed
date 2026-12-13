@@ -54,3 +54,8 @@ Added `SECURITY.md` in this audit branch to define private vulnerability reporti
 ## Security policy
 
 - Added `SECURITY.md` in this audit branch for private vulnerability reporting, safe evidence handling and local data boundaries. No reporting address or response-time SLA is invented.
+
+
+## Technical debt register
+
+See [`DEBT_REGISTER.md`](DEBT_REGISTER.md) for confirmed P1 blockers, P2 follow-up work and the evidence boundary for P0/P3 classification.
