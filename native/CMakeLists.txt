@@ -19,6 +19,10 @@ target_include_directories(ynifed PUBLIC include)
 add_executable(ynifed-native src/main.c)
 target_link_libraries(ynifed-native PRIVATE ynifed)
 
+if(WIN32)
+    add_subdirectory(shell)
+endif()
+
 if(BUILD_TESTING)
     add_executable(ynifed-native-tests tests/test_native.c)
     target_link_libraries(ynifed-native-tests PRIVATE ynifed)
