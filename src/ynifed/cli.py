@@ -21,6 +21,7 @@ from .insights import (
     render_project_signals_html,
 )
 from .storage import Storage
+from .workbench import capture_decision, evolve_decision, list_decisions, load_decision
 
 
 def _add_db_argument(parser: argparse.ArgumentParser) -> None:
@@ -179,11 +180,12 @@ def _write_atomic(path: str, payload: str) -> None:
 
 def _run(args: argparse.Namespace, db: Storage) -> int:
     if args.command == "capture":
-        snap = db.capture_snapshot(args.content, args.author, args.project, args.emotion)
-        print(f"Snapshot created: {snap.snapshot_id}")
-        print(f"Project: {snap.project_context}")
-        if snap.emotional_markers:
-            print("Emotions: " + ", ".join(sorted(snap.emotional_markers)))
+        result = capture_decision(db, args.content, args.author, args.project, args.emotion)
+        snap = result["snapshot"]
+        print(f"Snapshot created: {snap['snapshot_id']}")
+        print(f"Project: {snap['project_context']}")
+        if snap["emotional_markers"]:
+            print("Emotions: " + ", ".join(sorted(snap["emotional_markers"])))
         return 0
 
     if args.command == "branch":
@@ -199,7 +201,7 @@ def _run(args: argparse.Namespace, db: Storage) -> int:
         return 0
 
     if args.command == "timeline":
-        snapshots = db.load_all_snapshots(args.project)
+        snapshots = list_decisions(db, args.project)["snapshots"]
         if args.format == "json":
             print(db.export_json(args.project), end="")
             return 0
@@ -226,17 +228,17 @@ def _run(args: argparse.Namespace, db: Storage) -> int:
         return 0
 
     if args.command == "evolve":
-        snap = db.evolve(args.snapshot_id, args.new_content, args.expected_version, args.emotion)
-        print(f"Snapshot evolved: {snap.snapshot_id} (version {snap.version})")
-        print(f"Updated timestamp: {snap.timestamp_modified}")
+        result = evolve_decision(db, args.snapshot_id, args.new_content,
+                                 args.expected_version, args.emotion)
+        snap = result["snapshot"]
+        print(f"Snapshot evolved: {snap['snapshot_id']} (version {snap['version']})")
+        print(f"Updated timestamp: {snap['timestamp_modified']}")
         return 0
 
     if args.command == "show":
-        snap = db.load_snapshot(args.snapshot_id)
-        if snap is None:
-            raise YnifedError(f"snapshot not found: {args.snapshot_id}")
-        document = snap.to_dict()
-        document["revisions"] = db.revision_history(args.snapshot_id)
+        result = load_decision(db, args.snapshot_id)
+        document = result["snapshot"]
+        document["revisions"] = result["revisions"]
         print(json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True))
         return 0
 
