@@ -44,3 +44,8 @@ The CSV lists every tracked file in the captured tree. Owner area and role are p
 ## Main-branch protection remediation
 
 - P1: [#90 — enforce default-branch review and required CI protection](https://github.com/Ivan-VHS/Ynifed/issues/90). This issue is an administrator action; branch protection/ruleset writes are not available through the connected GitHub integration in this session.
+
+
+## Security policy
+
+Added `SECURITY.md` in this audit branch to define private vulnerability reporting, safe evidence handling and project-specific security invariants. GitHub private vulnerability reporting is conditional: use it only when the repository setting is enabled; no contact address or response-time guarantee is invented.
