@@ -2,26 +2,36 @@ name: Ivan-VHS Brand Integrity
 
 on:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ivhs-brand-integrity-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  portfolio-brand:
-    name: Verify parent identity lockup
+  verify:
+    name: Verify portfolio identity
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Configure Git SHA-256 object format
         run: git config --global init.defaultObjectFormat sha256
+
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
-          ref: ${{ github.ref }}
-      - name: Audit all first-party files for non-canonical branding
+          persist-credentials: false
+
+      - name: Audit first-party files for non-canonical branding
         run: python3 .github/scripts/check_ivan_vhs_brand.py
-      - name: Verify Ivan-VHS lockup and README wiring
+
+      - name: Verify parent lockup and README wiring
         shell: bash
         run: |
           set -euo pipefail
@@ -35,3 +45,6 @@ jobs:
           grep -Fq 'assets/ivan-vhs-brand.svg' README.md
           grep -Fq 'Ivan-VHS brand standard' README.md
           grep -Fq '## Ivan-VHS portfolio identity (mandatory)' AGENTS.md
+
+      - name: Verify portfolio identity and public surfaces
+        run: python3 scripts/verify_ivhs_brand.py
