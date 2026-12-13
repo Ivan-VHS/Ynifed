@@ -18,6 +18,16 @@ This profile turns the repository-wide 0→100 engineering standard into a local
 
 Build and test commands remain owned by the project getting-started guide and native CI workflows. This profile deliberately does not invent replacement commands or claim that a command was run locally.
 
+## Living knowledge engine
+
+The local knowledge layer connects the archive, languages and federation contracts:
+
+- [Knowledge map](KNOWLEDGE_MAP.md) — reading routes and subsystem ownership.
+- [Document graph](../.knowledge/graph.json), [learning paths](../.knowledge/curriculum.yaml) and [glossary](../.knowledge/glossary.toml).
+- [Knowledge CLI](../tools/repository_knowledge.py) — dependency-light graph validation and offline Markdown search.
+
+Run `python tools/repository_knowledge.py verify` to check the local knowledge contracts. The learning-path file is valid YAML 1.2 in JSON-subset form. The graph does not promote a listed component or federation entry into a production-readiness claim.
+
 ## Project map
 
 The directories below are the current architectural landmarks, not a mandate to flatten or rename the codebase:
