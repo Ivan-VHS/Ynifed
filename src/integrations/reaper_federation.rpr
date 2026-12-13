@@ -1,0 +1,42 @@
+# Reaper-facing federation contracts for Ynifed.
+# Ynifed retains ownership of YNI manifests, graph semantics and archive storage.
+# These functions validate declared peer links only; they perform no network I/O.
+export make FEDERATION_EFFECTS := ["contract.read", "evidence.read", "snapshot.reference"]
+export make FEDERATION_RECORD_SCHEMA := "ynifed.reaper-peer-contract.v1"
+
+export craft peer_contract_valid(record) {
+    when kind(record) != "list" or size(record) != 6 { yield false }
+    when kind(record[0]) != "text" or kind(record[1]) != "text" or kind(record[2]) != "text" { yield false }
+    when kind(record[3]) != "list" or kind(record[4]) != "boolean" or kind(record[5]) != "text" { yield false }
+    when record[0] == "" or record[1] == "" or record[2] == "" or record[5] == "" { yield false }
+    when record[4] != false { yield false }
+    each effect in record[3] {
+        when kind(effect) != "text" or not contains(FEDERATION_EFFECTS, effect) { yield false }
+    }
+    yield true
+}
+
+export craft peer_link_valid(source, target, contract_id, effect) {
+    when kind(source) != "text" or kind(target) != "text" or kind(contract_id) != "text" or kind(effect) != "text" { yield false }
+    when source == "" or target == "" or contract_id == "" { yield false }
+    when source == target { yield false }
+    yield contains(FEDERATION_EFFECTS, effect)
+}
+
+export craft peer_contract_set_valid(records) {
+    when kind(records) != "list" or size(records) > 64 { yield false }
+    vary seen := []
+    each record in records {
+        when not peer_contract_valid(record) { yield false }
+        when contains(seen, record[0]) { yield false }
+        change seen := push(seen, record[0])
+    }
+    yield true
+}
+
+export craft impact_trace_admission(source, target, contract_id, evidence_available) {
+    when kind(evidence_available) != "boolean" { yield "deny-invalid-evidence-state" }
+    when not peer_link_valid(source, target, contract_id, "evidence.read") { yield "deny-invalid-peer-link" }
+    when evidence_available != true { yield "unknown-evidence-not-a-pass" }
+    yield "admit-read-only-impact-trace"
+}
