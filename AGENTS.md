@@ -103,3 +103,12 @@ Use **Ivan-VHS** as the exact visible parent-brand wordmark on first-party repos
 - New Reaper code must use only documented, supported builtins and explicit host effects. The current language profile has no general directory enumeration or HTTP/TLS client; never fake local/GitHub crawling or claim remote-source coverage without a tested host adapter.
 - Normalized manifest intake is read-only. Store environment-variable names only; never store or emit credential values. Resource and graph traversal exhaustion must fail closed.
 - Keep the database engine, event log, SQL adapter, PostgreSQL protocol, IDE and repository-host connectors marked unimplemented until their Reaper implementation and clean-checkout tests actually exist.
+
+
+## User-authorized Ynifed Data Language database-only scope (2026-12-13)
+
+- The separate .ynq profile is allowed only for the database/storage language surface: typed stored-value declarations, explicit units/currencies, record completeness, local invariant enforcement, bounded in-memory probes and source-level result explanation.
+- This is not a new application-language track. The accepted Reaper-only Nexus rule above continues to own catalogue behavior, business predicates, provider/consumer contract policy, workflows, NQL plan semantics and application orchestration.
+- .ynq is not Reaper NQL and must not add a parallel implementation of Nexus catalogue/query-plan behavior. Any future bridge must be a versioned storage interface consumed by Reaper, not a transfer of application ownership.
+- The current C11 implementation is an executable in-memory alpha, not a durable database engine. Do not claim WAL, MVCC, persistent transactions, distributed consistency, Chronicle implementation, snapshot/replay or production readiness without separate source and recovery evidence.
+- Keep the .yni federation manifest language, .ynf proof profile, Reaper .rpr modules and legacy Python archive distinct. Do not rename, merge or rewrite these surfaces as part of .ynq.

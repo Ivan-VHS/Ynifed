@@ -96,3 +96,10 @@ The first event implementation may be an in-process ordered queue. A durable eve
 7. **Expanded discovery:** additional repository hosts and artifact types, provenance, ownership and license evidence.
 
 A phase is complete only when its acceptance tests pass from a clean checkout. A document, manifest, static contract check or UI mock-up alone does not complete a phase.
+
+
+## Database language boundary — Ynifed Data Language
+
+The separate user-authorized .ynq profile is a database/storage-language experiment. It defines typed storage fields, explicit units/currencies, record completeness, local invariants, bounded record probes and source-oriented EXPLAIN. Its current C11 alpha parses and evaluates finite records embedded in the source document in memory.
+
+This profile does not implement Chronicle's durable storage, WAL, MVCC, recovery, event log or snapshot service. It also does not replace or duplicate Reaper-owned Nexus application predicates, provider/consumer policy, workflows or NQL plan semantics. Reaper NQL remains the application query-plan surface; .ynq is not its parser or evaluator. A future connection requires a separately versioned storage API and runtime/recovery evidence.

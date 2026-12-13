@@ -1,0 +1,13 @@
+# Ynifed Data Language v0.1 — typed records, invariants and explainable queries.
+DATABASE Ynifed VERSION 0.1
+
+ENTITY Account
+FIELD Account.id ID
+FIELD Account.owner TEXT
+FIELD Account.balance MONEY USD
+INVARIANT Account.nonnegative_balance balance >= 0.00 USD
+
+RECORD Account id = "acct-core" owner = "core" balance = 1250.50 USD
+RECORD Account id = "acct-tools" owner = "utility" balance = 25.00 USD
+
+PROBE Account FILTER_PREDICATE balance >= 100.00 USD AND owner == "core" EXPLAIN
