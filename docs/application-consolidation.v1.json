@@ -1,0 +1,85 @@
+{
+  "schema": "ivhs.application-consolidation.v1",
+  "project": "Ynifed",
+  "status": "contract-added; implementation remains gated by source and test evidence",
+  "product_boundary": "Ynifed is the durable decision and federation workbench. It combines decision snapshots, YNI relationship manifests, the .ynq data-language alpha, Reaper-owned Nexus plans and the bounded Ynifed-Core proof prototype without pretending they share one runtime.",
+  "application_shape": [
+    {
+      "owner": "Decision Archive",
+      "responsibility": "Owns decisions, alternatives, context, lifecycle, references, revisions and durable local audit history."
+    },
+    {
+      "owner": "YNI federation manifests",
+      "responsibility": "C11 parser/validator owns repository identities, directed links, typed contracts and bounded read-only topology traces."
+    },
+    {
+      "owner": "Ynifed Data Language",
+      "responsibility": "The .ynq alpha owns bounded schema/record declarations and in-memory probes; it is not a durable database engine."
+    },
+    {
+      "owner": "Nexus query/application layer",
+      "responsibility": "Reaper `.rpr` owns application-level contracts and query plans; it is not a YNI parser or .ynq engine."
+    },
+    {
+      "owner": "Ynifed-Core",
+      "responsibility": "The supported .ynf subset and proof engine report PROVEN / REFUTED / UNKNOWN with explicit solver limits."
+    },
+    {
+      "owner": "Workbench",
+      "responsibility": "A single local-first desktop shell routes to owner-specific adapters and displays provenance and status."
+    }
+  ],
+  "canonical_workflows": [
+    "Capture a decision with project, context, alternatives, sources and explicit lifecycle.",
+    "Inspect its timeline, revision history and audit-chain integrity.",
+    "Validate a YNI manifest and generate a bounded read-only reachability/impact trace.",
+    "Run .ynq validation/probes or .ynf proof checks only through their own declared engines.",
+    "Display all outputs in one workbench while preserving distinct artifact types, engines and evidence grades."
+  ],
+  "shared_contracts": [
+    "Never merge YNI, .ynq, .ynf and Reaper `.rpr` grammars or execution models.",
+    "Stable IDs, versioned schemas, source hashes and lifecycle fields are mandatory for durable records.",
+    "A federation edge is executable dependency only when maturity, version and consumer evidence establish it; planned/specification-only links remain non-runtime.",
+    "Proof outcomes preserve PROVEN, REFUTED and UNKNOWN; missing solver or timeout is not success.",
+    "Decision audit hash chains link integrity but are not digital signatures."
+  ],
+  "entrypoints": [
+    "`ynifed` — decision archive CLI.",
+    "`ynifedc prove FILE.ynf --target-bits 64 --timeout-ms 5000 --json` — proof prototype.",
+    "`make -C native test` — YNI and .ynq native tests.",
+    "`native/build/ynifed-native validate FILE.yni` / `trace ...` — YNI tools.",
+    "`native/build/ynifed-db validate|run FILE.ynq` — bounded .ynq alpha.",
+    "Ynifed Nexus contracts execute through the pinned Reaper reference runtime."
+  ],
+  "state_and_lifecycle": "Local decision storage and revision history are authoritative for the archive. YNI manifests and proof artifacts are immutable inputs for a given validation run. Query execution is bounded and in-memory where stated. Remote synchronization, Git operations and network access are not implicit.",
+  "diagnostics": "Every surface keeps its own diagnostic namespace and typed error categories, with one workbench envelope for display: component, code, severity, source location, artifact ID, evidence state and remediation. An engine error must not be converted to a passing result.",
+  "security_boundary": "YNI traces only declared local manifest topology; it does not access GitHub, credentials, repository source or remote APIs. Decision archive remains local-first. .ynq and .ynf are bounded inputs, not arbitrary code. Preserve all source and provenance.",
+  "verification_baseline": [
+    "`ynifed capture ...` / `timeline` / `audit verify` archive workflow tests.",
+    "`make -C native test`",
+    "Validate and trace the checked-in `.yni` example.",
+    "Validate and run `.ynq` fixtures and malformed/bounds cases.",
+    "Run `.ynf` proof fixtures for PROVEN / REFUTED / UNKNOWN, including timeout and missing solver."
+  ],
+  "unqualified_capabilities": [
+    "One universal execution runtime for all Ynifed languages.",
+    "Remote GitHub/repository mutation from YNI.",
+    "A production durable database/WAL/MVCC engine for .ynq.",
+    "A formal proof certificate claim beyond the current proof report."
+  ],
+  "implementation_sequence": [
+    "Define a workbench operation catalogue with one adapter owner per artifact family.",
+    "Unify request/result and diagnostic display envelopes while retaining each engine's native schema and status.",
+    "Connect the desktop to archive, YNI, .ynq and .ynf through explicit versioned local adapters.",
+    "Add end-to-end tests that prove source artifact → engine → result → provenance round-trips.",
+    "Keep Reaper Nexus contracts separately pinned and test their compatibility without moving ownership."
+  ],
+  "acceptance": {
+    "single_owner_per_operation": true,
+    "versioned_request_result_contract": true,
+    "deterministic_errors": true,
+    "explicit_state_and_effects": true,
+    "module_and_end_to_end_tests": true,
+    "no_unverified_backend_parity": true
+  }
+}
