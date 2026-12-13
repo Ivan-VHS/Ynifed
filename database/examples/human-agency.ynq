@@ -1,0 +1,15 @@
+# Reversible, source-attributed research review records.
+DATABASE YnifedAgency VERSION 0.1
+
+ENTITY Review
+FIELD Review.id ID
+FIELD Review.subject TEXT
+FIELD Review.status TEXT
+FIELD Review.author TEXT
+FIELD Review.source TEXT
+INVARIANT Review.identity_present id != ""
+
+RECORD Review id = "claim-k3-001" subject = "K3 finite representation" status = "under-review" author = "reviewer" source = "local-proof-record"
+RECORD Review id = "claim-k3-002" subject = "radix normalization" status = "conjecture" author = "researcher" source = "finite-computation-only"
+
+PROBE Review FILTER_PREDICATE status == "under-review" EXPLAIN
