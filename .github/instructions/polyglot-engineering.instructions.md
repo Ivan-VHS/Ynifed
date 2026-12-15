@@ -1,5 +1,5 @@
 ---
-applyTo: "**/*.asm,**/*.c,**/*.css,**/*.h,**/*.html,**/*.js,**/*.py,**/*.rpr,**/*.s,**/*.sh,**/*.swift"
+applyTo: "**/*.asm,**/*.c,**/*.css,**/*.h,**/*.html,**/*.js,**/*.py,**/*.rpr,**/*.s,**/*.sh,**/*.swift,**/*.qss"
 ---
 
 # Polyglot engineering instructions — 2026
@@ -62,6 +62,12 @@ Document calling convention, stack alignment and clobbers; keep architecture-spe
 **Canonical owner:** Control Center.
 
 Use semantic HTML, safe DOM updates and keyboard support; keep UI claims tied to verifiable stored evidence.
+
+### Qt Style Sheets (.qss)
+
+**Canonical owner:** Shared Qt design system.
+
+Keep QSS selectors scoped to stable widget/object names. Preserve keyboard focus visibility, contrast, high-DPI scaling and reduced visual noise. Test dark/light surfaces and disabled, hover, pressed and focus states; do not encode application behavior in stylesheets.
 
 ## 2026 quality bar
 
