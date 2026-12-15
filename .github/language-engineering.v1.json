@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "repository": "Ivan-VHS/Ynifed",
+  "purpose": "Path-specific agent harness with explicit language ownership and eval evidence requirements",
+  "languages": [
+    {
+      "name": "Python",
+      "extensions": [
+        "py"
+      ],
+      "owner": "Decision archive, package tooling and proof orchestration",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "Reaper",
+      "extensions": [
+        "rpr"
+      ],
+      "owner": "Nexus application/query policy and canonical coordination",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "C11",
+      "extensions": [
+        "c",
+        "h"
+      ],
+      "owner": "YNI native front end and decision core",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "Swift",
+      "extensions": [
+        "swift"
+      ],
+      "owner": "Native bridge examples",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "Shell",
+      "extensions": [
+        "sh"
+      ],
+      "owner": "Build, backup and verification",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "Assembly",
+      "extensions": [
+        "s",
+        "asm"
+      ],
+      "owner": "Native ABI examples",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "Web UI",
+      "extensions": [
+        "html",
+        "css",
+        "js"
+      ],
+      "owner": "Control Center",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    }
+  ]
+}
