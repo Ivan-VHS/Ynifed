@@ -1,5 +1,5 @@
 ---
-applyTo: "**/*.py,**/*.rpr,**/*.c,**/*.h,**/*.swift,**/*.sh,**/*.s,**/*.asm,**/*.js,**/*.html,**/*.css"
+applyTo: "**/*.py,**/*.rpr,**/*.ynq,**/*.ynf,**/*.yni,**/*.c,**/*.h,**/*.swift,**/*.sh,**/*.s,**/*.asm,**/*.js,**/*.html,**/*.css"
 ---
 
 # Ynifed — language-aware engineering harness
