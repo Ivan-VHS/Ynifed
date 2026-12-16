@@ -129,12 +129,19 @@ class YnifedWorkbench(tk.Tk):
         ttk.Label(page, textvariable=self.db_label).pack(anchor="w", pady=(5, 12))
         bar = ttk.Frame(page)
         bar.pack(fill="x", pady=(0, 10))
-        ttk.Label(bar, text="Project filter").pack(side="left")
+        ttk.Label(bar, text="Search").pack(side="left")
+        self.text_filter = tk.StringVar()
+        self.text_filter_entry = ttk.Entry(bar, textvariable=self.text_filter, width=32)
+        self.text_filter_entry.pack(side="left", padx=(8, 12))
+        ttk.Label(bar, text="Project").pack(side="left")
         self.project_filter = tk.StringVar()
-        self.project_filter_entry = ttk.Entry(bar, textvariable=self.project_filter, width=28)
+        self.project_filter_entry = ttk.Entry(bar, textvariable=self.project_filter, width=22)
         self.project_filter_entry.pack(side="left", padx=8)
-        ttk.Button(bar, text="Refresh timeline", command=self.refresh).pack(side="left")
-        ttk.Button(bar, text="New decision", command=self.capture, style="Accent.TButton").pack(side="left", padx=8)
+        ttk.Button(bar, text="Refresh", command=self.refresh).pack(side="left")
+        ttk.Button(bar, text="Clear filters", command=self.clear_filters).pack(side="left", padx=6)
+        ttk.Button(bar, text="New decision", command=self.capture, style="Accent.TButton").pack(side="left", padx=6)
+        self.text_filter_entry.bind("<Return>", lambda _event: self.refresh())
+        self.project_filter_entry.bind("<Return>", lambda _event: self.refresh())
         body = ttk.Panedwindow(page, orient="horizontal")
         body.pack(fill="both", expand=True)
         left = ttk.Frame(body, padding=(0, 0, 10, 0))
@@ -151,6 +158,8 @@ class YnifedWorkbench(tk.Tk):
         self.tree.column("version", width=50, stretch=False, anchor="center")
         self.tree.pack(fill="both", expand=True)
         self.tree.bind("<<TreeviewSelect>>", self.open_selected)
+        self.timeline_summary = tk.StringVar(value="Loading local decisions…")
+        ttk.Label(left, textvariable=self.timeline_summary, style="Muted.TLabel").pack(anchor="w", pady=(6, 0))
         ttk.Label(right, text="DECISION CONTENT").pack(anchor="w", pady=(0, 6))
         self.details = ScrolledText(right, wrap="word", font=("Cascadia Mono", 10), height=16)
         self.details.pack(fill="both", expand=True)
@@ -177,6 +186,7 @@ class YnifedWorkbench(tk.Tk):
 
     def refresh(self) -> None:
         project = self.project_filter.get().strip() or None
+        query = self.text_filter.get().strip().casefold()
         try:
             with self._storage() as db:
                 snapshots = db.load_all_snapshots(project)
@@ -186,10 +196,27 @@ class YnifedWorkbench(tk.Tk):
         except Exception as exc:
             messagebox.showerror("Cannot load timeline", str(exc))
             return
+
         for item in self.tree.get_children():
             self.tree.delete(item)
+
+        visible = 0
         for snapshot in snapshots:
-            stamp = datetime.fromtimestamp(snapshot.timestamp_created / 1_000_000).astimezone().strftime("%Y-%m-%d %H:%M")
+            searchable = " ".join(
+                (
+                    snapshot.snapshot_id,
+                    snapshot.project_context,
+                    snapshot.author,
+                    snapshot.content,
+                    " ".join(sorted(snapshot.emotional_markers)),
+                )
+            ).casefold()
+            if query and query not in searchable:
+                continue
+
+            stamp = datetime.fromtimestamp(
+                snapshot.timestamp_created / 1_000_000
+            ).astimezone().strftime("%Y-%m-%d %H:%M")
             item_id = snapshot.snapshot_id
             title = snapshot.content.splitlines()[0][:90]
             self.tree.insert(
@@ -197,9 +224,26 @@ class YnifedWorkbench(tk.Tk):
                 text=f"{title} · {stamp}",
                 values=(snapshot.project_context, snapshot.version),
             )
-        self.status.set(f"{len(snapshots)} decisions · local SQLite archive")
+            visible += 1
+
+        self.timeline_summary.set(
+            f"{visible} visible of {len(snapshots)} decisions"
+            if snapshots else "No decisions yet · capture the first local record"
+        )
+        if snapshots and visible == 0:
+            self.timeline_summary.set("No matches · clear the text or project filter")
+        self.status.set(
+            f"{visible} shown / {len(snapshots)} loaded · local SQLite archive"
+        )
         if self.selected_id and self.tree.exists(self.selected_id):
             self.tree.selection_set(self.selected_id)
+        else:
+            self.tree.selection_remove(*self.tree.selection())
+
+    def clear_filters(self) -> None:
+        self.text_filter.set("")
+        self.project_filter.set("")
+        self.refresh()
 
     def open_selected(self, _event: object = None) -> None:
         selection = self.tree.selection()
