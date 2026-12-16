@@ -69,5 +69,14 @@ int main(void)
         "terminal", 150u) == YN_INVALID_TRANSITION);
     assert(yn_status_name(YN_STATUS_ABANDONED)[0] == 'a');
     assert(yn_relation_name(YN_RELATION_DEPENDS_ON)[0] == 'd');
+
+    /* Public workspace counts are bounded before indexing fixed arrays. */
+    workspace.snapshot_count = YN_MAX_SNAPSHOTS + 1u;
+    assert(yn_workspace_find(&workspace, older.id) == NULL);
+    assert(yn_workspace_add_snapshot(&workspace, &older) == YN_LIMIT_REACHED);
+    workspace.snapshot_count = 2u;
+
+    workspace.relation_count = YN_MAX_RELATIONS + 1u;
+    assert(yn_workspace_add_relation(&workspace, &relation) == YN_LIMIT_REACHED);
     return 0;
 }
