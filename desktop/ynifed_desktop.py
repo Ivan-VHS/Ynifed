@@ -27,6 +27,21 @@ def default_database_path() -> Path:
     return root / "ivan-vhs" / "ynifed" / "ynifed.db"
 
 
+def snapshot_matches_query(snapshot: object, query: str) -> bool:
+    """Match a decision snapshot against its searchable local fields."""
+    term = query.strip().casefold()
+    if not term:
+        return True
+    values = (
+        getattr(snapshot, "snapshot_id", ""),
+        getattr(snapshot, "project_context", ""),
+        getattr(snapshot, "author", ""),
+        getattr(snapshot, "content", ""),
+        " ".join(sorted(getattr(snapshot, "emotional_markers", ()) or ())),
+    )
+    return term in " ".join(str(value) for value in values).casefold()
+
+
 class YnifedWorkbench(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
@@ -202,16 +217,7 @@ class YnifedWorkbench(tk.Tk):
 
         visible = 0
         for snapshot in snapshots:
-            searchable = " ".join(
-                (
-                    snapshot.snapshot_id,
-                    snapshot.project_context,
-                    snapshot.author,
-                    snapshot.content,
-                    " ".join(sorted(snapshot.emotional_markers)),
-                )
-            ).casefold()
-            if query and query not in searchable:
+            if not snapshot_matches_query(snapshot, query):
                 continue
 
             stamp = datetime.fromtimestamp(
