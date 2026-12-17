@@ -1,0 +1,223 @@
+{
+  "product": "Ynifed",
+  "primary_domain": "decision records, evidence provenance, temporal graph and local archive",
+  "architecture_mode": "knowledge_system",
+  "core": {
+    "name": "Decision Mesh",
+    "responsibility": "Capture decisions, alternatives, evidence, commitments and outcomes as versioned local-first records.",
+    "owner": "local_repository"
+  },
+  "layers": [
+    {
+      "id": "foundation",
+      "fit": "native",
+      "status": "mapped",
+      "path_anchors": [
+        "src/",
+        "native/"
+      ],
+      "responsibility": "Stable IDs, checked record values and deterministic graph primitives.",
+      "next_action": "Keep the native frontend bounded and separate from domain policy."
+    },
+    {
+      "id": "contracts",
+      "fit": "native",
+      "status": "mapped",
+      "path_anchors": [
+        "schemas/",
+        "integrations/",
+        "federation/"
+      ],
+      "responsibility": "Decision records, evidence links, YNI manifests and archive contracts.",
+      "next_action": "Validate endpoints, effect allowlists, versions and migrations."
+    },
+    {
+      "id": "systems",
+      "fit": "native",
+      "status": "mapped",
+      "path_anchors": [
+        "database/",
+        "native/",
+        "src/"
+      ],
+      "responsibility": "Archive, decision graph, temporal relations and query services.",
+      "next_action": "Preserve audit history and local-first invariants."
+    },
+    {
+      "id": "frameworks",
+      "fit": "adapted",
+      "status": "mapped",
+      "path_anchors": [
+        "language/",
+        "native/"
+      ],
+      "responsibility": "Bounded YNI/YNQ parsing and contract validation.",
+      "next_action": "Do not evolve these DSLs into a competing general-purpose language."
+    },
+    {
+      "id": "subroutines",
+      "fit": "native",
+      "status": "mapped",
+      "path_anchors": [
+        "integrations/",
+        "federation/"
+      ],
+      "responsibility": "Evidence ingestion, export, migration and impact-trace operations.",
+      "next_action": "Keep network and peer-code execution outside the local parser."
+    },
+    {
+      "id": "applications",
+      "fit": "adapted",
+      "status": "mapped",
+      "path_anchors": [
+        "apps/"
+      ],
+      "responsibility": "Decision/archive workbench projections.",
+      "next_action": "Route views through the canonical transactional domain service."
+    },
+    {
+      "id": "tools",
+      "fit": "native",
+      "status": "mapped",
+      "path_anchors": [
+        "tools/",
+        "scripts/"
+      ],
+      "responsibility": "Manifest validation, archive inspection and reproducible export.",
+      "next_action": "Distinguish validated declarations from runtime capability."
+    },
+    {
+      "id": "design",
+      "fit": "adapted",
+      "status": "mapped",
+      "path_anchors": [
+        "design-system/"
+      ],
+      "responsibility": "Decision graph, provenance and archive presentation.",
+      "next_action": "Preserve uncertainty/status distinctions."
+    },
+    {
+      "id": "coordination",
+      "fit": "native",
+      "status": "mapped",
+      "path_anchors": [
+        "federation/",
+        "integrations/"
+      ],
+      "responsibility": "Declared peer links and read-only impact traces.",
+      "next_action": "Do not silently expand the six-repository federation."
+    },
+    {
+      "id": "flagship",
+      "fit": "adapted",
+      "status": "mapped",
+      "path_anchors": [
+        "apps/"
+      ],
+      "responsibility": "Decision ledger/workbench composition.",
+      "next_action": "Complete one decision-to-outcome-review lifecycle."
+    },
+    {
+      "id": "delivery",
+      "fit": "native",
+      "status": "mapped",
+      "path_anchors": [
+        "CMakeLists.txt",
+        "pyproject.toml",
+        "tests/"
+      ],
+      "responsibility": "Archive compatibility, parser, migration and federation conformance.",
+      "next_action": "Run bounds and prior-format compatibility tests."
+    }
+  ],
+  "integrations": [
+    {
+      "peer": "Ivan-VHS/Reaper",
+      "direction": "incoming",
+      "artifact": "General language semantics and shared federation policy",
+      "transfer_mode": "versioned_contract",
+      "maturity": "candidate",
+      "effect": "artifact_only"
+    },
+    {
+      "peer": "Ivan-VHS/Pytyliki",
+      "direction": "incoming",
+      "artifact": "Bounded native graph/hash and parser mechanisms where justified",
+      "transfer_mode": "versioned_contract",
+      "maturity": "candidate",
+      "effect": "artifact_only"
+    },
+    {
+      "peer": "Ivan-VHS/OPlague",
+      "direction": "incoming",
+      "artifact": "Read-only device/package evidence receipts",
+      "transfer_mode": "reference_artifact",
+      "maturity": "candidate",
+      "effect": "artifact_only"
+    },
+    {
+      "peer": "Ivan-VHS/VentuSample",
+      "direction": "incoming",
+      "artifact": "Session and render receipts as provenance artifacts",
+      "transfer_mode": "reference_artifact",
+      "maturity": "candidate",
+      "effect": "artifact_only"
+    },
+    {
+      "peer": "Ivan-VHS/DAK",
+      "direction": "incoming",
+      "artifact": "Boot, ABI and OS-service evidence artifacts",
+      "transfer_mode": "reference_artifact",
+      "maturity": "candidate",
+      "effect": "artifact_only"
+    },
+    {
+      "peer": "Ivan-VHS/Kaskad",
+      "direction": "incoming",
+      "artifact": "References to mathematical claims and proof evidence, not copied theorem records",
+      "transfer_mode": "reference_artifact",
+      "maturity": "candidate",
+      "effect": "artifact_only"
+    },
+    {
+      "peer": "Ivan-VHS/MEMENTO",
+      "direction": "outgoing",
+      "artifact": "Typed commitment references to canonical tasks and reminders",
+      "transfer_mode": "reference_artifact",
+      "maturity": "candidate",
+      "effect": "artifact_only"
+    },
+    {
+      "peer": "Ivan-VHS/SAM",
+      "direction": "incoming",
+      "artifact": "Merge decisions and immutable host outcome receipts",
+      "transfer_mode": "reference_artifact",
+      "maturity": "candidate",
+      "effect": "artifact_only"
+    },
+    {
+      "peer": "Ivan-VHS/Kungen",
+      "direction": "incoming",
+      "artifact": "Curriculum revision rationale and source references",
+      "transfer_mode": "reference_artifact",
+      "maturity": "candidate",
+      "effect": "artifact_only"
+    }
+  ],
+  "guardrails": [
+    "Ynifed owns its archive and federation semantics.",
+    "Preserve the existing six-repository, 30 directed-pair boundary unless canonical policy is versioned first.",
+    "A declared relationship is not an installed runtime dependency.",
+    "No network, credential, repository-write, device or driver operation is implied by a local manifest."
+  ],
+  "schema": "ivan-vhs.repository-architecture.v1",
+  "version": "1.0.0",
+  "portfolio": "Ivan-VHS",
+  "repository": "Ivan-VHS/Ynifed",
+  "naming": {
+    "standard": "Ivan-VHS Naming Standard v1",
+    "wordmark": "Ivan-VHS",
+    "reserved_prefix": "VHS",
+    "preserve_domain_vocabulary": true
+  }
+}

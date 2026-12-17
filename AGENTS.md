@@ -112,3 +112,11 @@ Use **Ivan-VHS** as the exact visible parent-brand wordmark on first-party repos
 - .ynq is not Reaper NQL and must not add a parallel implementation of Nexus catalogue/query-plan behavior. Any future bridge must be a versioned storage interface consumed by Reaper, not a transfer of application ownership.
 - The current C11 implementation is an executable in-memory alpha, not a durable database engine. Do not claim WAL, MVCC, persistent transactions, distributed consistency, Chronicle implementation, snapshot/replay or production readiness without separate source and recovery evidence.
 - Keep the .yni federation manifest language, .ynf proof profile, Reaper .rpr modules and legacy Python archive distinct. Do not rename, merge or rewrite these surfaces as part of .ynq.
+
+## Portfolio naming
+
+Apply the [Ivan-VHS Naming Standard v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_NAMING_STANDARD_V1.md) to code, records, documentation and repository structure. Preserve precise domain terminology and stable public contracts. For a real rename, record clear, portfolio and domain alternatives; semantic rationale; compatibility impact; affected callers; migration; and verification. Do not rename for decoration.
+
+## Architecture boundary
+
+Treat the local-first decision archive and its declared federation as authoritative. Peer records are references or explicitly versioned artifacts; a declared edge is not an imported runtime dependency. Preserve the current federation membership and directed-link limits unless the canonical contract is deliberately revised.
