@@ -1,0 +1,77 @@
+name: Native C11 hardening
+
+on:
+  push:
+    paths:
+      - "native/**"
+      - ".github/workflows/native-c11-hardening.yml"
+  pull_request:
+    paths:
+      - "native/**"
+      - ".github/workflows/native-c11-hardening.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-c11:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            compiler: gcc
+            cc: gcc
+            c_standard: 11
+            sanitizers: ON
+          - os: ubuntu-latest
+            compiler: gcc
+            cc: gcc
+            c_standard: 17
+            sanitizers: ON
+          - os: ubuntu-latest
+            compiler: clang
+            cc: clang
+            c_standard: 11
+            sanitizers: ON
+          - os: ubuntu-latest
+            compiler: clang
+            cc: clang
+            c_standard: 17
+            sanitizers: ON
+          - os: windows-latest
+            compiler: msvc
+            cc: cl
+            c_standard: 11
+            sanitizers: OFF
+          - os: windows-latest
+            compiler: msvc
+            cc: cl
+            c_standard: 17
+            sanitizers: OFF
+    runs-on: ${{ matrix.os }}
+    env:
+      ASAN_OPTIONS: detect_leaks=1:strict_string_checks=1
+    steps:
+      - name: Fetch exact event source archive (SHA-256 Git object compatible)
+        if: runner.os != 'Windows'
+        run: |
+          curl --fail --location --silent --show-error \
+            "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" \
+            | tar -xz --strip-components=1
+      - name: Fetch exact event source archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" -OutFile source.tar.gz
+          tar -xzf source.tar.gz --strip-components=1
+      - name: Configure strict C11
+        run: cmake -S native -B build/native -DYNIFED_ENABLE_SANITIZERS=${{ matrix.sanitizers }} -DYNIFED_C_STANDARD=${{ matrix.c_standard }} -DCMAKE_C_COMPILER=${{ matrix.cc }} -DCMAKE_BUILD_TYPE=Debug
+      - name: Static analysis (Clang)
+        if: matrix.compiler == 'clang'
+        run: clang --analyze -std=c11 -Wall -Wextra -Wpedantic -I native/include native/src/ynifed.c native/src/main.c native/tests/test_native.c
+      - name: Build
+        run: cmake --build build/native --config Debug --parallel 2
+      - name: Test
+        run: ctest --test-dir build/native --build-config Debug --output-on-failure
