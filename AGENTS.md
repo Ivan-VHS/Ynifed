@@ -112,3 +112,10 @@ Use **Ivan-VHS** as the exact visible parent-brand wordmark on first-party repos
 - .ynq is not Reaper NQL and must not add a parallel implementation of Nexus catalogue/query-plan behavior. Any future bridge must be a versioned storage interface consumed by Reaper, not a transfer of application ownership.
 - The current C11 implementation is an executable in-memory alpha, not a durable database engine. Do not claim WAL, MVCC, persistent transactions, distributed consistency, Chronicle implementation, snapshot/replay or production readiness without separate source and recovery evidence.
 - Keep the .yni federation manifest language, .ynf proof profile, Reaper .rpr modules and legacy Python archive distinct. Do not rename, merge or rewrite these surfaces as part of .ynq.
+
+
+## Reciprocal repository-language evolution v1 (mandatory)
+
+Apply [the local reciprocal-evolution profile](docs/RECIPROCAL_REPOSITORY_LANGUAGE_EVOLUTION_V1.md), the machine-readable policy at `.vhs/reciprocal-evolution.v1.json`, and the canonical [Reaper standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/RECIPROCAL_REPOSITORY_LANGUAGE_EVOLUTION_V1.md) for every non-trivial task.
+
+Assess both directions: repository capabilities that should enrich the owning language, and mature language capabilities that should enrich this repository. Distill by purpose, ownership, maturity, compatibility and evidence; never copy blindly or duplicate ownership. When a missing language capability blocks safe native implementation, evolve the owning language in the same task where feasible, add native positive/negative/boundary tests, then use it. Record concrete no-transfer reasons. Preserve local data formats, APIs, provenance, resource bounds and security boundaries. Never invent an executable language or claim compilation, execution, parity or durable storage without fresh evidence.
