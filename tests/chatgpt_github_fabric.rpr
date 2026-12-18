@@ -1,0 +1,9 @@
+# Ynifed ChatGPT/federation policy conformance.
+import "../integrations/chatgpt_github_fabric.rpr" as fabric
+assert(fabric["cghf_module_known"]("federation_contract_auditor"), "federation contract module exists")
+assert(fabric["cghf_module_known"]("source_provenance_guard"), "provenance guard exists")
+assert(fabric["cghf_action_allowed"]("read.repository"), "repository metadata reads are allowed")
+assert(not fabric["cghf_action_allowed"]("write.federation_manifest"), "federation manifest writes are denied")
+assert(not fabric["cghf_action_allowed"]("write.decision_archive"), "decision archive writes are denied")
+assert(not fabric["cghf_action_allowed"]("credential.from_yni_runtime"), "YNI has no credential effects")
+emit "CHATGPT_GITHUB_FABRIC_YNIFED:PASS"
