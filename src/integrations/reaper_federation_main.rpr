@@ -1,0 +1,10 @@
+# Reaper CLI entry point for Ynifed's declarative federation contract view.
+import "reaper_federation.rpr" as federation
+
+make contract := ["Ivan-VHS/Pytyliki", "native-mechanisms", "pytyliki.native.v1", ["contract.read", "evidence.read"], false, "source:workstream-map"]
+make valid := federation["peer_contract_valid"](contract)
+make trace := federation["impact_trace_admission"]("Ivan-VHS/Reaper", "Ivan-VHS/Pytyliki", "pytyliki.native.v1", true)
+emit "YNIFED REAPER FEDERATION"
+emit "Peer contract valid: " ++ text(valid)
+emit trace
+emit "YNIFED_REAPER_FEDERATION_APP:READY"
