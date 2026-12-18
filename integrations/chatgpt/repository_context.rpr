@@ -1,0 +1,17 @@
+# Ynifed: repository identity and strict domain ownership.
+craft assistant_repository_name() {
+    yield "Ivan-VHS/Ynifed"
+}
+
+craft assistant_repository_mission() {
+    yield [
+        "Ynifed owns durable decision context, YNI federation manifests, typed links, contract clauses, evidence maturity and read-only impact paths.",
+        "Reaper owns source-level federation policy; Ynifed preserves decision and topology snapshots.",
+        "A planned or source-pinned relationship is not an installed runtime dependency.",
+        "Keep the YNI front end read-only and bounded."
+    ]
+}
+
+craft assistant_authoritative_sources() {
+    yield ["AGENTS.md", "README.md", "ARCHITECTURE.md", "CONTROL_CENTER.md", "repository source and tests"]
+}

@@ -1,0 +1,24 @@
+# Ynifed: repository-specific review dimensions.
+craft assistant_review_dimensions() {
+    yield [
+        "Repository, link and interface identifier uniqueness.",
+        "Explicit endpoints, directed link semantics and contract coverage.",
+        "Effect, transport and maturity compatibility.",
+        "Path depth, bundle size, token count and source-manifest ceilings.",
+        "Provenance, snapshot history and deterministic reachability traces."
+    ]
+}
+
+craft assistant_review_evidence_fields() {
+    yield [
+        "repository_id",
+        "link_id",
+        "interface_id",
+        "contract_version",
+        "maturity",
+        "transport",
+        "effect",
+        "source_sha",
+        "trace_status"
+    ]
+}
