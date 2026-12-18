@@ -17,6 +17,7 @@
 Ynifed brings together independently bounded components: the legacy Python decision archive, the C11 YNI federation-manifest language, the database-only Ynifed Data Language (.ynq) alpha, the Reaper-owned Nexus application/query layer and the Ynifed-Core proof compiler. These surfaces have separate owners and execution boundaries.
 
 [![CI](https://github.com/Ivan-VHS/Ynifed/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/Ynifed/actions/workflows/ci.yml)
+[![Reaper Nexus Runtime](https://github.com/Ivan-VHS/Ynifed/actions/workflows/reaper-nexus-runtime.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/Ynifed/actions/workflows/reaper-nexus-runtime.yml)
 [![Native C11 hardening](https://github.com/Ivan-VHS/Ynifed/actions/workflows/native-c11-hardening.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/Ynifed/actions/workflows/native-c11-hardening.yml)
 [![Native function access](https://github.com/Ivan-VHS/Ynifed/actions/workflows/function-access-c.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/Ynifed/actions/workflows/function-access-c.yml)
 
@@ -169,6 +170,8 @@ The new Nexus application logic is being built in Reaper `.rpr` modules. The fir
 - [Nexus vision and five-subsystem architecture](docs/YNIFED_NEXUS_VISION_V1.md)
 - [Reaper-only implementation decision](docs/decisions/0001-reaper-only-nexus.md)
 - [Stage 1 implementation report and limitations](docs/YNIFED_NEXUS_STAGE1_REPORT.md)
+
+The [Reaper Nexus Runtime workflow](.github/workflows/reaper-nexus-runtime.yml) installs an immutable Reaper revision and checks/runs this source through both the reference interpreter and bytecode VM.
 
 Run the Reaper CLI catalogue preview with the pinned Reaper toolchain installed:
 
