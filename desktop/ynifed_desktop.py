@@ -15,6 +15,7 @@ _SOURCE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_SOURCE_ROOT / "src"))
 
 from ynifed.storage import Storage  # noqa: E402
+from ynifed.workbench import capture_decision, evolve_decision, list_decisions, load_decision  # noqa: E402
 
 
 def default_database_path() -> Path:
@@ -179,7 +180,7 @@ class YnifedWorkbench(tk.Tk):
         project = self.project_filter.get().strip() or None
         try:
             with self._storage() as db:
-                snapshots = db.load_all_snapshots(project)
+                snapshots = list_decisions(db, project)["snapshots"]
         except (OSError, sqlite3.Error) as exc:
             messagebox.showerror("Cannot open Ynifed database", str(exc))
             return
@@ -208,8 +209,9 @@ class YnifedWorkbench(tk.Tk):
         snapshot_id = selection[0]
         try:
             with self._storage() as db:
-                snapshot = db.load_snapshot(snapshot_id)
-                revisions = db.revision_history(snapshot_id)
+                loaded = load_decision(db, snapshot_id)
+                snapshot = loaded["snapshot"]
+                revisions = loaded["revisions"]
         except Exception as exc:
             messagebox.showerror("Cannot load decision", str(exc))
             return
@@ -256,12 +258,14 @@ class YnifedWorkbench(tk.Tk):
                 return
             try:
                 with self._storage() as db:
-                    snapshot = db.capture_snapshot(
+                    result = capture_decision(
+                        db,
                         text,
                         getpass.getuser() or "local-user",
                         project.get().strip() or "default",
                         [part.strip() for part in emotions.get().split(",") if part.strip()],
                     )
+                    snapshot = result["snapshot"]
             except Exception as exc:
                 messagebox.showerror("Cannot capture decision", str(exc), parent=window)
                 return
@@ -289,7 +293,10 @@ class YnifedWorkbench(tk.Tk):
             return
         try:
             with self._storage() as db:
-                updated = db.evolve(self.selected_id, content.strip(), expected_version=self.selected_version)
+                result = evolve_decision(
+                    db, self.selected_id, content.strip(), self.selected_version
+                )
+                updated = result["snapshot"]
         except Exception as exc:
             messagebox.showerror("Revision was not saved", str(exc))
             return

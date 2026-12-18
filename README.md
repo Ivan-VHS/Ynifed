@@ -177,3 +177,9 @@ python -m reaper apps/nexus/ynifed_nexus.rpr
 ```
 
 The pinned-Reaper workflow checks and executes the regression fixture and CLI preview through the reference interpreter and bytecode VM. This increment does **not** yet provide automatic directory/GitHub discovery, a new durable Reaper database, a SQL/PostgreSQL adapter or Covenant Studio. The existing Python SQLite/archive and C11 YNI code remain compatibility components; they are not described as Reaper ports. The separate .ynq alpha is restricted to typed database values and bounded in-memory probes; it does not implement Nexus business logic or NQL.
+
+
+## Application consolidation
+
+- [Application consolidation contract](docs/APP_CONSOLIDATION_V1.md)
+- [Machine-readable application manifest](docs/application-consolidation.v1.json)
