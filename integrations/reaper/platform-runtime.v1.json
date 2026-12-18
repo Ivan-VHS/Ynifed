@@ -1,0 +1,10 @@
+{
+  "contract":"reaper.platform-runtime/v1",
+  "project":"Ynifed",
+  "adapter":"project-effect-validator",
+  "default_policy":"deny",
+  "read_only":true,
+  "granted_effects":["clock","filesystem.read","system.info","telemetry","profiling"],
+  "execution":"disabled",
+  "source_policy":"workspace-confined-.rpr-only"
+}
