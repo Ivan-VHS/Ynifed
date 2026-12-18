@@ -68,22 +68,22 @@ export craft catalog_entity_valid(entity) {
     when get(entity, "id") != catalog_entity_identity(get(entity, "source_id"), get(entity, "path"), get(entity, "unit_type")) {
         yield false
     }
-    when not (get(entity, "source_type") in VALID_SOURCE_TYPES) {
+    when not (contains(VALID_SOURCE_TYPES, get(entity, "source_type"))) {
         yield false
     }
-    when not (get(entity, "unit_type") in VALID_UNIT_TYPES) {
+    when not (contains(VALID_UNIT_TYPES, get(entity, "unit_type"))) {
         yield false
     }
-    when not (get(entity, "lifecycle") in VALID_LIFECYCLE) {
+    when not (contains(VALID_LIFECYCLE, get(entity, "lifecycle"))) {
         yield false
     }
-    when not (get(entity, "criticality") in VALID_CRITICALITY) {
+    when not (contains(VALID_CRITICALITY, get(entity, "criticality"))) {
         yield false
     }
-    when not (get(entity, "maturity") in VALID_MATURITY) {
+    when not (contains(VALID_MATURITY, get(entity, "maturity"))) {
         yield false
     }
-    when not (get(entity, "build_state") in VALID_BUILD_STATES) {
+    when not (contains(VALID_BUILD_STATES, get(entity, "build_state"))) {
         yield false
     }
     when size(get(entity, "source_revision")) < 7 or size(get(entity, "source_revision")) > 128 {
