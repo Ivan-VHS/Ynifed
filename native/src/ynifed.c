@@ -169,12 +169,67 @@ static int expect_word(Parser *p, const char *word) {
     return next(p);
 }
 
+static int valid_utf8(const unsigned char *text, size_t length)
+{
+    size_t index = 0u;
+    if (text == NULL) return 0;
+    while (index < length) {
+        const unsigned char first = text[index];
+        if (first <= 0x7fu) {
+            ++index;
+        } else if (first >= 0xc2u && first <= 0xdfu) {
+            if (index + 1u >= length || text[index + 1u] < 0x80u ||
+                text[index + 1u] > 0xbfu) return 0;
+            index += 2u;
+        } else if (first == 0xe0u) {
+            if (index + 2u >= length || text[index + 1u] < 0xa0u ||
+                text[index + 1u] > 0xbfu || text[index + 2u] < 0x80u ||
+                text[index + 2u] > 0xbfu) return 0;
+            index += 3u;
+        } else if ((first >= 0xe1u && first <= 0xecu) ||
+                   (first >= 0xeeu && first <= 0xefu)) {
+            if (index + 2u >= length || text[index + 1u] < 0x80u ||
+                text[index + 1u] > 0xbfu || text[index + 2u] < 0x80u ||
+                text[index + 2u] > 0xbfu) return 0;
+            index += 3u;
+        } else if (first == 0xedu) {
+            if (index + 2u >= length || text[index + 1u] < 0x80u ||
+                text[index + 1u] > 0x9fu || text[index + 2u] < 0x80u ||
+                text[index + 2u] > 0xbfu) return 0;
+            index += 3u;
+        } else if (first == 0xf0u) {
+            if (index + 3u >= length || text[index + 1u] < 0x90u ||
+                text[index + 1u] > 0xbfu || text[index + 2u] < 0x80u ||
+                text[index + 2u] > 0xbfu || text[index + 3u] < 0x80u ||
+                text[index + 3u] > 0xbfu) return 0;
+            index += 4u;
+        } else if (first >= 0xf1u && first <= 0xf3u) {
+            if (index + 3u >= length || text[index + 1u] < 0x80u ||
+                text[index + 1u] > 0xbfu || text[index + 2u] < 0x80u ||
+                text[index + 2u] > 0xbfu || text[index + 3u] < 0x80u ||
+                text[index + 3u] > 0xbfu) return 0;
+            index += 4u;
+        } else if (first == 0xf4u) {
+            if (index + 3u >= length || text[index + 1u] < 0x80u ||
+                text[index + 1u] > 0x8fu || text[index + 2u] < 0x80u ||
+                text[index + 2u] > 0xbfu || text[index + 3u] < 0x80u ||
+                text[index + 3u] > 0xbfu) return 0;
+            index += 4u;
+        } else {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 static int read_text(Parser *p, char *out, size_t capacity, const char *description) {
     size_t length;
     if (out == NULL || capacity == 0u || p->token.kind != TOK_STRING)
         return parser_error(p, description);
     length = strlen(p->token.text);
     if (length == 0u || length >= capacity) return parser_error(p, "string is empty or exceeds field capacity");
+    if (!valid_utf8((const unsigned char *)p->token.text, length))
+        return parser_error(p, "string is not valid UTF-8");
     (void)memcpy(out, p->token.text, length + 1u);
     return next(p);
 }
