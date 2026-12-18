@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install immutable Reaper runtime revision
-        run: python -m pip install "https://codeload.github.com/Ivan-VHS/Reaper/tar.gz/6672c1ddc87d31a7e5dde90470a9dc51a6d8fc96"
+        run: python -m pip install "https://codeload.github.com/Ivan-VHS/Reaper/tar.gz/648eb0cfc30fdcb1fcc155d58f8221ec8a20b2e9"
       - name: Confirm installed Reaper version
         run: python -m reaper --version
       - name: Check Nexus source with reference runtime
