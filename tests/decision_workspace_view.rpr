@@ -1,0 +1,10 @@
+import "../src/ui/decision_workspace.rpr" as view
+
+assert(view["view_model_valid"](), "Ynifed decision workspace view must validate")
+assert(view["navigation_valid"](), "Ynifed navigation must validate")
+assert(view["command_disposition"]("capture") == "route_to_archive_domain", "decision capture remains domain-owned")
+assert(view["command_disposition"]("impact.trace") == "route_to_archive_domain", "impact view remains read-only domain analysis")
+assert(view["command_disposition"]("export.local") == "route_to_local_export_contract", "export stays within local archive policy")
+assert(view["command_disposition"]("network.fetch") == "deny_external_effect", "view cannot add network access")
+assert(view["command_disposition"]("peer.repository.write") == "deny_external_effect", "view cannot mutate peer repositories")
+emit "YNIFED_DECISION_WORKSPACE_VIEW:SOURCE_CONTRACT"
