@@ -32,6 +32,9 @@ static size_t snapshot_index(const yn_workspace *workspace,
                              const char *snapshot_id)
 {
     size_t index;
+    if (workspace == NULL || workspace->snapshot_count > YN_MAX_SNAPSHOTS) {
+        return YN_MAX_SNAPSHOTS;
+    }
     for (index = 0u; index < workspace->snapshot_count; ++index) {
         if (strcmp(workspace->snapshots[index].id, snapshot_id) == 0) {
             return index;
@@ -239,6 +242,7 @@ yn_result yn_workspace_add_relation(yn_workspace *workspace,
     size_t index;
 
     if (workspace == NULL || relation == NULL) return YN_INVALID_ARGUMENT;
+    if (workspace->relation_count > YN_MAX_RELATIONS) return YN_LIMIT_REACHED;
     if (!text_valid(relation->source_id, sizeof(relation->source_id), 0) ||
         !text_valid(relation->target_id, sizeof(relation->target_id), 0) ||
         !text_valid(relation->note, sizeof(relation->note), 1) ||
