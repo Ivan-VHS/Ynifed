@@ -1,0 +1,14 @@
+import "../src/query/interaction_experience_v1.rpr" as ux
+assert(size(ux["command_catalog"]()) == 8, "Nexus palette")
+assert(ux["command_decision"]("relation.trace", "ynifed.context.read", "local_archive", false) == "dispatch-local-decision-service", "local relation trace")
+assert(ux["command_decision"]("alternative.branch", "ynifed.alternative.write", "local_archive", false) == "deny-confirmation", "alternative confirmation")
+assert(ux["capture_record_valid"](["decision-1", "Choose A", "Reason", 12, true]), "decision capture")
+assert(not ux["capture_record_valid"](["", "Choose A", "Reason", 12, true]), "capture identity")
+assert(ux["timeline_filter_valid"]("alternatives"), "timeline filter")
+assert(not ux["timeline_filter_valid"]("secrets"), "unknown filter")
+assert(ux["impact_verdict"](4, 4, true) == "no-revision-drift", "same revision")
+assert(ux["impact_verdict"](4, 5, false) == "partial-impact-map", "partial graph")
+assert(ux["alternative_decision"](true, true, true, true) == "record-alternative-with-provenance", "alternative with rationale")
+assert(ux["alternative_decision"](true, true, false, true) == "deny-missing-rationale", "rationale required")
+assert(ux["agent_capability_decision"]("write-github-state", "github.write", "repository", true) == "deny-owner-only", "no GitHub side effects")
+emit "YNIFED_INTERACTION_EXPERIENCE_V1:PASS"
