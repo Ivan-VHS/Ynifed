@@ -30,11 +30,11 @@ proof = ["z3-solver>=4.13,<5"]
 
 [project.scripts]
 ynifed = "ynifed.cli:main"
-ynifedc = "ynifed_core.cli:main"
+ynifedc = "ynifed.proof.cli:main"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["ynifed*", "ynifed_core*"]
+include = ["ynifed*"]

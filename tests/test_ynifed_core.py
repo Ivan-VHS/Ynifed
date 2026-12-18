@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import unittest
 
-from ynifed_core.lexer import LexError, Lexer
-from ynifed_core.parser import ParseError, parse_source
-from ynifed_core.proof import ProofEngine
+from ynifed.proof.lexer import LexError, Lexer
+from ynifed.proof.parser import ParseError, parse_source
+from ynifed.proof.proof import ProofEngine
 
 
 SAFE = """
