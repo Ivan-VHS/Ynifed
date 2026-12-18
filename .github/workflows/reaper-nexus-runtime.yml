@@ -1,0 +1,49 @@
+name: Reaper Nexus Runtime
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ynifed-reaper-nexus-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nexus-runtime:
+    name: Pinned Reaper reference and VM conformance
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install immutable Reaper runtime revision
+        run: python -m pip install "https://codeload.github.com/Ivan-VHS/Reaper/tar.gz/02aec6f11e6b85b1cfa8ac446d092e298ae34937"
+      - name: Confirm installed Reaper version
+        run: python -m reaper --version
+      - name: Check Nexus source with reference runtime
+        run: python -m reaper --check apps/nexus/ynifed_nexus.rpr
+      - name: Check Nexus source with bytecode VM
+        run: python -m reaper --engine vm --check apps/nexus/ynifed_nexus.rpr
+      - name: Execute Nexus preview on reference runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m reaper apps/nexus/ynifed_nexus.rpr | tee "$RUNNER_TEMP/nexus-treewalk.txt"
+          grep -qx "NEXUS_CATALOG_SMOKE:PASS" "$RUNNER_TEMP/nexus-treewalk.txt"
+      - name: Execute Nexus preview on bytecode VM
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m reaper --engine vm apps/nexus/ynifed_nexus.rpr | tee "$RUNNER_TEMP/nexus-vm.txt"
+          grep -qx "NEXUS_CATALOG_SMOKE:PASS" "$RUNNER_TEMP/nexus-vm.txt"
