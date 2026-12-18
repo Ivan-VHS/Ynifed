@@ -66,6 +66,7 @@ jobs:
           python -m reaper --check src/security/secret_metadata.rpr
           python -m reaper --check tests/reaper_nexus_contracts.rpr
           python -m reaper --check apps/nexus/ynifed_nexus.rpr
+          python -m reaper --check apps/nexus/atlas.rpr
       - name: Execute Reaper reference tree-walk contracts
         working-directory: Ynifed
         run: python -m reaper tests/reaper_nexus_contracts.rpr
@@ -75,6 +76,12 @@ jobs:
       - name: Run Reaper CLI catalogue application
         working-directory: Ynifed
         run: python -m reaper apps/nexus/ynifed_nexus.rpr
+      - name: Run Atlas query workspace through Reaper reference runtime
+        working-directory: Ynifed
+        run: python -m reaper apps/nexus/atlas.rpr
       - name: Run Reaper CLI catalogue application on the VM
         working-directory: Ynifed
         run: python -m reaper --engine vm apps/nexus/ynifed_nexus.rpr
+      - name: Run Atlas query workspace through bytecode VM
+        working-directory: Ynifed
+        run: python -m reaper --engine vm apps/nexus/atlas.rpr

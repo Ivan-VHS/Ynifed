@@ -1,0 +1,84 @@
+{
+  "schema": "ynifed.atlas.store.v1",
+  "source_id": "local:ynifed-atlas-example",
+  "source_revision": "atlas-seed-v1-20261213",
+  "observed_at": 1797156000,
+  "tables": [
+    {
+      "name": "snapshots",
+      "columns": [
+        {"name": "snapshot_id", "type": "text", "nullable": false, "primary_key": true},
+        {"name": "content", "type": "text", "nullable": false, "primary_key": false},
+        {"name": "project_context", "type": "text", "nullable": false, "primary_key": false},
+        {"name": "version", "type": "integer", "nullable": false, "primary_key": false},
+        {"name": "timestamp_created", "type": "integer", "nullable": false, "primary_key": false},
+        {"name": "metadata", "type": "map", "nullable": false, "primary_key": false}
+      ],
+      "indexes": [
+        {"name": "idx_snapshots_project", "columns": ["project_context"], "unique": false}
+      ],
+      "rows": [
+        {
+          "snapshot_id": "s-001",
+          "content": "First Atlas decision",
+          "project_context": "Atlas",
+          "version": 1,
+          "timestamp_created": 100,
+          "metadata": {"owner": "Atlas Team", "tags": ["storage", "design"]}
+        },
+        {
+          "snapshot_id": "s-002",
+          "content": "Second Atlas decision",
+          "project_context": "Atlas",
+          "version": 1,
+          "timestamp_created": 200,
+          "metadata": {"owner": "Atlas Team", "tags": ["query", "graph"]}
+        },
+        {
+          "snapshot_id": "s-003",
+          "content": "Operations decision",
+          "project_context": "Operations",
+          "version": 1,
+          "timestamp_created": 300,
+          "metadata": {"owner": "Runtime Team", "tags": ["operations"]}
+        }
+      ]
+    },
+    {
+      "name": "relations",
+      "columns": [
+        {"name": "relation_id", "type": "text", "nullable": false, "primary_key": true},
+        {"name": "source_id", "type": "text", "nullable": false, "primary_key": false},
+        {"name": "target_id", "type": "text", "nullable": false, "primary_key": false},
+        {"name": "relation_type", "type": "text", "nullable": false, "primary_key": false},
+        {"name": "context_note", "type": "text", "nullable": true, "primary_key": false}
+      ],
+      "foreign_keys": [
+        {"column": "source_id", "target_table": "snapshots", "target_column": "snapshot_id"},
+        {"column": "target_id", "target_table": "snapshots", "target_column": "snapshot_id"}
+      ],
+      "rows": [
+        {"relation_id": "r-001", "source_id": "s-002", "target_id": "s-001", "relation_type": "extends", "context_note": "Refines the first decision"},
+        {"relation_id": "r-002", "source_id": "s-003", "target_id": "s-002", "relation_type": "depends_on", "context_note": "Uses the Atlas query contract"}
+      ]
+    },
+    {
+      "name": "snapshot_revisions",
+      "columns": [
+        {"name": "revision_id", "type": "text", "nullable": false, "primary_key": true},
+        {"name": "snapshot_id", "type": "text", "nullable": false, "primary_key": false},
+        {"name": "version", "type": "integer", "nullable": false, "primary_key": false},
+        {"name": "content", "type": "text", "nullable": false, "primary_key": false},
+        {"name": "timestamp_modified", "type": "integer", "nullable": false, "primary_key": false}
+      ],
+      "foreign_keys": [
+        {"column": "snapshot_id", "target_table": "snapshots", "target_column": "snapshot_id"}
+      ],
+      "rows": [
+        {"revision_id": "v-001", "snapshot_id": "s-001", "version": 1, "content": "First Atlas decision", "timestamp_modified": 100},
+        {"revision_id": "v-002", "snapshot_id": "s-001", "version": 2, "content": "First Atlas decision revised", "timestamp_modified": 250},
+        {"revision_id": "v-003", "snapshot_id": "s-002", "version": 1, "content": "Second Atlas decision", "timestamp_modified": 200}
+      ]
+    }
+  ]
+}

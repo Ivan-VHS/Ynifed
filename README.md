@@ -162,6 +162,19 @@ This repository follows the [Ivan-VHS brand standard](https://github.com/Ivan-VH
 - [FAQ](FAQ.md) — answers to common beginner questions and project boundaries.
 
 
+
+
+### Atlas query workspace (Reaper)
+
+A first executable Atlas semantic slice now validates a bounded normalized JSON store and evaluates typed query plans through Reaper. It includes a deterministic schema catalog, relational joins and aggregates, nested-document lookup, revision as-of reads, bounded graph traversal and fail-closed resource limits. Run both engines:
+
+~~~sh
+python -m reaper apps/nexus/atlas.rpr
+python -m reaper --engine vm apps/nexus/atlas.rpr
+~~~
+
+This is **not yet a durable database engine**: WAL/MVCC, crash recovery, persistent events, SQL text parsing, PostgreSQL wire compatibility, physical indexes, replication, encryption, row/field security and Covenant Studio remain unimplemented. See [Atlas v1 scope and contracts](docs/YNIFED_NEXUS_ATLAS_V1.md).
+
 ## Reaper-only Ynifed Nexus foundation
 
 The new Nexus application logic is being built in Reaper `.rpr` modules. The first reviewable slice adds a stable catalogue entity model, normalized read-only manifest validation, dependency graph checks, provider/consumer contract compatibility rules and a bounded NQL plan evaluator.

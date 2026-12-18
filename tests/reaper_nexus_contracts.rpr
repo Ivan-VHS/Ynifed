@@ -212,4 +212,111 @@ assert(contracts["contract_consumer_compatible"](old_provider, consumer), "valid
 assert(not contracts["contract_consumer_compatible"](new_provider, consumer), "breaking provider change passed")
 assert(contracts["contract_change_classification"](old_provider, new_provider, [consumer]) == "breaking", "breaking change not classified")
 
+
+
+# Atlas v1 — typed query workspace, document, graph and temporal conformance.
+import "../src/query/atlas.rpr" as atlas
+make atlas_store := read_json(absolute_path("../examples/nexus/atlas.seed.v1.json"))
+assert(atlas["atlas_database_valid"](atlas_store), "Atlas seed rejected")
+make atlas_catalog := atlas["atlas_schema_catalog"](atlas_store)
+assert(atlas_catalog.ok and atlas_catalog.table_count == 3, "Atlas schema catalog mismatch")
+
+make atlas_document := atlas["atlas_document_get"](
+    atlas_store, "snapshots", "snapshot_id", "s-001"
+)
+assert(kind(atlas_document) == "map", "Atlas document lookup failed")
+assert(atlas_document.metadata.owner == "Atlas Team", "Atlas nested document field lost")
+
+make atlas_filter_plan := {
+    "schema": atlas["ATLAS_QUERY_SCHEMA"],
+    "source": "snapshots",
+    "steps": [
+        {"op": "filter", "field": "project_context", "operator": "eq", "value": "Atlas"},
+        {"op": "order", "field": "timestamp_created", "direction": "asc"},
+        {"op": "limit", "count": 20}
+    ],
+    "select": ["snapshot_id", "content", "project_context", "metadata.owner"]
+}
+assert(atlas["atlas_query_plan_valid"](atlas_store, atlas_filter_plan), "Atlas filter plan rejected")
+make atlas_filter_result := atlas["atlas_query_execute"](atlas_store, atlas_filter_plan)
+assert(atlas_filter_result.ok and atlas_filter_result.row_count == 2, "Atlas filter execution failed")
+assert(atlas_filter_result.rows[0][0] == "s-001", "Atlas ordering is not deterministic")
+assert(atlas_filter_result.rows[0][3] == "Atlas Team", "Atlas nested-field projection failed")
+make atlas_filter_repeat := atlas["atlas_query_execute"](atlas_store, atlas_filter_plan)
+assert(atlas_filter_result.rows == atlas_filter_repeat.rows, "Atlas query output is not repeatable")
+
+make atlas_join_plan := {
+    "schema": atlas["ATLAS_QUERY_SCHEMA"],
+    "source": "snapshots",
+    "steps": [
+        {"op": "join", "table": "relations", "left_field": "snapshot_id", "right_field": "source_id", "kind": "inner"},
+        {"op": "filter", "field": "right.relation_type", "operator": "eq", "value": "extends"}
+    ],
+    "select": ["left.snapshot_id", "right.relation_type"]
+}
+make atlas_join_result := atlas["atlas_query_execute"](atlas_store, atlas_join_plan)
+assert(atlas_join_result.ok and atlas_join_result.row_count == 1, "Atlas join failed")
+assert(atlas_join_result.rows[0][0] == "s-002", "Atlas join returned the wrong row")
+
+make atlas_group_plan := {
+    "schema": atlas["ATLAS_QUERY_SCHEMA"],
+    "source": "snapshots",
+    "steps": [
+        {"op": "group", "by": "project_context", "aggregate": "count"}
+    ],
+    "select": ["group_value", "aggregate_value"]
+}
+make atlas_group_result := atlas["atlas_query_execute"](atlas_store, atlas_group_plan)
+assert(atlas_group_result.ok and atlas_group_result.row_count == 2, "Atlas group aggregation failed")
+
+make atlas_as_of_row := atlas["atlas_as_of"](
+    atlas_store, "snapshot_revisions", "snapshot_id", "s-001", "timestamp_modified", 200
+)
+assert(kind(atlas_as_of_row) == "map", "Atlas temporal lookup returned no revision")
+assert(atlas_as_of_row.version == 1, "Atlas temporal lookup selected the wrong revision")
+assert(atlas_as_of_row.content == "First Atlas decision", "Atlas temporal content mismatch")
+
+make atlas_graph := atlas["atlas_graph_reachability"](
+    atlas_store, "s-003", 4, 8, ["extends", "depends_on"]
+)
+assert(atlas_graph.ok and atlas_graph.node_count == 3, "Atlas graph traversal failed")
+make atlas_graph_overflow := atlas["atlas_graph_reachability"](
+    atlas_store, "s-003", 4, 1, ["extends", "depends_on"]
+)
+assert(not atlas_graph_overflow.ok, "Atlas graph budget exhaustion did not fail closed")
+
+make atlas_bad_plan := {
+    "schema": atlas["ATLAS_QUERY_SCHEMA"],
+    "source": "snapshots",
+    "steps": [{"op": "shell"}],
+    "select": ["snapshot_id"]
+}
+assert(not atlas["atlas_query_plan_valid"](atlas_store, atlas_bad_plan), "Atlas accepted an unknown query operation")
+make atlas_bad_type_plan := {
+    "schema": atlas["ATLAS_QUERY_SCHEMA"],
+    "source": "snapshots",
+    "steps": [{"op": "filter", "field": "version", "operator": "eq", "value": "one"}],
+    "select": ["snapshot_id"]
+}
+assert(not atlas["atlas_query_plan_valid"](atlas_store, atlas_bad_type_plan), "Atlas accepted a typed predicate mismatch")
+
+
+make atlas_relations_table := atlas["atlas_table_find"](atlas_store, "relations")
+make atlas_bad_fk_rows := {
+    "name": "relations",
+    "columns": atlas_relations_table.columns,
+    "rows": [
+        {"relation_id": "r-invalid", "source_id": "missing-snapshot", "target_id": "s-001", "relation_type": "extends", "context_note": nothing}
+    ]
+}
+make atlas_source_fk := {
+    "column": "source_id",
+    "target_table": "snapshots",
+    "target_column": "snapshot_id"
+}
+assert(not atlas["atlas_foreign_key_data_valid"](atlas_store, atlas_bad_fk_rows, atlas_source_fk), "Atlas accepted a dangling foreign-key value")
+
+make atlas_report := atlas["atlas_integrity_report"](atlas_store)
+assert(atlas_report.ok and atlas_report.table_count == 3 and atlas_report.row_count == 8, "Atlas integrity report mismatch")
+
 emit "YNIFED_REAPER_NEXUS_CONTRACTS:PASS"
