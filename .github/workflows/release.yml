@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ynifed-release-\${{ github.ref }}
+  group: ynifed-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -59,7 +59,7 @@ jobs:
           retention-days: 90
 
   package-desktop:
-    name: Ynifed Workbench / \${{ matrix.platform }}
+    name: Ynifed Workbench / ${{ matrix.platform }}
     strategy:
       fail-fast: false
       matrix:
@@ -70,7 +70,7 @@ jobs:
             platform: linux-x86_64
           - os: macos-14
             platform: macos-native
-    runs-on: \${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -115,9 +115,9 @@ jobs:
           fi
           cp README.md LICENSE package/
           if [[ "$RUNNER_OS" == "macOS" ]]; then
-            ditto -c -k --sequesterRsrc --keepParent package "Ynifed-Workbench-\${{ matrix.platform }}.zip"
+            ditto -c -k --sequesterRsrc --keepParent package "Ynifed-Workbench-${{ matrix.platform }}.zip"
           else
-            (cd package && zip -qr "../Ynifed-Workbench-\${{ matrix.platform }}.zip" .)
+            (cd package && zip -qr "../Ynifed-Workbench-${{ matrix.platform }}.zip" .)
           fi
       - name: Assemble Windows portable desktop package
         if: runner.os == 'Windows'
@@ -127,11 +127,11 @@ jobs:
           Copy-Item dist/Ynifed-Workbench.exe package/
           Copy-Item README.md package/
           Copy-Item LICENSE package/
-          Compress-Archive -Path package/* -DestinationPath "Ynifed-Workbench-\${{ matrix.platform }}.zip" -Force
+          Compress-Archive -Path package/* -DestinationPath "Ynifed-Workbench-${{ matrix.platform }}.zip" -Force
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ynifed-workbench-\${{ matrix.platform }}
-          path: Ynifed-Workbench-\${{ matrix.platform }}.zip
+          name: ynifed-workbench-${{ matrix.platform }}
+          path: Ynifed-Workbench-${{ matrix.platform }}.zip
           if-no-files-found: error
           retention-days: 90
 
@@ -160,9 +160,9 @@ jobs:
           upload-artifact: false
       - name: Generate release manifest and checksums
         env:
-          SOURCE_COMMIT: \${{ github.sha }}
-          SOURCE_REF: \${{ github.ref }}
-          RELEASE_VERSION: \${{ github.ref_name }}
+          SOURCE_COMMIT: ${{ github.sha }}
+          SOURCE_REF: ${{ github.ref }}
+          RELEASE_VERSION: ${{ github.ref_name }}
         run: |
           python - <<'PY'
           import hashlib, json, os
