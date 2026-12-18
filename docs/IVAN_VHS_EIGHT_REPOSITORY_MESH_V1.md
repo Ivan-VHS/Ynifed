@@ -2,7 +2,7 @@
 
 **Local owner:** Decision context archive, temporal graph, source bindings and audit trail.  
 **Canonical mesh index:** [DAK federation registry](https://github.com/Ivan-VHS/DAK/blob/main/federation/ivan-vhs-ecosystem-mesh.v1.json).  
-**Local machine-readable profile:** `federation/ivan-vhs-ecosystem-mesh-peer.v1.json`.
+**Local machine-readable profile:** federation/ivan-vhs-ecosystem-mesh-peer.v1.json.
 
 ## Ownership
 
@@ -10,11 +10,13 @@ Ynifed owns decision snapshots, alternatives, lifecycle transitions, temporal re
 
 ## Exported capabilities
 
-- `ynifed.decision-snapshot` — Versioned decision context, alternatives and lifecycle state (owner reference: `docs/contract_architecture.md`).
-- `ynifed.temporal-graph` — Typed temporal relationships and source-context navigation (owner reference: `docs/architecture.md`).
-- `ynifed.audit-chain` — Append-only integrity chain and audit verification (owner reference: `README.md`).
+- ynifed.decision-snapshot — Versioned decision context, alternatives and lifecycle state (owner reference: docs/contract_architecture.md).
+- ynifed.temporal-graph — Typed temporal relationships and source-context navigation (owner reference: docs/architecture.md).
+- ynifed.audit-chain — Append-only integrity chain and audit verification (owner reference: README.md).
 
 ## Reciprocal peer links
+
+The following are declared artifact/context relationships only. They are not proof that producer and consumer adapters are installed or that a runtime path is available.
 
 | Peer | This repository may provide | This repository may receive | Channel | Status |
 |---|---|---|---|---|
@@ -23,8 +25,11 @@ Ynifed owns decision snapshots, alternatives, lifecycle transitions, temporal re
 | pytyliki | Decision context and snapshot references | Benchmark-run IDs, configuration and result provenance | Local context handoff | Specified; runtime not certified |
 | oplague | Decision snapshots and lifecycle rationale | Inspection case IDs, package snapshots and evidence digests | Local context handoff | Specified; runtime not certified |
 | ventusample | Decision snapshots and alternative references | Creative-session decisions, preset/seed references and render provenance | Local context handoff | Specified; runtime not certified |
-| kaskad | Decision trail and rationale references | Claim IDs, proof status and source provenance as read-only context | Stable IDs + local context reference | Specified; runtime not certified |
 | memento | Decision snapshot IDs and typed temporal relationships | Task/sticker links and user-managed reminder references | Local artifact/panel handoff | Specified; runtime not certified |
+
+## Explicitly excluded direct edge
+
+Ynifed does not establish a direct peer/runtime/build/native-ABI edge to Kaskad. Kaskad's mathematical definitions, claims and proofs remain its own authority; the permitted mathematical-artifact exchange is Reaper-mediated only. The system-level mesh records Kaskad as an independent node and preserves the Reaper–Kaskad relationship without creating a Ynifed–Kaskad shortcut.
 
 ## Required boundaries
 
@@ -39,6 +44,6 @@ Ynifed owns decision snapshots, alternatives, lifecycle transitions, temporal re
 
 ## Verification status
 
-This page and its JSON profile describe the intended exchange surface. They do not prove that all seven peer adapters or the corresponding runtime paths are implemented. The machine-readable profile deliberately records `specified_not_runtime_certified`. Do not advertise a link as operational until producer and consumer tests pass on exact pinned revisions.
+This page and its JSON profile describe the intended exchange surface. The six peer relationships above remain specified and runtime-uncertified. They do not alter Ynifed's separate YNI v1 six-repository federation: its 30 directed non-self pairs and local read-only path semantics remain unchanged. Do not advertise any context relationship as operational until producer and consumer tests pass on exact pinned revisions.
 
 **Integration principle:** exchange useful capabilities; never exchange ownership or implicit authority.
