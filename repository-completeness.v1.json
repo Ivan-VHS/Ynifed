@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "repository": "Ivan-VHS/Ynifed",
+  "purpose": "Engineering decision archive, YNI federation-manifest language, Ynifed Data Language and contract-proof compiler prototype.",
+  "profile_document": "docs/REPOSITORY_ENGINEERING_COMPLETENESS_V1.md",
+  "verifier": "tools/verify_repository_completeness.py",
+  "validation_workflow": ".github/workflows/repository-completeness.yml",
+  "entry_points": [
+    "README.md",
+    "ARCHITECTURE.md",
+    "GETTING_STARTED.md",
+    "CHANGELOG.md",
+    "docs/UNIFIED_DOCUMENTATION_STANDARD.md",
+    ".knowledge/graph.json",
+    ".knowledge/curriculum.yaml",
+    ".knowledge/glossary.toml",
+    "docs/KNOWLEDGE_MAP.md",
+    "tools/repository_knowledge.py"
+  ],
+  "required_directories": [
+    ".knowledge",
+    "docs",
+    "tools",
+    "scripts",
+    "src",
+    "native",
+    "language",
+    "database",
+    "apps",
+    "tests",
+    "assets",
+    "integrations"
+  ],
+  "workflow_contracts": {
+    "verification": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/native-c11-hardening.yml",
+      ".github/workflows/function-access-c.yml",
+      ".github/workflows/realization-audit.yml",
+      ".github/workflows/workstream-map-contract.yml",
+      ".github/workflows/repository-completeness.yml"
+    ],
+    "documentation": [],
+    "publication": [
+      ".github/workflows/release.yml"
+    ],
+    "governance": [
+      ".github/workflows/merge-conveyor.yml"
+    ]
+  }
+}

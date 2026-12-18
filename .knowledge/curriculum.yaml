@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "tracks": {
+    "newcomer": {
+      "title": "Newcomer — understand the federation and source model",
+      "steps": [
+        "overview",
+        "onboarding",
+        "architecture",
+        "ynifed_contracts",
+        "knowledge_map"
+      ]
+    },
+    "contributor": {
+      "title": "Contributor — extend a bounded language or adapter",
+      "steps": [
+        "overview",
+        "architecture",
+        "ynifed_contracts",
+        "documentation_standard",
+        "knowledge_map",
+        "completeness_profile",
+        "changelog"
+      ]
+    },
+    "maintainer": {
+      "title": "Maintainer — assess evidence across separate components",
+      "steps": [
+        "architecture",
+        "ynifed_contracts",
+        "documentation_standard",
+        "completeness_profile",
+        "changelog"
+      ]
+    }
+  }
+}
