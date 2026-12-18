@@ -1,0 +1,51 @@
+{
+  "schema": "ivan-vhs.reaper-only-repository-policy.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/Ynifed",
+  "role": "repository-archive-and-decision",
+  "target": {
+    "language": "Reaper",
+    "extension": ".rpr"
+  },
+  "inventory": {
+    "path": ".migration/reaper-only-source-inventory.v1.json",
+    "snapshot_tree_sha": "e39265f132509d5dd267368f53c2410cdd1bfd6f5a28b2afab77786dcff5caa5",
+    "tracked_source_files": 85,
+    "existing_reaper_profile_files": 20,
+    "legacy_files": 65,
+    "by_language": {
+      "Shell": 4,
+      "Python": 28,
+      "Swift": 7,
+      "Assembly": 4,
+      "C header": 5,
+      "C": 15,
+      "YNF DSL": 1,
+      "YNI DSL": 1,
+      "Reaper": 20
+    }
+  },
+  "status": {
+    "state": "inventory-captured",
+    "migration_complete": false,
+    "legacy_retirement_allowed": false
+  },
+  "rules": {
+    "new_repository_owned_logic": "Reaper only",
+    "legacy_retirement": "prohibited until replacement and every evidence gate pass",
+    "declarative_assets": "Preserve manifests, schemas, documentation, content and workflow configuration; migrate embedded executable scripts separately",
+    "third_party_code": "Do not rewrite or relicense third-party sources"
+  },
+  "required_gates": [
+    "complete source and embedded-script inventory",
+    "Reaper replacement with matching observable behavior",
+    "differential and boundary test pass",
+    "ABI/protocol/persistent-format compatibility",
+    "security and license review",
+    "clean build without legacy runtimes and compilers",
+    "dependency/package audit",
+    "rollback plan and owner approval"
+  ],
+  "project_focus": "Translate repository graph logic, archive and decision workflows, SQLite/filesystem/Git adapters, CLI, analysis, audit, GUI and tests into Reaper. Preserve EVSP encoding, revisions, hash chains and read-only Git behavior.",
+  "coordinator_standard": "https://github.com/Ivan-VHS/Reaper/blob/main/docs/REAPER_ONLY_SOURCE_MIGRATION_V1.md"
+}
