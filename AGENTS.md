@@ -112,3 +112,15 @@ Use **Ivan-VHS** as the exact visible parent-brand wordmark on first-party repos
 - .ynq is not Reaper NQL and must not add a parallel implementation of Nexus catalogue/query-plan behavior. Any future bridge must be a versioned storage interface consumed by Reaper, not a transfer of application ownership.
 - The current C11 implementation is an executable in-memory alpha, not a durable database engine. Do not claim WAL, MVCC, persistent transactions, distributed consistency, Chronicle implementation, snapshot/replay or production readiness without separate source and recovery evidence.
 - Keep the .yni federation manifest language, .ynf proof profile, Reaper .rpr modules and legacy Python archive distinct. Do not rename, merge or rewrite these surfaces as part of .ynq.
+
+
+## Continuity Doctrine — mandatory
+
+Before changing code, data, documentation, automation, CI or release behavior, read [Continuity Doctrine v1](docs/CONTINUITY_DOCTRINE_V1.md).
+
+- Treat its ten laws and all 100 controls (C001–C100) as normative repository rules.
+- Each control must have a stack-native executable tool, validator, test, CI gate, runtime guard or equivalent verifiable mechanism, with owner and evidence. No empty controls, waivers or inapplicable status.
+- Preserve existing repository-specific architecture, ownership, security, product and AutoForge rules. The doctrine supplements them; it does not authorize cross-repository ownership changes or generic rewrites.
+- Do not use names, characters, factions, places, slogans, symbols, distinctive iconography or copied text from another fictional setting. Keep all terminology original and neutral.
+- Do not claim implementation or production readiness from a policy, roadmap, mock, manifest, catalog or unrun check. Report exact evidence and remaining gaps.
+- For every change, preserve contracts, use bounded resources, test failure paths, keep rollback possible and update the evidence ledger.
