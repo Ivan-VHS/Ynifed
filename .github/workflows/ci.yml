@@ -29,6 +29,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
       - name: Install Ynifed and Ynifed-Core proof dependencies
         run: python -m pip install --upgrade pip && python -m pip install -e ".[proof]"
       - name: Run archive and Ynifed-Core verification
