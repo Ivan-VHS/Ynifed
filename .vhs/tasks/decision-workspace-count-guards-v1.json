@@ -1,0 +1,10 @@
+{
+  "schema": "vhs.task-language-plan.v1",
+  "task_id": "decision-workspace-count-guards-v1",
+  "repository": "Ivan-VHS/Ynifed",
+  "task_kind": "code",
+  "primary_workstream": "domain-integration-engineering",
+  "primary_language": "c",
+  "selected_languages": ["c"],
+  "rationale": "The defect is in Ynifed's existing public C11 decision-workspace API and fixed-capacity arrays; the canonical owner is Ynifed's Domain and Integration Engineering track."
+}
