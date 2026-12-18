@@ -14,17 +14,17 @@ export craft contract_provider_valid(provider) {
             yield false
         }
     }
-    when size(provider.schema_hash) != 64 {
+    when size(get(provider, "schema_hash")) != 64 {
         yield false
     }
-    when not contract_string_list_valid(provider.fields, 128)
-        or not contract_string_list_valid(provider.operations, 128)
-        or not contract_string_list_valid(provider.events, 128) {
+    when not contract_string_list_valid(get(provider, "fields"), 128)
+        or not contract_string_list_valid(get(provider, "operations"), 128)
+        or not contract_string_list_valid(get(provider, "events"), 128) {
         yield false
     }
-    when kind(provider.max_latency_ms) != "number"
-        or not is_finite(provider.max_latency_ms)
-        or provider.max_latency_ms <= 0 {
+    when kind(get(provider, "max_latency_ms")) != "number"
+        or not is_finite(get(provider, "max_latency_ms"))
+        or get(provider, "max_latency_ms") <= 0 {
         yield false
     }
     yield true
@@ -39,30 +39,30 @@ export craft contract_consumer_valid(consumer) {
             yield false
         }
     }
-    yield contract_string_list_valid(consumer.required_fields, 128)
-        and contract_string_list_valid(consumer.required_operations, 128)
-        and contract_string_list_valid(consumer.required_events, 128)
+    yield contract_string_list_valid(get(consumer, "required_fields"), 128)
+        and contract_string_list_valid(get(consumer, "required_operations"), 128)
+        and contract_string_list_valid(get(consumer, "required_events"), 128)
 }
 
 export craft contract_consumer_compatible(provider, consumer) {
     when not contract_provider_valid(provider) or not contract_consumer_valid(consumer) {
         yield false
     }
-    when consumer.contract_id != provider.id {
+    when get(consumer, "contract_id") != get(provider, "id") {
         yield false
     }
-    each field in consumer.required_fields {
-        when not (field in provider.fields) {
+    each field in get(consumer, "required_fields") {
+        when not (field in get(provider, "fields")) {
             yield false
         }
     }
-    each operation in consumer.required_operations {
-        when not (operation in provider.operations) {
+    each operation in get(consumer, "required_operations") {
+        when not (operation in get(provider, "operations")) {
             yield false
         }
     }
-    each event in consumer.required_events {
-        when not (event in provider.events) {
+    each event in get(consumer, "required_events") {
+        when not (event in get(provider, "events")) {
             yield false
         }
     }
@@ -70,14 +70,14 @@ export craft contract_consumer_compatible(provider, consumer) {
 }
 
 export craft contract_surface_reduced(before, after) {
-    each field in before.fields {
-        when not (field in after.fields) { yield true }
+    each field in get(before, "fields") {
+        when not (field in get(after, "fields")) { yield true }
     }
-    each operation in before.operations {
-        when not (operation in after.operations) { yield true }
+    each operation in get(before, "operations") {
+        when not (operation in get(after, "operations")) { yield true }
     }
-    each event in before.events {
-        when not (event in after.events) { yield true }
+    each event in get(before, "events") {
+        when not (event in get(after, "events")) { yield true }
     }
     yield false
 }
@@ -93,7 +93,7 @@ export craft contract_affected_consumers(before, after, consumers) {
     each consumer in consumers {
         when contract_consumer_compatible(before, consumer)
             and not contract_consumer_compatible(after, consumer) {
-            change affected := push(affected, consumer.id)
+            change affected := push(affected, get(consumer, "id"))
         }
     }
     yield affected
@@ -103,7 +103,7 @@ export craft contract_change_classification(before, after, consumers) {
     when not contract_provider_valid(before) or not contract_provider_valid(after) {
         yield "invalid"
     }
-    when before.id != after.id {
+    when get(before, "id") != get(after, "id") {
         yield "invalid"
     }
     when size(contract_affected_consumers(before, after, consumers)) > 0 {

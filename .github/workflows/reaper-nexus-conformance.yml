@@ -42,11 +42,13 @@ jobs:
         uses: actions/checkout@v7
         with:
           path: Ynifed
+      - name: Configure Git SHA-1 object format for external Reaper checkout
+        run: git config --global --unset init.defaultObjectFormat
       - name: Check out pinned Reaper toolchain
         uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/Reaper
-          ref: 4cfb0a4bae6edd41d9e111eaa19ef5d23d251e5f
+          ref: 715bfb446df8fbdf21ecd22e7bf55c58f2c1cb48
           path: Reaper
       - name: Set up Python for Reaper reference runtime
         uses: actions/setup-python@v7

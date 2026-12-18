@@ -7,12 +7,12 @@ make manifest := ingest["catalog_manifest_read"](manifest_path)
 assert(kind(manifest) == "map", "NEXUS_E_MANIFEST: unable to read normalized catalogue manifest")
 assert(catalog["catalog_manifest_valid"](manifest), "NEXUS_E_MANIFEST: manifest validation failed")
 
-make entities := catalog["catalog_sorted_entities"](manifest.entities)
+make entities := catalog["catalog_sorted_entities"](get(manifest, "entities"))
 emit "Ynifed Nexus / Catalogue v1"
-emit "Source: " ++ manifest.source_id ++ " @ " ++ manifest.revision
+emit "Source: " ++ get(manifest, "source_id") ++ " @ " ++ get(manifest, "revision")
 emit "Units: " ++ text(size(entities))
 each entity in entities {
-    emit "- " ++ entity.name ++ " [" ++ entity.unit_type ++ " / " ++ entity.criticality ++ "]"
-    emit "  " ++ entity.id
+    emit "- " ++ get(entity, "name") ++ " [" ++ get(entity, "unit_type") ++ " / " ++ get(entity, "criticality") ++ "]"
+    emit "  " ++ get(entity, "id")
 }
 emit "NEXUS_CATALOG_SMOKE:PASS"
