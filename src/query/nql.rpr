@@ -11,43 +11,43 @@ export craft nql_step_valid(step) {
     when kind(step) != "map" or not has_key(step, "op") {
         yield false
     }
-    when kind(step.op) != "text" {
+    when kind(get(step, "op")) != "text" {
         yield false
     }
-    when step.op == "filter" {
+    when get(step, "op") == "filter" {
         when not has_key(step, "field") or not has_key(step, "value") {
             yield false
         }
-        yield (step.field in NQL_FILTER_FIELDS)
-            and kind(step.value) == "text"
-            and size(step.value) > 0
+        yield (get(step, "field") in NQL_FILTER_FIELDS)
+            and kind(get(step, "value")) == "text"
+            and size(get(step, "value")) > 0
     }
-    when step.op == "depends_on" {
+    when get(step, "op") == "depends_on" {
         yield has_key(step, "target")
-            and kind(step.target) == "text"
-            and size(step.target) > 0
+            and kind(get(step, "target")) == "text"
+            and size(get(step, "target")) > 0
     }
-    when step.op == "updated_before" {
+    when get(step, "op") == "updated_before" {
         yield has_key(step, "timestamp")
-            and kind(step.timestamp) == "number"
-            and is_finite(step.timestamp)
-            and step.timestamp >= 0
+            and kind(get(step, "timestamp")) == "number"
+            and is_finite(get(step, "timestamp"))
+            and get(step, "timestamp") >= 0
     }
-    when step.op == "order" {
+    when get(step, "op") == "order" {
         when not has_key(step, "by") or not has_key(step, "direction") {
             yield false
         }
-        yield (step.by == "priority" or step.by == "name")
-            and (step.direction == "asc" or step.direction == "desc")
+        yield (get(step, "by") == "priority" or get(step, "by") == "name")
+            and (get(step, "direction") == "asc" or get(step, "direction") == "desc")
     }
-    when step.op == "limit" {
-        when not has_key(step, "count") or kind(step.count) != "number" {
+    when get(step, "op") == "limit" {
+        when not has_key(step, "count") or kind(get(step, "count")) != "number" {
             yield false
         }
-        yield is_finite(step.count)
-            and to_int(step.count) == step.count
-            and step.count >= 1
-            and step.count <= 128
+        yield is_finite(get(step, "count"))
+            and to_int(get(step, "count")) == get(step, "count")
+            and get(step, "count") >= 1
+            and get(step, "count") <= 128
     }
     yield false
 }
@@ -56,13 +56,13 @@ export craft nql_plan_valid(plan) {
     when kind(plan) != "map" or not has_key(plan, "schema") or not has_key(plan, "steps") {
         yield false
     }
-    when plan.schema != NQL_PLAN_SCHEMA or kind(plan.steps) != "list" {
+    when get(plan, "schema") != NQL_PLAN_SCHEMA or kind(get(plan, "steps")) != "list" {
         yield false
     }
-    when size(plan.steps) > 16 {
+    when size(get(plan, "steps")) > 16 {
         yield false
     }
-    each step in plan.steps {
+    each step in get(plan, "steps") {
         when not nql_step_valid(step) {
             yield false
         }
@@ -85,7 +85,7 @@ export craft nql_filter_entities(entities, field, value) {
 }
 
 export craft nql_sort_name_key(entity) {
-    yield [lower(entity.name), entity.id]
+    yield [lower(get(entity, "name")), get(entity, "id")]
 }
 
 export craft nql_take(entities, count) {
@@ -101,35 +101,35 @@ export craft nql_take(entities, count) {
 }
 
 export craft nql_apply_step(entities, step) {
-    when step.op == "filter" {
-        yield nql_filter_entities(entities, step.field, step.value)
+    when get(step, "op") == "filter" {
+        yield nql_filter_entities(entities, get(step, "field"), get(step, "value"))
     }
-    when step.op == "depends_on" {
+    when get(step, "op") == "depends_on" {
         vary output := []
         each entity in entities {
-            when step.target in entity.dependencies {
+            when get(step, "target") in get(entity, "dependencies") {
                 change output := push(output, entity)
             }
         }
         yield output
     }
-    when step.op == "updated_before" {
+    when get(step, "op") == "updated_before" {
         vary output := []
         each entity in entities {
-            when entity.updated_at <= step.timestamp {
+            when get(entity, "updated_at") <= get(step, "timestamp") {
                 change output := push(output, entity)
             }
         }
         yield output
     }
-    when step.op == "order" {
-        when step.by == "priority" {
-            yield sort_by(entities, catalog["catalog_priority_sort_key"], step.direction)
+    when get(step, "op") == "order" {
+        when get(step, "by") == "priority" {
+            yield sort_by(entities, catalog["catalog_priority_sort_key"], get(step, "direction"))
         }
-        yield sort_by(entities, nql_sort_name_key, step.direction)
+        yield sort_by(entities, nql_sort_name_key, get(step, "direction"))
     }
-    when step.op == "limit" {
-        yield nql_take(entities, to_int(step.count))
+    when get(step, "op") == "limit" {
+        yield nql_take(entities, to_int(get(step, "count")))
     }
     yield entities
 }
@@ -139,7 +139,7 @@ export craft nql_execute(entities, plan) {
         yield []
     }
     vary current := entities
-    each step in plan.steps {
+    each step in get(plan, "steps") {
         change current := nql_apply_step(current, step)
     }
     yield current
