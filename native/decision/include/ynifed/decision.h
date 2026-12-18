@@ -84,6 +84,17 @@ typedef struct yn_revision {
     uint32_t version;
 } yn_revision;
 
+typedef enum yn_merge_state {
+    YN_MERGE_READY = 0,
+    YN_MERGE_NOOP,
+    YN_MERGE_CONFLICT
+} yn_merge_state;
+
+typedef struct yn_merge_preview {
+    char content[YN_TEXT_CAP];
+    uint8_t state;
+} yn_merge_preview;
+
 typedef struct yn_status_event {
     char snapshot_id[YN_ID_CAP];
     char reason[YN_NOTE_CAP];
@@ -117,6 +128,11 @@ yn_result yn_workspace_evolve(yn_workspace *workspace,
                               uint64_t modified_ms);
 yn_result yn_workspace_add_branch(yn_workspace *workspace,
                                   const yn_branch *branch);
+/* Read-only atomic three-way merge preview; never mutates archive state. */
+yn_result yn_workspace_merge_preview(const char *base_content,
+                                     const char *current_content,
+                                     const char *branch_content,
+                                     yn_merge_preview *preview);
 yn_result yn_workspace_add_relation(yn_workspace *workspace,
                                     const yn_relation *relation);
 yn_result yn_workspace_transition(yn_workspace *workspace,

@@ -355,3 +355,43 @@ const char *yn_result_name(yn_result result)
     default: return "unknown";
     }
 }
+
+
+/*
+ * Whole-snapshot three-way merge policy. The domain archive keeps immutable
+ * alternatives; this function only decides whether a branch can be adopted
+ * without overwriting a concurrent edit. Line-level merges belong to an
+ * explicitly versioned editor adapter.
+ */
+yn_result yn_workspace_merge_preview(const char *base_content,
+                                     const char *current_content,
+                                     const char *branch_content,
+                                     yn_merge_preview *preview)
+{
+    if (preview == NULL) return YN_INVALID_ARGUMENT;
+    memset(preview, 0, sizeof(*preview));
+    if (!text_valid(base_content, YN_TEXT_CAP, 0) ||
+        !text_valid(current_content, YN_TEXT_CAP, 0) ||
+        !text_valid(branch_content, YN_TEXT_CAP, 0)) {
+        return YN_INVALID_ARGUMENT;
+    }
+
+    if (strcmp(current_content, branch_content) == 0) {
+        (void)snprintf(preview->content, sizeof(preview->content), "%s", current_content);
+        preview->state = (uint8_t)YN_MERGE_NOOP;
+        return YN_OK;
+    }
+    if (strcmp(current_content, base_content) == 0) {
+        (void)snprintf(preview->content, sizeof(preview->content), "%s", branch_content);
+        preview->state = (uint8_t)YN_MERGE_READY;
+        return YN_OK;
+    }
+    if (strcmp(branch_content, base_content) == 0) {
+        (void)snprintf(preview->content, sizeof(preview->content), "%s", current_content);
+        preview->state = (uint8_t)YN_MERGE_NOOP;
+        return YN_OK;
+    }
+
+    preview->state = (uint8_t)YN_MERGE_CONFLICT;
+    return YN_OK;
+}

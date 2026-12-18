@@ -67,6 +67,29 @@ int main(void)
         "replaced by newer design", 140u) == YN_OK);
     assert(yn_workspace_transition(&workspace, older.id, YN_STATUS_ACTIVE,
         "terminal", 150u) == YN_INVALID_TRANSITION);
+
+    {
+        yn_merge_preview preview;
+        assert(yn_workspace_merge_preview("base", "base", "branch", &preview) == YN_OK);
+        assert(preview.state == (uint8_t)YN_MERGE_READY);
+        assert(strcmp(preview.content, "branch") == 0);
+
+        assert(yn_workspace_merge_preview("base", "current", "base", &preview) == YN_OK);
+        assert(preview.state == (uint8_t)YN_MERGE_NOOP);
+        assert(strcmp(preview.content, "current") == 0);
+
+        assert(yn_workspace_merge_preview("base", "same", "same", &preview) == YN_OK);
+        assert(preview.state == (uint8_t)YN_MERGE_NOOP);
+        assert(strcmp(preview.content, "same") == 0);
+
+        assert(yn_workspace_merge_preview("base", "current", "branch", &preview) == YN_OK);
+        assert(preview.state == (uint8_t)YN_MERGE_CONFLICT);
+        assert(preview.content[0] == '\\0');
+
+        assert(yn_workspace_merge_preview("", "current", "branch", &preview) == YN_INVALID_ARGUMENT);
+        assert(yn_workspace_merge_preview("base", "current", "branch", NULL) == YN_INVALID_ARGUMENT);
+    }
+
     assert(yn_status_name(YN_STATUS_ABANDONED)[0] == 'a');
     assert(yn_relation_name(YN_RELATION_DEPENDS_ON)[0] == 'd');
     return 0;
