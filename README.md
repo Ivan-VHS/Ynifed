@@ -91,7 +91,7 @@ YNI traces declared graph relationships with a bounded path depth. It does not i
 
 ## Query typed data with Ynifed Data Language
 
-The database-only .ynq profile declares entities, typed fields, units/currencies, invariants, complete records and PROBE predicates. It rejects invalid records and mismatched units before query execution. EXPLAIN reports the source record, schema version, matched predicates and invariants checked at ingestion.
+The database-only .ynq profile declares entities, typed fields, units/currencies, complete records, invariants, named/composite primary keys and unique constraints, plus bounded PROBE predicates. It rejects invalid records, key collisions and mismatched units before query execution. EXPLAIN reports the source record, schema version, matched predicates and invariants checked at ingestion.
 
 ~~~sh
 make -C native test

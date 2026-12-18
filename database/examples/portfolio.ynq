@@ -5,9 +5,12 @@ ENTITY Account
 FIELD Account.id ID
 FIELD Account.owner TEXT
 FIELD Account.balance MONEY USD
+FIELD Account.region TEXT
+PRIMARY_KEY Account.owner_region owner region
+UNIQUE Account.owner_alias owner
 INVARIANT Account.nonnegative_balance balance >= 0.00 USD
 
-RECORD Account id = "acct-core" owner = "core" balance = 1250.50 USD
-RECORD Account id = "acct-tools" owner = "utility" balance = 25.00 USD
+RECORD Account id = "acct-core" owner = "core" region = "north" balance = 1250.50 USD
+RECORD Account id = "acct-tools" owner = "utility" region = "north" balance = 25.00 USD
 
 PROBE Account FILTER_PREDICATE balance >= 100.00 USD AND owner == "core" EXPLAIN

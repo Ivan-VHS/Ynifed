@@ -50,3 +50,8 @@ These are future, separately gated design and implementation stages. Passing the
 ## Verification
 
 The source language, native API and supported capacity bounds are documented in Ynifed Data Language v0.1. The executable regression suite is native/ynifed_db/tests/test_ynifed_db.c; the complete native suite is make -C native test.
+
+ 
+## Composite and candidate keys
+
+The database-only profile now supports one named PRIMARY_KEY per entity and additional named UNIQUE constraints, each over one or more fields. These constraints are checked while source records are loaded into the bounded in-memory program. They do not imply a durable index, concurrency control or persistent uniqueness guarantee.

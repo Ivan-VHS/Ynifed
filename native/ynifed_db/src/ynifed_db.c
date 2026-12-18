@@ -61,6 +61,13 @@ typedef struct {
 
 typedef struct {
     char name[YNIFED_DB_NAME_CAP];
+    size_t field_indices[YNIFED_DB_MAX_FIELDS];
+    size_t field_count;
+    int primary;
+} DbKeyConstraint;
+
+typedef struct {
+    char name[YNIFED_DB_NAME_CAP];
     DbPredicate predicate;
 } DbInvariant;
 
@@ -68,8 +75,11 @@ typedef struct {
     char name[YNIFED_DB_NAME_CAP];
     DbField fields[YNIFED_DB_MAX_FIELDS];
     DbInvariant invariants[YNIFED_DB_MAX_INVARIANTS];
+    DbKeyConstraint key_constraints[YNIFED_DB_MAX_KEY_CONSTRAINTS];
     size_t field_count;
     size_t invariant_count;
+    size_t key_constraint_count;
+    size_t primary_key_count;
 } DbEntity;
 
 typedef struct {
@@ -462,6 +472,14 @@ static int compare_predicate(const DbPredicate *predicate,
     }
 }
 
+static int values_equal(const DbValue *left, const DbValue *right) {
+    DbPredicate equality;
+    (void)memset(&equality, 0, sizeof(equality));
+    equality.op = OP_EQ;
+    equality.value = *right;
+    return compare_predicate(&equality, left);
+}
+
 static int parse_database(DbProgram *program, const DbTokens *tokens,
                           size_t line, YnifedDbError *error) {
     if (tokens->count != 4u || !token_is(&tokens->items[2], "VERSION") ||
@@ -609,6 +627,95 @@ static int parse_invariant(DbProgram *program, const DbTokens *tokens,
     return 1;
 }
 
+static int parse_key_constraint(DbProgram *program, const DbTokens *tokens,
+                                size_t line, int primary,
+                                YnifedDbError *error) {
+    char owner[YNIFED_DB_NAME_CAP];
+    char constraint_name[YNIFED_DB_NAME_CAP];
+    size_t entity_index;
+    size_t i, j;
+    DbEntity *entity;
+    DbKeyConstraint constraint;
+    if (tokens->count < 3u ||
+        !split_qualified(tokens->items[1].text, owner, sizeof(owner),
+                         constraint_name, sizeof(constraint_name)) ||
+        tokens->items[1].quoted != 0) {
+        set_error(error, YNIFED_DB_PARSE, line, 1u,
+                  "expected: PRIMARY_KEY|UNIQUE Entity.constraint field [field ...]");
+        return 0;
+    }
+    entity_index = find_entity(program, owner);
+    if (entity_index == SIZE_MAX) {
+        set_error(error, YNIFED_DB_TYPE, line, 1u,
+                  "key constraint owner must be declared first");
+        return 0;
+    }
+    entity = &program->entities[entity_index];
+    if (primary != 0 && entity->primary_key_count != 0u) {
+        set_error(error, YNIFED_DB_CONTRACT, line, 1u,
+                  "an entity may declare only one primary key");
+        if (error != NULL) (void)snprintf(error->violated_invariant,
+            sizeof(error->violated_invariant), "single_primary_key");
+        return 0;
+    }
+    if (entity->key_constraint_count >= YNIFED_DB_MAX_KEY_CONSTRAINTS) {
+        set_error(error, YNIFED_DB_LIMIT, line, 1u,
+                  "key constraint limit exceeded");
+        return 0;
+    }
+    for (i = 0u; i < entity->key_constraint_count; ++i) {
+        if (strcmp(entity->key_constraints[i].name, constraint_name) == 0) {
+            set_error(error, YNIFED_DB_CONTRACT, line, 1u,
+                      "duplicate key constraint name");
+            if (error != NULL) (void)snprintf(error->violated_invariant,
+                sizeof(error->violated_invariant), "unique_key_constraint_name");
+            return 0;
+        }
+    }
+    (void)memset(&constraint, 0, sizeof(constraint));
+    if (!copy_name(constraint.name, sizeof(constraint.name), constraint_name)) {
+        set_error(error, YNIFED_DB_LIMIT, line, 1u,
+                  "key constraint name is too long");
+        return 0;
+    }
+    constraint.primary = primary != 0;
+    for (i = 2u; i < tokens->count; ++i) {
+        size_t field_index;
+        if (tokens->items[i].quoted != 0) {
+            set_error(error, YNIFED_DB_PARSE, line, 1u,
+                      "key constraint fields must be identifiers");
+            return 0;
+        }
+        field_index = find_field(entity, tokens->items[i].text);
+        if (field_index == SIZE_MAX) {
+            set_error(error, YNIFED_DB_TYPE, line, 1u,
+                      "key constraint references an unknown field");
+            return 0;
+        }
+        for (j = 0u; j < constraint.field_count; ++j) {
+            if (constraint.field_indices[j] == field_index) {
+                set_error(error, YNIFED_DB_CONTRACT, line, 1u,
+                          "key constraint repeats a field");
+                return 0;
+            }
+        }
+        if (constraint.field_count >= YNIFED_DB_MAX_FIELDS) {
+            set_error(error, YNIFED_DB_LIMIT, line, 1u,
+                      "key constraint has too many fields");
+            return 0;
+        }
+        constraint.field_indices[constraint.field_count++] = field_index;
+    }
+    if (constraint.field_count == 0u) {
+        set_error(error, YNIFED_DB_PARSE, line, 1u,
+                  "key constraint requires at least one field");
+        return 0;
+    }
+    entity->key_constraints[entity->key_constraint_count++] = constraint;
+    if (primary != 0) ++entity->primary_key_count;
+    return 1;
+}
+
 static int parse_record(DbProgram *program, const DbTokens *tokens,
                         size_t line, YnifedDbError *error) {
     size_t entity_index;
@@ -687,6 +794,34 @@ static int parse_record(DbProgram *program, const DbTokens *tokens,
                     strcmp(prior->values[id_index].text, record.values[id_index].text) == 0) {
                     set_contract_error(error, line, "unique_identity",
                                        "record identity must be unique within its entity");
+                    return 0;
+                }
+            }
+        }
+    }
+    {
+        size_t key_index;
+        for (key_index = 0u; key_index < entity->key_constraint_count; ++key_index) {
+            const DbKeyConstraint *key = &entity->key_constraints[key_index];
+            size_t prior_index;
+            for (prior_index = 0u; prior_index < program->record_count; ++prior_index) {
+                const DbRecord *prior = &program->records[prior_index];
+                size_t field_position;
+                int same_key = prior->entity_index == entity_index;
+                for (field_position = 0u;
+                     same_key != 0 && field_position < key->field_count;
+                     ++field_position) {
+                    size_t field_index = key->field_indices[field_position];
+                    if (!values_equal(&record.values[field_index],
+                                      &prior->values[field_index])) {
+                        same_key = 0;
+                    }
+                }
+                if (same_key != 0) {
+                    set_contract_error(error, line, key->name,
+                        key->primary != 0
+                            ? "record rejected because its primary key is not unique"
+                            : "record rejected because a unique constraint is violated");
                     return 0;
                 }
             }
@@ -850,6 +985,17 @@ static int parse_source(const char *source_text, size_t length,
                 if (error != NULL && error->code == YNIFED_DB_OK)
                     set_error(error, YNIFED_DB_PARSE, line_number, 1u,
                               "INVARIANT declarations must precede records and queries");
+                free(program);
+                return 0;
+            }
+        } else if (token_is(&tokens.items[0], "PRIMARY_KEY") ||
+                   token_is(&tokens.items[0], "UNIQUE")) {
+            int primary = token_is(&tokens.items[0], "PRIMARY_KEY");
+            if (stage != 0 || !parse_key_constraint(program, &tokens, line_number,
+                                                    primary, error)) {
+                if (error != NULL && error->code == YNIFED_DB_OK)
+                    set_error(error, YNIFED_DB_PARSE, line_number, 1u,
+                              "key declarations must precede records and queries");
                 free(program);
                 return 0;
             }
