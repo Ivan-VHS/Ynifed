@@ -1,0 +1,70 @@
+{
+  "$schema": "https://github.com/Ivan-VHS/Reaper/blob/main/schemas/repo-language-symbiosis.v1.schema.json",
+  "schema": "repo-language-symbiosis.repository.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/Ynifed",
+  "role": "decision-context-archive-and-bounded-federation-dsls",
+  "primary_workstream": "domain-integration-engineering",
+  "surfaces": [
+    {
+      "id": "yni-v1",
+      "kind": "domain-dsl",
+      "maturity": "implemented",
+      "execution": "data-only",
+      "owner": "ynifed",
+      "summary": "C11 lexer/parser/validator for bounded declarative federation manifests and read-only graph traces.",
+      "evidence": [
+        "README.md",
+        "language/examples/ivan-vhs-federation.yni",
+        "AGENTS.md"
+      ]
+    },
+    {
+      "id": "ynq-alpha",
+      "kind": "domain-dsl",
+      "maturity": "partial",
+      "execution": "data-only",
+      "owner": "ynifed",
+      "summary": "Database-only typed data-language alpha; not a durable general-purpose runtime.",
+      "evidence": [
+        "README.md"
+      ]
+    },
+    {
+      "id": "ynf-proof-prototype",
+      "kind": "workflow",
+      "maturity": "partial",
+      "execution": "reference-runtime",
+      "owner": "ynifed",
+      "summary": "Constrained proof-compiler prototype with explicit supported subset and solver outcome states.",
+      "evidence": [
+        "README.md"
+      ]
+    }
+  ],
+  "provides": [
+    "yni.topology-manifest.v1"
+  ],
+  "consumes": [],
+  "extension_policy": {
+    "proposal": "task-scoped-source-change",
+    "task_local_registration": "proposal-only",
+    "live_grammar_mutation": false,
+    "runtime_code_loading": "verified-adapter-only",
+    "activation": "after-merge-and-qualified-build",
+    "unsupported_constructs": "preserve-opaque-or-reject",
+    "required_gates": [
+      "single canonical owner and repository scope",
+      "versioned source, semantic, ABI or data contract",
+      "static validation and explicit effect/capability declaration",
+      "positive, negative, malformed-input and boundary conformance",
+      "backend-specific execution evidence and resource-budget validation",
+      "reviewed commit and successful required CI"
+    ]
+  },
+  "preservation": [
+    "Keep the six-repository YNI v1 topology and 30 directed non-self pairs unchanged unless the canonical Reaper policy is versioned first.",
+    "YNI traces local manifest data only; it does not connect to GitHub, fetch peer source or mutate repositories.",
+    "Keep YNI, YNQ and YNF as separate bounded surfaces; Reaper remains the general-purpose language authority."
+  ]
+}
