@@ -114,7 +114,7 @@ jobs:
             local changed_workflow_paths
             changed_workflow_paths="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$number/files?per_page=100" \
               --jq '.[].filename')"
-            if grep -Eq '^\\.github/workflows/' <<< "$changed_workflow_paths"; then
+            if grep -Eq '^\.github/workflows/' <<< "$changed_workflow_paths"; then
               echo "::notice::PR #$number is behind main and changes GitHub Actions workflow files; automatic branch update is skipped because this runner lacks the required Workflows permission. Update the branch manually or grant the GitHub App that permission."
               return 0
             fi
@@ -129,6 +129,10 @@ jobs:
               update_status=$?
               if grep -Fq "HTTP 422" <<< "$update_output"; then
                 echo "::notice::PR #$number could not be updated automatically because GitHub reported a merge conflict; leaving it for maintainer resolution."
+                return 0
+              fi
+              if grep -Fq 'without `workflows` permission' <<< "$update_output"; then
+                echo "::notice::PR #$number remains behind main because this GitHub App lacks the Workflows permission; leaving the branch untouched for maintainer update."
                 return 0
               fi
               echo "::error::PR #$number branch update failed: $update_output" >&2
