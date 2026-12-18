@@ -44,3 +44,8 @@ YNI native checks execute only the declarative language's local parser, validato
 
 - [Documentation compression and integrity standard](DOCUMENTATION_COMPRESSION_STANDARD.md) — Preserves commands, contracts, limits, warnings, diagnostics, rollback steps and evidence while removing repetition; required for documentation edits.
 - [Documentation control](DOCUMENTATION_CONTROL.md) — repository-specific publication and evidence gates.
+
+## Language identity additions
+
+- [Language fingerprint atlas v1](LANGUAGE_FINGERPRINT_ATLAS_V1.md) — portfolio-wide semantic boundaries and non-overlap rules.
+- [Ynifed Data Language 0.2 Ribbon Notation](YNIFED_DATA_LANGUAGE_V0_2_NOTATION.md) — proposed non-SQL record/query notation; v0.1 remains the executable profile.

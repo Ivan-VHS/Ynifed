@@ -1,0 +1,15 @@
+YNQ / 0.2
+VAULT portfolio
+
+SHAPE Account {
+  id      : KEY
+  owner   : TEXT
+  balance : MONEY<USD>
+  ! balance >= 0.00 USD
+}
+
++ Account | "acct-1" | "core" | 1250.50 USD
++ Account | "acct-2" | "studio" | 42.00 USD
+
+? Account [ balance >= 100.00 USD & owner == "core" ] => rows
+~ rows ORDER BY balance ASC
