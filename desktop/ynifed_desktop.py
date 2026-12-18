@@ -42,11 +42,11 @@ class YnifedWorkbench(tk.Tk):
 
     def _apply_ivhs_theme(self) -> None:
         palette = {
-            "page": "#050505", "surface": "#141414", "raised": "#1F1F1F",
-            "active": "#2E2E2E", "ink": "#0A0A0A", "text": "#FFFFFF",
-            "secondary": "#F5EED6", "muted": "#D4D4D4", "border": "#4A4A4A",
-            "accent": "#FFE600", "hover": "#E09F00", "warning": "#FFC400",
-            "selection": "#2E2E2E",
+            "page": "#E5E3DC", "surface": "#F5F3ED", "raised": "#FFFFFF",
+            "active": "#DAD8D1", "ink": "#0A0A0A", "text": "#0A0A0A",
+            "secondary": "#303030", "muted": "#4A4A4A", "border": "#0A0A0A",
+            "accent": "#2452FF", "hover": "#183FD1", "warning": "#E52337",
+            "selection": "#DCE4FF",
         }
         self.configure(background=palette["page"])
         self.option_add("*Font", ("Segoe UI", 10))
@@ -154,7 +154,7 @@ class YnifedWorkbench(tk.Tk):
         ttk.Label(right, text="DECISION CONTENT").pack(anchor="w", pady=(0, 6))
         self.details = ScrolledText(right, wrap="word", font=("Cascadia Mono", 10), height=16)
         self.details.pack(fill="both", expand=True)
-        self.details.configure(background="#0A0A0A", foreground="#FFFFFF", insertbackground="#FFE600", selectbackground="#CCA000", selectforeground="#0A0A0A", relief="flat", highlightthickness=1, highlightbackground="#4A4A4A", highlightcolor="#F7FF00")
+        self.details.configure(background="#FFFFFF", foreground="#0A0A0A", insertbackground="#2452FF", selectbackground="#DCE4FF", selectforeground="#0A0A0A", relief="flat", highlightthickness=2, highlightbackground="#0A0A0A", highlightcolor="#2452FF")
         controls = ttk.Frame(right)
         controls.pack(fill="x", pady=(10, 0))
         ttk.Button(controls, text="Save new revision", command=self.evolve).pack(side="left")
