@@ -1,0 +1,48 @@
+# Ynifed Nexus interaction experience v1. Local decision context only; no GitHub or network effects.
+export craft command_catalog() { yield ["capture.decision", "timeline.open", "snapshot.compare", "alternative.branch", "relation.trace", "impact.preview", "context.pin", "archive.export.local"] }
+export craft command_valid(command) {
+    when kind(command) != "text" { yield false }
+    yield command == "capture.decision" or command == "timeline.open" or command == "snapshot.compare" or command == "alternative.branch" or command == "relation.trace" or command == "impact.preview" or command == "context.pin" or command == "archive.export.local"
+}
+export craft command_decision(command, capability, scope, confirmed) {
+    when not command_valid(command) { yield "deny-unknown-command" }
+    when kind(capability) != "text" or kind(scope) != "text" or kind(confirmed) != "boolean" { yield "deny-invalid-authority" }
+    when scope != "local_archive" { yield "deny-scope" }
+    when (command == "timeline.open" or command == "snapshot.compare" or command == "relation.trace" or command == "impact.preview") and capability != "ynifed.context.read" { yield "deny-capability" }
+    when command == "capture.decision" and capability != "ynifed.decision.capture" { yield "deny-capability" }
+    when command == "alternative.branch" and capability != "ynifed.alternative.write" { yield "deny-capability" }
+    when command == "context.pin" and capability != "ynifed.context.pin" { yield "deny-capability" }
+    when command == "archive.export.local" and capability != "ynifed.archive.export.local" { yield "deny-capability" }
+    when (command == "capture.decision" or command == "alternative.branch" or command == "archive.export.local") and confirmed != true { yield "deny-confirmation" }
+    yield "dispatch-local-decision-service"
+}
+export craft capture_record_valid(record) {
+    when kind(record) != "list" or size(record) != 5 { yield false }
+    when kind(record[0]) != "text" or kind(record[1]) != "text" or kind(record[2]) != "text" or kind(record[3]) != "number" or kind(record[4]) != "boolean" { yield false }
+    when record[0] == "" or record[1] == "" or record[2] == "" or record[3] < 0 { yield false }
+    yield true
+}
+export craft timeline_filter_valid(filter) { when kind(filter) != "text" { yield false } yield filter == "all" or filter == "decisions" or filter == "alternatives" or filter == "revisions" or filter == "evidence" }
+export craft impact_verdict(source_revision, target_revision, graph_complete) {
+    when kind(source_revision) != "number" or kind(target_revision) != "number" or kind(graph_complete) != "boolean" { yield "insufficient-evidence" }
+    when source_revision < 0 or target_revision < 0 { yield "insufficient-evidence" }
+    when graph_complete != true { yield "partial-impact-map" }
+    when source_revision == target_revision { yield "no-revision-drift" }
+    yield "revision-drift-detected"
+}
+export craft alternative_decision(snapshot_valid, content_present, rationale_present, confirmed) {
+    when kind(snapshot_valid) != "boolean" or kind(content_present) != "boolean" or kind(rationale_present) != "boolean" or kind(confirmed) != "boolean" { yield "deny-invalid-alternative" }
+    when snapshot_valid != true { yield "deny-missing-snapshot" }
+    when content_present != true { yield "deny-empty-alternative" }
+    when rationale_present != true { yield "deny-missing-rationale" }
+    when confirmed != true { yield "deny-confirmation" }
+    yield "record-alternative-with-provenance"
+}
+export craft agent_capability_decision(action, capability, scope, owner_approved) {
+    when kind(action) != "text" or kind(capability) != "text" or kind(scope) != "text" or kind(owner_approved) != "boolean" { yield "deny-invalid-authority" }
+    when action == "read" and capability == "repository.read" and scope == "repository" { yield "allow-read" }
+    when action == "write" and capability == "repository.branch.write" and scope == "feature_branch" and owner_approved { yield "allow-feature-branch-write" }
+    when action == "open-pr" and capability == "repository.pull_request.create" and scope == "repository" and owner_approved { yield "allow-pull-request-create" }
+    when action == "write-github-state" or action == "read-secret" or action == "force-push" or action == "merge" or action == "deploy" { yield "deny-owner-only" }
+    yield "deny-ungranted-capability"
+}
