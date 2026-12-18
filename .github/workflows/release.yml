@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ynifed-release-\${{ github.ref }}
+  group: ynifed-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -26,13 +26,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
-      - name: Compile source, desktop and tests
+      - name: Compile source and tests
         run: python -m compileall -q src tests desktop
       - name: Run Ynifed test suite
         env:
@@ -40,10 +40,10 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Build and validate wheel and source distribution
         run: |
-          python -m pip install --upgrade build twine
+          python -m pip install --disable-pip-version-check --upgrade build twine
           python -m build
           python -m twine check dist/*
-      - name: Smoke-test the installed wheel
+      - name: Smoke-test installed wheel
         shell: bash
         run: |
           set -euo pipefail
@@ -51,8 +51,7 @@ jobs:
           .wheel-check/bin/python -m pip install --no-deps dist/*.whl
           .wheel-check/bin/python -m ynifed --version
           .wheel-check/bin/python -m ynifed_core --help
-      - name: Upload Python distributions
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ynifed-python-distributions
           path: dist/*
@@ -60,65 +59,157 @@ jobs:
           retention-days: 90
 
   package-desktop:
-    name: Build Ynifed Workbench for Windows x64
-    runs-on: windows-2022
-    timeout-minutes: 30
+    name: Ynifed Workbench / ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            platform: windows-x64
+          - os: ubuntu-24.04
+            platform: linux-x86_64
+          - os: macos-15-intel
+            platform: macos-native
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
+      - name: Install Linux Tk runtime
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk tk-dev
       - name: Compile and test desktop dependencies
-        shell: pwsh
         env:
           PYTHONPATH: src
         run: |
           python -m compileall -q src tests desktop
-          if ($LASTEXITCODE -ne 0) { throw "Python compilation failed." }
           python -m unittest discover -s tests -v
-          if ($LASTEXITCODE -ne 0) { throw "Ynifed test suite failed." }
       - name: Install standalone packager
-        run: python -m pip install --upgrade pyinstaller
+        run: python -m pip install --disable-pip-version-check --upgrade pyinstaller
       - name: Build standalone desktop application
         run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name Ynifed-Workbench --paths src desktop/ynifed_desktop.py
-      - name: Prepare portable desktop archive
+      - name: Verify frozen desktop package
+        shell: pwsh
+        if: runner.os == 'Windows'
+        run: |
+          & "dist/Ynifed-Workbench.exe" --smoke-test
+          if ($LASTEXITCODE -ne 0) { throw "Ynifed frozen desktop package smoke test failed." }
+      - name: Verify and assemble Unix desktop package
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p package
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            "dist/Ynifed-Workbench.app/Contents/MacOS/Ynifed-Workbench" --smoke-test
+            ditto "dist/Ynifed-Workbench.app" "package/Ynifed-Workbench.app"
+          else
+            "dist/Ynifed-Workbench" --smoke-test
+            cp "dist/Ynifed-Workbench" package/
+          fi
+          cp README.md LICENSE package/
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            ditto -c -k --sequesterRsrc --keepParent package "Ynifed-Workbench-${{ matrix.platform }}.zip"
+          else
+            (cd package && zip -qr "../Ynifed-Workbench-${{ matrix.platform }}.zip" .)
+          fi
+      - name: Assemble Windows portable desktop package
+        if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path package | Out-Null
           Copy-Item dist/Ynifed-Workbench.exe package/
           Copy-Item README.md package/
           Copy-Item LICENSE package/
-          Compress-Archive -Path package/* -DestinationPath Ynifed-Workbench-windows-x64.zip -Force
-      - name: Upload desktop distribution
-        uses: actions/upload-artifact@v4
+          Compress-Archive -Path package/* -DestinationPath "Ynifed-Workbench-${{ matrix.platform }}.zip" -Force
+          choco install innosetup --no-progress --yes
+          $appVersion = "0.0.0"
+          if ($env:GITHUB_REF_TYPE -eq "tag") { $appVersion = $env:GITHUB_REF_NAME.TrimStart("v") }
+          $sourceRoot = (Resolve-Path "package").Path
+          $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { $iscc = Join-Path $env:ProgramFiles "Inno Setup 6\ISCC.exe" }
+          $outputRoot = Join-Path $PWD "dist/installer"
+          New-Item -ItemType Directory -Force -Path $outputRoot | Out-Null
+          & $iscc "/DOutputDir=$outputRoot" "/DAppVersion=$appVersion" "/DAppSourceDir=$sourceRoot" "/DMainExecutable=Ynifed-Workbench.exe" "packaging/windows/installer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup installer compilation failed." }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ynifed-workbench-windows-x64
-          path: Ynifed-Workbench-windows-x64.zip
+          name: ynifed-workbench-${{ matrix.platform }}
+          path: |
+            Ynifed-Workbench-${{ matrix.platform }}.zip
+            dist/installer/*.exe
           if-no-files-found: error
           retention-days: 90
 
   publish-release:
-    name: Publish GitHub Release
+    name: Publish verified Ynifed release
     if: startsWith(github.ref, 'refs/tags/')
     needs: [package-python, package-desktop]
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
-      - name: Download Python distributions
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
         with:
-          name: ynifed-python-distributions
+          pattern: ynifed-*
           path: release-assets
-      - name: Download Windows desktop app
-        uses: actions/download-artifact@v4
+          merge-multiple: true
+      - name: Generate CycloneDX SBOM
+        uses: anchore/sbom-action@f8bdd1d8ac5e901a77a92f111440fdb1b593736b # v0.20.6
         with:
-          name: ynifed-workbench-windows-x64
           path: release-assets
-      - name: Publish versioned release
-        uses: softprops/action-gh-release@v2
+          format: cyclonedx-json
+          output-file: release-assets/SBOM.cdx.json
+          upload-artifact: false
+      - name: Generate release manifest and checksums
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+          SOURCE_REF: ${{ github.ref }}
+          RELEASE_VERSION: ${{ github.ref_name }}
+        run: |
+          python - <<'PY'
+          import hashlib, json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          root = Path("release-assets")
+          files = sorted(p for p in root.iterdir() if p.is_file())
+          manifest = {
+              "schema": "ivan-vhs.release-manifest.v1",
+              "schema_version": 1,
+              "repository": os.environ["GITHUB_REPOSITORY"],
+              "version": os.environ["RELEASE_VERSION"],
+              "source_ref": os.environ["SOURCE_REF"],
+              "source_commit": os.environ["SOURCE_COMMIT"],
+              "created_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+              "artifacts": [
+                  {"name": p.name, "size_bytes": p.stat().st_size,
+                   "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
+                  for p in files
+              ],
+          }
+          (root / "RELEASE-MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+          with (root / "SHA256SUMS.txt").open("w", encoding="ascii", newline="\n") as stream:
+              for path in sorted(p for p in root.iterdir() if p.is_file() and p.name != "SHA256SUMS.txt"):
+                  stream.write(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n")
+          PY
+          cd release-assets
+          sha256sum --check SHA256SUMS.txt
+      - name: Attest release assets
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
         with:
+          subject-path: "release-assets/*"
+      - name: Publish draft GitHub Release
+        uses: softprops/action-gh-release@72f2c25fcb47643c292f7107632f7a47c1df5cd8 # v2.3.2
+        with:
+          draft: true
           generate_release_notes: true
           files: release-assets/*
