@@ -134,9 +134,9 @@
       "src/security/secret_metadata.rpr — names-only environment metadata validation",
       "Legacy src/ynifed/ Python archive and native/ C11 YNI frontend remain separate compatibility surfaces",
       "apps/nexus/ynifed_nexus.rpr — runnable CLI catalogue preview over the checked-in manifest",
-      "Ynifed Data Language .ynq — separate database/storage profile for typed values, record invariants and bounded probes; not Nexus business logic or Reaper NQL"
+      "Ynifed Data Language (.ynq): separate typed storage profile with record invariants and bounded probes; not Nexus logic or Reaper NQL."
     ],
-    "current_status": "Nexus domain and query-plan slices are authored in Reaper .rpr. They are runtime-verified only by the pinned Reaper reference and VM CI workflow. A runnable CLI manifest preview is included. No local directory crawler, remote Git transport, new Reaper-native database, SQL wire adapter or Covenant Studio is shipped in this increment. A separate .ynq database-language alpha provides bounded C11 parsing, typed unit/currency checks, invariant validation, in-memory PROBE and EXPLAIN; it is not the Reaper NQL evaluator.",
+    "current_status": "Nexus .rpr slices are checked by the pinned Reaper reference and VM; CLI previews use checked-in manifests. No crawler, remote Git transport, native database, SQL adapter or Studio ships. Separate .ynq alpha supports bounded C11 parsing, typed unit/currency checks, invariants and in-memory PROBE/EXPLAIN; it does not implement NQL.",
     "next_gap": "Add bounded directory enumeration, HTTP/TLS and secret-handle host capabilities to Reaper; then build local/GitHub read-only enumeration, a durable storage transaction API and end-to-end recovery tests. The .ynq storage DSL still needs a versioned host/storage boundary before it can connect to any future durable Chronicle engine.",
     "not_claimed": [
       "The existing Python SQLite archive and C11 YNI frontend are not Reaper ports.",
