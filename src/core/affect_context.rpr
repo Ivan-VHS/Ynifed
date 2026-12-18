@@ -1,0 +1,22 @@
+# Explicitly authored decision-context annotation.
+# This module never infers emotion and does not change decision lifecycle.
+
+import "emotions.rpr" as emotions
+
+export craft affect_context_valid(context) {
+    when kind(context) != "list" or size(context) != 3 { yield false }
+    when kind(context[0]) != "text" or kind(context[1]) != "text" or kind(context[2]) != "boolean" { yield false }
+    when not emotions["emotion_valid"](context[0]) { yield false }
+    when context[1] != "user_input" { yield false }
+    yield context[2] == true
+}
+
+# [emotion_label, origin, explicitly_authored]
+export craft affect_context_decision(context) {
+    when not affect_context_valid(context) { yield "deny-implicit-or-invalid-context" }
+    yield "admit-user-authored-context"
+}
+
+export craft decision_lifecycle_preserved(before_state, after_state) {
+    yield before_state == after_state
+}
