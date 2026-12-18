@@ -1,0 +1,44 @@
+{
+  "$schema": "https://github.com/Ivan-VHS/Reaper/blob/main/schemas/reaper-integration-profile.v1.schema.json",
+  "schema": "ivan-vhs.reaper-integration-profile/v1",
+  "version": 1,
+  "project": {
+    "id": "ynifed",
+    "repository": "Ivan-VHS/Ynifed",
+    "role": "decision_context_and_federation_archive"
+  },
+  "reaper": {
+    "repository": "Ivan-VHS/Reaper",
+    "registry": "https://github.com/Ivan-VHS/Reaper/blob/main/.architecture/ecosystem-repository-registry.v1.json",
+    "relationship": "source_contracts",
+    "maturity": "source_only",
+    "adapter": "ynifed.reaper-source-contracts"
+  },
+  "ownership": [
+    "Reaper owns general-purpose language semantics, compiler policy and cross-repository federation policy.",
+    "Ynifed owns decision snapshots, alternatives, lifecycle, provenance, archives, YNI manifest semantics and read-only impact traces.",
+    "The YNI C11 frontend remains a bounded declarative manifest parser; it is not a fifth general-purpose language.",
+    "The existing Python host-I/O compatibility adapter remains limited to its documented archive, SQLite, filesystem and Git responsibilities."
+  ],
+  "runtime_integration": {
+    "status": "source_only",
+    "claim": "The .rpr files are Reaper-owned source contracts. Their presence and static checks do not prove execution by a pinned Reaper runtime.",
+    "evidence": [
+      "AGENTS.md",
+      ".vhs/workstream-map.v1.json",
+      "tests/reaper_contracts.rpr",
+      "tests/reaper_nexus_contracts.rpr"
+    ]
+  },
+  "shared_standard": {
+    "version": "1.1",
+    "authority": "https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_CODE_STYLE.md",
+    "local_rule": "Repository-local domain, language, ABI, security and documentation standards refine this baseline; they do not weaken it."
+  },
+  "invariants": [
+    "Do not move peer source trees or replace peer language ownership.",
+    "No repository writes, credential access, remote network calls, arbitrary command execution or hardware mutation are granted by YNI declarations.",
+    "Preserve archive IDs, WAL behavior, backup consistency, audit-chain continuity and migration compatibility.",
+    "Promote runtime integration only after pinned Reaper parser/runtime execution, conformance tests and recorded CI evidence."
+  ]
+}
