@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 import sqlite3
 import sys
+import tempfile
 import tkinter as tk
 from tkinter import messagebox, simpledialog, ttk
 from tkinter.scrolledtext import ScrolledText
@@ -378,7 +379,7 @@ def package_smoke_test() -> int:
         probe = default_database_path()
         if not isinstance(probe, Path) or not probe.is_absolute():
             raise RuntimeError("The platform data path is not an absolute path.")
-        with __import__("tempfile").TemporaryDirectory(prefix="ynifed-smoke-") as folder:
+        with tempfile.TemporaryDirectory(prefix="ynifed-smoke-") as folder:
             db_path = Path(folder) / "smoke.db"
             with Storage(db_path) as db:
                 if not callable(getattr(db, "revision_history", None)):
