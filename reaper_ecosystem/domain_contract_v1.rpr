@@ -1,0 +1,61 @@
+# Ynifed repository graph and temporal evidence contract, Reaper v1.
+# This module validates snapshots and edge proposals; storage computes reachability.
+
+export make YNIFED_REAPER_CONTRACT_SCHEMA := "ynifed.reaper-repository-graph.v1"
+export make YNIFED_MAX_BRANCHES := 100000
+export make YNIFED_MAX_OPEN_ITEMS := 1000000
+
+export craft revision_digest_valid(digest) {
+    when kind(digest) != "text" or (size(digest) != 40 and size(digest) != 64) { yield false }
+    each character in lower(digest) {
+        when not contains("0123456789abcdef", character) { yield false }
+    }
+    yield true
+}
+
+# Snapshot: [repository_id, head_revision, observed_at_ms, branch_count,
+#            open_pull_requests, open_issues, working_tree_dirty, source_digest].
+export craft repository_snapshot_valid(snapshot) {
+    when kind(snapshot) != "list" or size(snapshot) != 8 { yield false }
+    when kind(snapshot[0]) != "text" or size(snapshot[0]) == 0 { yield false }
+    when not revision_digest_valid(snapshot[1]) { yield false }
+    when kind(snapshot[2]) != "number" or snapshot[2] % 1 != 0 or snapshot[2] < 0 { yield false }
+    when kind(snapshot[3]) != "number" or snapshot[3] % 1 != 0 or
+         snapshot[3] < 0 or snapshot[3] > YNIFED_MAX_BRANCHES { yield false }
+    when kind(snapshot[4]) != "number" or snapshot[4] % 1 != 0 or
+         snapshot[4] < 0 or snapshot[4] > YNIFED_MAX_OPEN_ITEMS { yield false }
+    when kind(snapshot[5]) != "number" or snapshot[5] % 1 != 0 or
+         snapshot[5] < 0 or snapshot[5] > YNIFED_MAX_OPEN_ITEMS { yield false }
+    when kind(snapshot[6]) != "boolean" { yield false }
+    when not revision_digest_valid(snapshot[7]) { yield false }
+    yield true
+}
+
+# Edge: [source_id, target_id, relation_type, created_at_ms, target_exists, would_cycle].
+export craft repository_relation_valid(edge) {
+    when kind(edge) != "list" or size(edge) != 6 { yield false }
+    when kind(edge[0]) != "text" or size(edge[0]) == 0 or
+         kind(edge[1]) != "text" or size(edge[1]) == 0 { yield false }
+    when edge[0] == edge[1] { yield false }
+    when not contains(["depends_on", "derived_from", "supersedes", "references"], edge[2]) { yield false }
+    when kind(edge[3]) != "number" or edge[3] % 1 != 0 or edge[3] < 0 { yield false }
+    when edge[4] != true or edge[5] != false { yield false }
+    yield true
+}
+
+export craft repository_timeline_valid(events) {
+    when kind(events) != "list" { yield false }
+    vary previous_time := -1
+    vary identities := []
+    each event in events {
+        when kind(event) != "list" or size(event) != 4 { yield false }
+        when kind(event[0]) != "text" or size(event[0]) == 0 { yield false }
+        when kind(event[1]) != "number" or event[1] % 1 != 0 or event[1] < previous_time { yield false }
+        when kind(event[2]) != "text" or size(event[2]) == 0 { yield false }
+        when kind(event[3]) != "text" or size(event[3]) == 0 { yield false }
+        when contains(identities, event[0]) { yield false }
+        change identities := push(identities, event[0])
+        change previous_time := event[1]
+    }
+    yield true
+}
