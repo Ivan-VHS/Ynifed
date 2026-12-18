@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-repo="\${GITHUB_REPOSITORY:-}"
-repo="\${repo##*/}"
-repo="\${repo:-$(basename "$PWD")}"
+repo="${GITHUB_REPOSITORY:-}"
+repo="${repo##*/}"
+repo="${repo:-$(basename "$PWD")}"
 failures=0
 
 require_file() {
