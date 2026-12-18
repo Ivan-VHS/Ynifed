@@ -901,7 +901,11 @@ static int parse_source(const char *source_text, size_t length,
 int ynifed_db_validate_source(const char *source_text, size_t length,
                               YnifedDbError *error) {
     DbProgram *program = NULL;
-    int ok = parse_source(source_text, length, &program, error);
+    int ok;
+    if (ynifed_db_v2_is_source(source_text, length)) {
+        return ynifed_db_v2_validate_source(source_text, length, error);
+    }
+    ok = parse_source(source_text, length, &program, error);
     free(program);
     return ok;
 }
@@ -1005,6 +1009,9 @@ int ynifed_db_execute_source(const char *source_text, size_t length,
                              FILE *output, YnifedDbError *error) {
     DbProgram *program = NULL;
     size_t q;
+    if (ynifed_db_v2_is_source(source_text, length)) {
+        return ynifed_db_v2_execute_source(source_text, length, output, error);
+    }
     if (output == NULL) {
         set_error(error, YNIFED_DB_ARGUMENT, 0u, 0u, "output stream is required");
         return 0;

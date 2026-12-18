@@ -1,0 +1,15 @@
+{
+  "schema": "vhs.task-language-plan.v1",
+  "task_id": "ynifed-data-language-v0-2",
+  "repository": "Ivan-VHS/Ynifed",
+  "task_kind": "code",
+  "primary_workstream": "domain-integration-engineering",
+  "primary_language": "ynifed",
+  "selected_languages": [
+    "c",
+    "ynifed",
+    "markdown",
+    "json"
+  ],
+  "rationale": "Extend the repository-owned database/storage-only .ynq language with an additive VAULT profile. C11 remains the native implementation language for this bounded database DSL; Reaper continues to own Nexus application logic, workflows and NQL plans."
+}

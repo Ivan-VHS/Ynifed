@@ -35,11 +35,26 @@ Run from source with `python desktop/ynifed_desktop.py`.
 |---|---|---|
 | Decision Archive | Store decisions, alternatives, context, lifecycle and source references | Python package with SQLite persistence and versioned exports |
 | YNI v1 | Describe repository identities and typed relationships; validate and trace bounded graphs | C11 lexer, parser, validator and read-only tracer |
-| Ynifed Data Language | Declare typed storage entities, enforce record invariants and run bounded data probes | C11 parser, typed predicates and deterministic in-memory executor for .ynq |
+| Ynifed Data Language | Declare typed storage entities, keys, relationships, invariants and bounded data queries | C11 .ynq v0.1 compatibility parser plus v0.2 VAULT profile, contract verifier and in-memory evaluator |
 | Ynifed Nexus | Catalogue, provider/consumer contracts and application-level NQL plans | Reaper .rpr; keep app/domain/query-plan ownership here |
 | Ynifed-Core | Parse a supported .ynf subset and check function contracts | Python frontend and proof engine; optional Z3 adapter |
 
 These components do not share an execution model. The archive is not a compiler runtime. YNI does not fetch repository contents, authenticate with Git hosting, load peer code or mutate remote repositories. .ynq is a storage-language alpha, not the Reaper-owned NQL plan language and not a durable database engine.
+
+
+## Ynifed Data Language v0.2
+
+Ynifed's database-only `.ynq` language now has an additive `VAULT / WEAVE / FACET / GRAIN` profile with typed values, key and relation contracts, index declarations, invariant checks, bounded `SEEK` queries, transaction-contract declarations and access-policy metadata. The original `DATABASE / ENTITY / FIELD / RECORD / PROBE` v0.1 source profile remains supported.
+
+~~~sh
+make -C native test
+native/build/ynifed-db validate database/examples/commerce.ynq
+native/build/ynifed-db run database/examples/commerce.ynq
+~~~
+
+The v0.2 evaluator remains bounded and in-memory. Foreign-key and uniqueness contracts are checked, but `BEACON` declarations do not build physical indexes; `OATH` validates an ACID/isolation contract but does not commit durable transactions; roles are metadata, not an authorization service. There is no WAL/MVCC engine, replication transport, SQL wire protocol or graph/event/analytics runtime in this release.
+
+See [Ynifed Data Language v0.2](docs/YNIFED_DATA_LANGUAGE_V0_2.md) for the grammar, implemented subset, limits and staged roadmap.
 
 ## Install
 
@@ -135,7 +150,8 @@ The primary YNI test entry point remains make -C native test.
 - [Proof Engine](docs/PROOF_ENGINE.md)
 - [Compiler bootstrap roadmap](docs/BOOTSTRAP_ROADMAP.md)
 - [YNI language v1](docs/yni_language_v1.md)
-- [Ynifed Data Language v0.1](docs/YNIFED_DATA_LANGUAGE_V0_1.md)
+- [Ynifed Data Language v0.2](docs/YNIFED_DATA_LANGUAGE_V0_2.md)
+- [Ynifed Data Language v0.1 compatibility profile](docs/YNIFED_DATA_LANGUAGE_V0_1.md)
 - [Native federation architecture](docs/native_federation_architecture.md)
 - [Decision archive guide](docs/user_guide.md)
 - [Archive API reference](docs/api_reference.md)
@@ -176,4 +192,4 @@ Run the Reaper CLI catalogue preview with the pinned Reaper toolchain installed:
 python -m reaper apps/nexus/ynifed_nexus.rpr
 ```
 
-The pinned-Reaper workflow checks and executes the regression fixture and CLI preview through the reference interpreter and bytecode VM. This increment does **not** yet provide automatic directory/GitHub discovery, a new durable Reaper database, a SQL/PostgreSQL adapter or Covenant Studio. The existing Python SQLite/archive and C11 YNI code remain compatibility components; they are not described as Reaper ports. The separate .ynq alpha is restricted to typed database values and bounded in-memory probes; it does not implement Nexus business logic or NQL.
+The pinned-Reaper workflow checks and executes the regression fixture and CLI preview through the reference interpreter and bytecode VM. This increment does **not** yet provide automatic directory/GitHub discovery, a new durable Reaper database, a SQL/PostgreSQL adapter or Covenant Studio. The existing Python SQLite/archive and C11 YNI code remain compatibility components; they are not described as Reaper ports. The separate .ynq v0.2 database-language alpha adds typed schemas, key and relation contracts, invariant checks and bounded in-memory queries; it does not implement Nexus business logic, NQL or durable storage.

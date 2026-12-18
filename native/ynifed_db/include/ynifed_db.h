@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <stdio.h>
 
-#define YNIFED_DB_VERSION "0.1.0-alpha"
+#define YNIFED_DB_VERSION "0.2.0-alpha"
 #define YNIFED_DB_MAX_SOURCE_BYTES (256u * 1024u)
 #define YNIFED_DB_MAX_ENTITIES 16u
 #define YNIFED_DB_MAX_FIELDS 16u
@@ -34,11 +34,18 @@ typedef struct {
     char message[YNIFED_DB_ERROR_CAP];
 } YnifedDbError;
 
+/* v0.1 parser and compatible v0.2 VAULT profile share this public entrypoint. */
+int ynifed_db_v2_is_source(const char *source, size_t length);
+int ynifed_db_v2_validate_source(const char *source, size_t length,
+                                 YnifedDbError *error);
+int ynifed_db_v2_execute_source(const char *source, size_t length,
+                                FILE *output, YnifedDbError *error);
+
 /* The source is parsed and type-checked before any query is evaluated. */
 int ynifed_db_validate_source(const char *source, size_t length,
                              YnifedDbError *error);
 
-/* Executes only the bounded, deterministic, in-memory v0.1 query profile. */
+/* Executes the bounded, deterministic, in-memory .ynq profile selected by source header. */
 int ynifed_db_execute_source(const char *source, size_t length,
                              FILE *output, YnifedDbError *error);
 
