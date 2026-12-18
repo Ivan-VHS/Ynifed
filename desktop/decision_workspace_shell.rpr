@@ -1,0 +1,100 @@
+# Ynifed local-first decision archive workspace shell.
+# The SQLite archive and version history remain owned by Ynifed.
+
+export craft app_id() {
+    yield "ynifed-decision-workspace"
+}
+
+export craft page_valid(page) {
+    when kind(page) != "text" {
+        yield false
+    }
+    yield page == "overview" or page == "decision-capture" or page == "decision-detail" or page == "snapshots" or page == "alternatives" or page == "alternative-review" or page == "timeline" or page == "revision-history" or page == "relations" or page == "project-filter" or page == "evidence" or page == "impact" or page == "audit" or page == "archive" or page == "export" or page == "settings"
+}
+
+export craft page_capability(page) {
+    when not page_valid(page) {
+        yield ""
+    }
+    when page == "audit" or page == "revision-history" {
+        yield "ynifed.audit.read"
+    }
+    when page == "archive" or page == "export" {
+        yield "ynifed.archive.export"
+    }
+    when page == "decision-capture" or page == "decision-detail" or page == "alternative-review" {
+        yield "ynifed.decision.write"
+    }
+    yield "ynifed.snapshot.read"
+}
+
+export craft action_valid(page, action) {
+    when not page_valid(page) or kind(action) != "text" {
+        yield false
+    }
+    when page == "overview" or page == "snapshots" or page == "timeline" or page == "relations" or page == "evidence" or page == "impact" or page == "audit" {
+        yield action == "list" or action == "inspect" or action == "filter" or action == "verify-local" or action == "compare-time" or action == "export-report"
+    }
+    when page == "decision-capture" {
+        yield action == "preview-create" or action == "save-decision" or action == "cancel-draft"
+    }
+    when page == "decision-detail" {
+        yield action == "inspect" or action == "preview-edit" or action == "edit-local" or action == "copy-decision"
+    }
+    when page == "alternatives" or page == "alternative-review" {
+        yield action == "list" or action == "inspect" or action == "preview-add" or action == "add-rejected-alternative" or action == "compare-alternatives"
+    }
+    when page == "revision-history" {
+        yield action == "list" or action == "inspect" or action == "compare-revisions" or action == "select-revision"
+    }
+    when page == "project-filter" {
+        yield action == "list" or action == "inspect" or action == "filter" or action == "clear-filter"
+    }
+    when page == "archive" {
+        yield action == "inspect" or action == "verify-local" or action == "preview-export" or action == "export-archive"
+    }
+    when page == "export" {
+        yield action == "preview-export" or action == "export-archive" or action == "export-report"
+    }
+    yield action == "inspect" or action == "save-preferences"
+}
+
+export craft command_decision(page, action, capability_granted, confirmed) {
+    when not action_valid(page, action) {
+        yield "deny-unknown-action"
+    }
+    when kind(capability_granted) != "boolean" or kind(confirmed) != "boolean" {
+        yield "deny-invalid-authority"
+    }
+    when capability_granted != true {
+        yield "deny-capability"
+    }
+    when action == "preview-create" or action == "preview-edit" or action == "preview-add" or action == "preview-export" {
+        yield "allow-preview-only"
+    }
+    when action == "save-decision" or action == "edit-local" or action == "add-rejected-alternative" or action == "select-revision" or action == "clear-filter" or action == "export-archive" or action == "save-preferences" {
+        when confirmed != true {
+            yield "deny-confirmation-required"
+        }
+        yield "request-transactional-local-archive-operation"
+    }
+    when action == "export-report" {
+        when confirmed != true {
+            yield "deny-confirmation-required"
+        }
+        yield "allow-confirmed-report-export"
+    }
+    yield "allow-local-read-only"
+}
+
+export craft network_access_allowed() {
+    yield false
+}
+
+export craft repository_write_allowed() {
+    yield false
+}
+
+export craft yni_execution_allowed() {
+    yield false
+}
