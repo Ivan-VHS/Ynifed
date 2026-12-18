@@ -1,0 +1,22 @@
+{
+  "schema": "ecosystem.adapter.v1",
+  "repository": "Ivan-VHS/Ynifed",
+  "account": "Ivan-VHS",
+  "controlPlane": "Ivan-VHS/SAM",
+  "adapter": "ynifed-atomic-queue",
+  "role": "Normalized CLI task queue, dry-run and atomic output evidence",
+  "inputs": [
+    "normalized task queue",
+    "dry-run result",
+    "queue snapshot"
+  ],
+  "outputs": [
+    "RunReport-linked task evidence",
+    "atomic output manifest"
+  ],
+  "nativeStandard": [
+    "C11"
+  ],
+  "runtimeStatus": "shared-contract-consumer-pending",
+  "contractsVersion": "1.0.0"
+}
