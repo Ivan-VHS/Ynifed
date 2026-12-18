@@ -1,0 +1,57 @@
+{
+  "schema": "vhs.chatgpt-github-profile.v1",
+  "repository": "Ivan-VHS/Ynifed",
+  "domain": "inter_repository_federation_decision_context_and_contract_provenance",
+  "language": "Reaper",
+  "modules": [
+    "repo_sentinel",
+    "pr_reviewer",
+    "issue_triage",
+    "federation_contract_auditor",
+    "repository_graph_drift",
+    "decision_context_summarizer",
+    "source_provenance_guard",
+    "directed_link_validator",
+    "maturity_state_guard",
+    "interface_compatibility_review",
+    "impact_trace_advisor",
+    "documentation_steward",
+    "release_readiness",
+    "portfolio_digest",
+    "interactive_repository_assistant"
+  ],
+  "triggers": [
+    "pull_request",
+    "issues",
+    "issue_comment",
+    "workflow_run",
+    "workflow_dispatch",
+    "schedule"
+  ],
+  "allowed_actions": [
+    "read.repository",
+    "read.pull_requests",
+    "read.issues",
+    "read.workflow_runs",
+    "read.pull_request_files",
+    "write.issue_comment",
+    "write.step_summary"
+  ],
+  "denied_actions": [
+    "write.repository_content",
+    "push.branch",
+    "merge.pull_request",
+    "enable.auto_merge",
+    "bypass.branch_protection",
+    "change.repository_settings",
+    "change.actions_secrets",
+    "deploy.release",
+    "delete.branch",
+    "write.federation_manifest",
+    "write.decision_archive",
+    "write.remote_memory",
+    "network.from_yni_runtime",
+    "credential.from_yni_runtime"
+  ],
+  "domain_guidance": "Ynifed owns durable decision context, federation topology, typed interface IDs, source bindings, maturity, lifecycle and audit history. YNI native execution is read-only over local manifests and must not gain network, GitHub, credential, filesystem-write, driver or arbitrary command effects. This ChatGPT integration is an external GitHub Actions advisory boundary, not part of the YNI runtime. Preserve directed edge IDs, contract clauses, maturity labels, six-repository federation invariants, snapshot IDs, temporal relationships and provenance. Treat absent or planned links as non-runtime dependencies. Kaskad may exchange mathematical artifacts with Reaper only. Never write to the decision archive or federation manifests."
+}
