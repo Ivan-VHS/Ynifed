@@ -24,6 +24,10 @@ jobs:
       - name: Configure Git SHA-256 object format
         run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v7
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultObjectFormat
+          GIT_CONFIG_VALUE_0: sha256
         with:
           fetch-depth: 0
       - uses: actions/setup-python@v7
